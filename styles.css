@@ -139,6 +139,7 @@ button {
 .brand {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 11px;
   letter-spacing: 0.22em;
   font-size: 0.82rem;
@@ -216,7 +217,10 @@ button {
 }
 
 .nav-link {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
   font-size: 0.95rem;
   letter-spacing: 0.06em;
   color: var(--ink-secondary);
@@ -656,9 +660,16 @@ button {
 .footer-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px 24px;
+  gap: 4px 24px;
   font-size: 0.86rem;
   color: var(--ink-muted);
+}
+
+.footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
 }
 
 .footer-nav a:hover {

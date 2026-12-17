@@ -8,11 +8,13 @@
       name="description"
       content="ELEMPI Games is an independent game development studio crafting relaxing, immersive, and satisfying gameplay experiences. Play Wood Splitting ASMR."
     />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#0b110c" />
     <link rel="canonical" href="https://elempigames.com/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="ELEMPI Games" />
     <meta property="og:title" content="ELEMPI Games — Small worlds. Great adventures." />
     <meta
@@ -42,6 +44,16 @@
     <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
 
+    <!-- Preload LCP hero backdrop -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      imagesrcset="assets/forest-backdrop-mobile.webp 800w, assets/forest-backdrop.webp 1440w"
+      imagesizes="100vw"
+      fetchpriority="high"
+    />
+
     <!-- Typography (graceful system fallback if offline) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -59,24 +71,53 @@
         "@graph": [
           {
             "@type": "Organization",
+            "@id": "https://elempigames.com/#organization",
             "name": "ELEMPI Games",
             "url": "https://elempigames.com/",
-            "logo": "https://elempigames.com/assets/apple-touch-icon.png",
+            "email": "mailto:contact@elempigames.com",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://elempigames.com/assets/apple-touch-icon.png",
+              "width": 180,
+              "height": 180
+            },
             "description": "Independent game development studio focused on relaxing, immersive and satisfying gameplay experiences."
           },
           {
+            "@type": "WebSite",
+            "@id": "https://elempigames.com/#website",
+            "url": "https://elempigames.com/",
+            "name": "ELEMPI Games",
+            "description": "Small worlds. Great adventures. Independent games crafted with curiosity, creativity and care.",
+            "inLanguage": "en",
+            "publisher": {
+              "@id": "https://elempigames.com/#organization"
+            }
+          },
+          {
             "@type": "VideoGame",
+            "@id": "https://elempigames.com/#wood-splitting-asmr",
             "name": "Wood Splitting ASMR",
             "url": "https://woodsplitting.elempigames.com",
             "image": "https://elempigames.com/assets/wood-splitting-gameplay.jpg",
+            "screenshot": {
+              "@type": "ImageObject",
+              "url": "https://elempigames.com/assets/wood-splitting-gameplay.jpg",
+              "width": 720,
+              "height": 1280
+            },
             "description": "Escape into a peaceful woodland retreat. Split realistic firewood, discover the secrets of different wood species, upgrade your axe and enjoy the satisfying sounds of nature.",
             "genre": ["Simulation", "Casual", "Relaxing"],
             "playMode": "SinglePlayer",
             "applicationCategory": "Game",
             "operatingSystem": "Web Browser",
+            "gamePlatform": "Web Browser",
+            "isAccessibleForFree": true,
+            "author": {
+              "@id": "https://elempigames.com/#organization"
+            },
             "publisher": {
-              "@type": "Organization",
-              "name": "ELEMPI Games"
+              "@id": "https://elempigames.com/#organization"
             }
           }
         ]
@@ -127,13 +168,18 @@
       <section class="hero" id="home" aria-labelledby="hero-title">
         <div class="hero-media" aria-hidden="true">
           <picture>
-            <source srcset="assets/forest-backdrop.webp" type="image/webp" />
+            <source
+              srcset="assets/forest-backdrop-mobile.webp 800w, assets/forest-backdrop.webp 1440w"
+              sizes="100vw"
+              type="image/webp"
+            />
             <img
               src="assets/forest-backdrop.jpg"
               alt=""
               width="1440"
               height="810"
               fetchpriority="high"
+              decoding="async"
             />
           </picture>
           <div class="hero-scrim"></div>
@@ -190,7 +236,7 @@
                     alt="Authentic gameplay screenshot of Wood Splitting ASMR showing a sunlit rustic woodshed, an axe poised above a split spruce log on a chopping block, and wood chips scattered on the forest floor."
                     width="720"
                     height="1280"
-                    loading="eager"
+                    loading="lazy"
                     decoding="async"
                   />
                 </picture>
