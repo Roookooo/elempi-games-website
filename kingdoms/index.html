@@ -465,7 +465,6 @@ const CONFIG = {
   workerBase: 0.5,          // a level 1 worker does half of a level 1 player's work
   workerXp: 0.4,            // workers learn slower than the player
   undertrained: 0.5,        // speed when below an activity's level
-  crowded: 0.5,             // speed of workers beyond the workplaces available
   wage: 0,                // gold per hour at level 1
   wagePerLevel: 0.05,
   idleWage: 0.5,
@@ -610,7 +609,7 @@ const { TOOL_TIERS, TOOL_KINDS } = m5;
 
 // Every job in the game, for the player and for workers alike.
 // time: seconds of work per run for a level 1 player. in/out: items per run.
-// station: the building whose workplaces the job uses. needs: building level required.
+// station: the building that speeds up this activity. needs: building level required.
 // The list MUST be ordered so that an item is produced before it is consumed.
 
 
@@ -682,10 +681,6 @@ return { ACTIVITIES, ACTIVITY_LIST, TOOL_RECIPES };
 const m8 = (() => {
 // cost rows: [item or 'gold', base amount, first level, last level].
 // The amount grows with (level - first level + 1) ^ power.
-// stations(level): workplaces for the jobs that name this building.
-const gatherStations = (l) => 2 + 4 * l + l * l;
-const craftStations = (l) => (l ? 1 + 3 * l + l * l : 0);
-
 const BUILDINGS = {
   house: { name: 'Houses', about: '+3% companion speed and one extra queue slot per level, up to 10 slots.', power: 1.6,
     cost: [['pine', 20, 1, 1], ['stone', 12, 1], ['plank', 14, 2], ['nails', 16, 4]],
@@ -695,25 +690,25 @@ const BUILDINGS = {
     storage: (l) => 500 + 500 * l + 250 * l * l },
   sawmill: { name: 'Sawmill', about: 'Unlocks planks and charcoal, oak beams at level 2 and royal chests at level 3.', power: 1.7,
     cost: [['pine', 50, 1, 1], ['stone', 30, 1], ['plank', 30, 2], ['nails', 24, 3]],
-    stations: craftStations },
+    speedLabel: 'wood processing', speedPerLevel: 10 },
   farm: { name: 'Farm', about: 'Unlocks textiles, pastures and leatherwork in Farming.', power: 1.7,
     cost: [['pine', 40, 1, 1], ['stone', 10, 1], ['plank', 22, 2], ['nails', 16, 4]],
-    stations: gatherStations },
+    speedLabel: 'farming', speedPerLevel: 10 },
   kitchen: { name: 'Kitchen', about: 'Unlocks flour, bread and stew, then marsh pie and salted trout at level 2.', power: 1.7,
     cost: [['pine', 40, 1, 1], ['stone', 40, 1], ['plank', 26, 2], ['nails', 20, 3]],
-    stations: (l) => 1 + 3 * l + l * l },
-  fishinghut: { name: 'Fishing hut', about: 'Jetties for more fishers to work at full speed.', power: 1.7,
+    speedLabel: 'cooking', speedPerLevel: 10 },
+  fishinghut: { name: 'Fishing hut', about: 'Speeds up catching trout and marsh pike.', power: 1.7,
     cost: [['pine', 45, 1, 1], ['stone', 8, 1], ['plank', 24, 2], ['nails', 16, 4]],
-    stations: gatherStations },
-  lumberyard: { name: 'Lumberyard', about: 'Clearings for more woodcutters to work at full speed.', power: 1.7,
+    speedLabel: 'fishing', speedPerLevel: 10 },
+  lumberyard: { name: 'Lumberyard', about: 'Speeds up felling pine, oak and elder trees.', power: 1.7,
     cost: [['pine', 45, 1, 1], ['stone', 10, 1], ['plank', 24, 2], ['nails', 16, 4]],
-    stations: gatherStations },
-  mine: { name: 'Mine', about: 'Shafts for more miners to work at full speed.', power: 1.7,
+    speedLabel: 'tree felling', speedPerLevel: 10 },
+  mine: { name: 'Mine', about: 'Speeds up gathering stone, ores, coal, clay, sand and salt.', power: 1.7,
     cost: [['pine', 45, 1, 1], ['stone', 20, 1], ['plank', 26, 2], ['nails', 20, 4]],
-    stations: gatherStations },
+    speedLabel: 'mining', speedPerLevel: 10 },
   forge: { name: 'Forge', about: 'Unlocks copper work, iron at level 2 and steel at level 3.', power: 1.8,
     cost: [['pine', 40, 1, 1], ['stone', 60, 1], ['plank', 50, 2], ['copper_bar', 20, 2], ['iron_bar', 30, 3]],
-    stations: craftStations },
+    speedLabel: 'smithing', speedPerLevel: 10 },
   tavern: { name: 'Tavern', about: 'Shared meals boost companion speed by 5% per level.', power: 1.8,
     cost: [['plank', 24, 1], ['stone', 20, 1], ['bread', 30, 2], ['nails', 24, 3]] },
 };
@@ -915,7 +910,14 @@ const hireCost = (state, s, n = 1, level = 1) => {
 function setComplete(g,n){
  return COLLECTIONS[n][2].every(([key])=>g.realm.finds[key]);
 }
-function realmSpeed(g,a){
+function stationSpeed(s,a){
+ const b=BUILDINGS[a.station];
+ return 1+(b?.speedPerLevel||0)*(s.buildings[a.station]||0)/100;
+}
+function realmSpeed(g,a,s=g.settlements[0]){
+ return stationSpeed(s,a)*realmBonuses(g,a);
+}
+function realmBonuses(g,a){
  return (g.realm.decree===0?1.2:1)*(a.ins.length?(setComplete(g,1)?1.10:1):(setComplete(g,0)?1.08:1));
 }
 function settle(state, s) {
@@ -941,20 +943,13 @@ function settle(state, s) {
     const c = crews[w.job] || (crews[w.job] = { n: 0, power: 0, luck: 0, under: 0, xpAcc: 0 });
     const specialty=PATHS[w.key]?.[w.path]?.[2];
     const focus=specialty?.includes(w.job)||specialty?.includes(ACTIVITIES[w.job].skill);
-    w._p = productivity(w, w.job, lvl)*(1+.12*(w.home||0))*(focus?1.35:1)*realmSpeed(state,ACTIVITIES[w.job])*(1+s.buildings.house*.03+s.buildings.tavern*.05);
+    w._p = productivity(w, w.job, lvl)*(1+.12*(w.home||0))*(focus?1.35:1)*realmSpeed(state,ACTIVITIES[w.job],s)*(1+s.buildings.house*.03+s.buildings.tavern*.05);
     c.n++; c.power += w._p; c.luck += w._p * traitMul(w, 'luck');
     const a = ACTIVITIES[w.job];
     if (lvl < a.level) c.under++;
     if (lvl > best[a.skill]) best[a.skill] = lvl;
   }
-  const atStation = {};
-  for (const id in crews) atStation[ACTIVITIES[id].station] = (atStation[ACTIVITIES[id].station] || 0) + crews[id].n;
-  const crowd = {};
-  for (const b in atStation) {
-    const room = BUILDINGS[b].stations(s.buildings[b]), n = atStation[b];
-    crowd[b] = n <= room ? 1 : (room + (n - room) * CONFIG.crowded) / n;
-  }
-  Object.assign(rt, { crews, best, wage, food, idle, heads: s.workers.length, atStation, crowd, settledAt: state.time, toolTarget: null });
+  Object.assign(rt, { crews, best, wage, food, idle, heads: s.workers.length, settledAt: state.time, toolTarget: null });
   if (crews.toolsmith) rt.toolTarget = chooseTool(state, s, rt);
 }
 
@@ -1027,7 +1022,7 @@ function chooseTool(state, s, rt) {
 const crewList = (s) => ACTIVITY_LIST.filter((a) => runtime(s).crews[a.id]);
 
 
-return { runtime, workerLevel, workerName, workerSkill, productivity, wageOf, foodOf, makeWorker, beds, hireCost, setComplete, realmSpeed, settle, equipSkill, returnTool, setJob, unlocked, unlockReason, crewList };
+return { runtime, workerLevel, workerName, workerSkill, productivity, wageOf, foodOf, makeWorker, beds, hireCost, setComplete, stationSpeed, realmSpeed, settle, equipSkill, returnTool, setJob, unlocked, unlockReason, crewList };
 })();
 const m11 = (() => {
 const { TRIPS, HOMES, COLLECTIONS, PATHS } = m2;
@@ -1359,7 +1354,7 @@ return { marketLevel, wave, depth, spread, sellPrice, buyPrice, sellQuote, buyQu
 })();
 const m13 = (() => {
 const { finishOrders, discover, dock } = m11;
-const { realmSpeed, workerLevel } = m1;
+const { stationSpeed, realmSpeed, workerLevel } = m1;
 const { contribute } = m12;
 const { bonus } = m3;
 const { CONFIG } = m4;
@@ -1425,7 +1420,7 @@ function step(state, dt) {
       const order=w.queue?.[0];
       if(order?.left==null||!w._p||rt.why[w.job])continue;
       const a=ACTIVITIES[w.job],factor=s.foodDrive.active&&!a.food?1-CONFIG.foodDriveShare:1;
-      const until=order.left*a.time/(w._p*efficiency(s)*rt.crowd[a.station]*factor);
+      const until=order.left*a.time/(w._p*efficiency(s)*factor);
       if(until>1e-6)slice=Math.min(slice,until);
     }
     advance(state,slice);
@@ -1460,7 +1455,7 @@ function stepSettlement(state, s, dt) {
   const drive = s.foodDrive.active;
   for (const id in rt.crews) {
     const c = rt.crews[id], a = ACTIVITIES[id];
-    let p = c.power * eff * rt.crowd[a.station];
+    let p = c.power * eff;
     c.ran = 0; rt.why[id] = null;
     if (drive && !a.food) { p *= 1 - CONFIG.foodDriveShare; lent += c.n * CONFIG.workerBase * CONFIG.foodDriveShare * eff; }
     c.scale = c.power ? p / c.power : 0;
@@ -1478,7 +1473,7 @@ function stepSettlement(state, s, dt) {
       else rt.why[id] = { nothing: true };
     } else power[a.index] += p;
   }
-  if (lent) power[ACTIVITIES[CONFIG.foodDriveActivity].index] += lent;
+  if (lent) power[ACTIVITIES[CONFIG.foodDriveActivity].index] += lent * stationSpeed(s,ACTIVITIES[CONFIG.foodDriveActivity]);
 
   // 2. What each job would like to do, given room for its output.
   const demand = {};
@@ -2211,7 +2206,6 @@ function bottlenecks(state, s) {
     if (why?.lack) say(2, `${a.name}: short of ${ITEMS[why.lack].name.toLowerCase()}`, 'workers', why.lack);
     else if (why?.full) say(1, `${a.name}: ${s.rules[why.full]?.max != null ? 'limit reached' : 'store is full'}`, 'inventory', why.full);
   }
-  for (const b in rt.crowd) if (rt.crowd[b] < 1) say(1, `${BUILDINGS[b].name}: ${rt.atStation[b]} workers, ${BUILDINGS[b].stations(s.buildings[b])} workplaces`, 'settlement');
   const p = state.player;
   if (p.job && p.blocked?.lack) say(2, `You need more ${ITEMS[p.blocked.lack].name.toLowerCase()}`, 'skills', p.blocked.lack);
   for (const id of ITEM_IDS) if (s.stock[id] >= cap && !out.some((o) => o.item === id)) say(1, `${ITEMS[id].name}: store is full`, 'inventory', id);
@@ -2670,13 +2664,13 @@ const effectOf = (id, l) => {
   const b = BUILDINGS[id];
   if (b.beds) return `+${l*3}% companion speed`;
   if (b.storage) return `${fmt(b.storage(l))} of each item`;
-  if (b.stations) return `${fmt(b.stations(l))} workplaces`;
+  if (b.speedPerLevel) return `+${l*b.speedPerLevel}%`;
   return `+${l*5}% companion speed`;
 };
 function buildings(state, s) {
-  return `<ul class="rows">${BUILDING_IDS.map((id) => {
+  return `<p class="quiet">Each production building adds 10% speed per level for you and all companions working there.</p><ul class="rows">${BUILDING_IDS.map((id) => {
     const b = BUILDINGS[id], l = s.buildings[id], cost = buildCost(s, id), ok = canPay(state, s, cost);
-    return `<li data-key="${id}">${buildingIcon(id)}<div class="grow"><h3>${b.name} <small>${l ? `level ${l}` : 'not built'}</small></h3><p>${b.about}</p><p class="next">${l || id === 'warehouse' || BUILDINGS[id].stations?.(0) ? `${effectOf(id, l)} → ` : ''}<b>${effectOf(id, l + 1)}</b></p>${costChips(state, s, cost)}</div>${btn(`build|${id}`, l ? 'Upgrade' : 'Build', { cls: ok ? 'main' : '', off: !ok, label: `${l ? 'Upgrade' : 'Build'} ${b.name}` })}</li>`;
+    return `<li data-key="${id}">${buildingIcon(id)}<div class="grow"><h3>${b.name} <small>${l ? `level ${l}` : 'not built'}</small></h3><p>${b.about}</p><p class="next">${b.speedLabel ? b.speedLabel[0].toUpperCase()+b.speedLabel.slice(1)+" speed · " : ""}${l || id === 'warehouse' || b.speedPerLevel ? `${effectOf(id, l)} → ` : ''}<b>${effectOf(id, l + 1)}</b></p>${costChips(state, s, cost)}</div>${btn(`build|${id}`, l ? 'Upgrade' : 'Build', { cls: ok ? 'main' : '', off: !ok, label: `${l ? 'Upgrade' : 'Build'} ${b.name}` })}</li>`;
   }).join('')}</ul>`;
 }
 
@@ -2816,7 +2810,7 @@ function recipeCard(g,s,id,a){
   return btn('ingredient|'+k,itemIcon(k)+'<span>'+ITEMS[k].name+'</span><b class="'+(q>=n?'pos':'neg')+'">'+fmt(q)+' / '+n+'</b> ›',{cls:'link'});
  }).join('');
  return `<div class="trail">${parts?'<small>Ingredients · available / needed per batch</small><div class="materials">'+parts+'</div>':''}
- <p>${a.name} · ${a.out[id]} × ${ITEMS[id].name} · ${(a.time/playerSpeed(g,a)).toFixed(1)}s for you · ${a.xp} XP</p>${batchInfo(s,a)}
+ <p>${a.name} · ${a.out[id]} × ${ITEMS[id].name} · ${(a.time/playerSpeed(g,a)).toFixed(1)}s for you · ${a.xp} XP</p>${s.buildings[a.station]?`<small class="pos">${BUILDINGS[a.station].name} · ${effectOf(a.station,s.buildings[a.station])} speed included</small>`:""}${batchInfo(s,a)}
  ${why?'<p class="quiet">'+reasonText(why)+'</p>':`<div class="head"><b class="${can?'pos':'neg'}">${a.ins.length?'Can make '+(can*a.out[id]).toLocaleString('en-US'):'Yields '+a.out[id]+' per batch'}</b>${btn('plan|hero|'+a.id,'+ Queue')}</div>`}</div>`;
 }
 function itemSheet(state, s, id, confirm,history=[]) {
@@ -2855,7 +2849,7 @@ ${ui.exportCode ? `<label for="excode">Your save code</label><textarea id="excod
 <details><summary>Daily backups on this device</summary><p>First save on each of the last seven play days (UTC). Export your current island before restoring.</p><div class="tools wrap">${(ui.days||[]).map(d=>btn('daily|'+d,d)).join('')}</div></details>
 <label for="imcode">Bring back a save</label><textarea id="imcode" rows="3" placeholder="Paste a save code here" data-draft></textarea><div class="tools wrap">${btn('import', ui.confirm === 'import' ? 'Tap again to replace this game' : 'Load this code')}<label class="file">Load from a file<input type="file" id="imfile" accept=".txt,text/plain" data-set="imfile"></label></div>
 <h2>So far</h2><dl><dt>Played</dt><dd>${duration(state.time)}</dd><dt>Goods made</dt><dd>${fmt(Object.values(L.made).reduce((a, b) => a + b, 0))}</dd></dl>
-<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms, an ELEMPI Games prototype. Islands 0.4.3 · Crown of Greenvale.</p></section></div>`;
+<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms, an ELEMPI Games prototype. Islands 0.4.4 · Crown of Greenvale.</p></section></div>`;
 }
 
 function guide(state,s,ui) {
@@ -3252,15 +3246,16 @@ return {  };
 })();
 </script>
 <dialog id="bulletin" aria-label="Island news"><form class="cap" method="dialog"><b>Elempi Kingdoms</b><button>Close</button></form><div class="dispatch">
-<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.4.3</span><h2>Island news</h2></div>
+<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.4.4</span><h2>Island news</h2></div>
 <section><span>FIRST PLAYTEST</span>
 <h3>Can you bring Finn home?</h3>
 <p>Gather 55 pine logs and 20 stone. Open Projects to repair Finn’s cabin, then put him to work in Party. Try fishing while he cuts timber.</p>
 <p>What took the longest to figure out? Tell us where you got stuck, or what you built on your second visit.</p>
-<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.4.3%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
+<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.4.4%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
 <div role="status" class="sharing"></div>
 <small>Opens your email app. No save data is attached. You can also write to contact@elempigames.com.</small></section>
 <section><span>RELEASE NOTES</span><h3>What’s new</h3>
+<p><strong>0.4.4 · Faster workshops</strong><br>Seven production buildings now give you and every companion 10% more speed per level. Existing upgrades count immediately. The lumberyard speeds up tree felling and the sawmill speeds up processing. Companions can work together without a crowding penalty.</p>
 <p><strong>0.4.3 · A changing world</strong><br>Watch the bridge, tunnel and ships take shape in World. Tap Before building to compare your islands with the untouched map. Your growing village now appears on the Settlement overview.</p>
 <p><strong>0.4.2 · First playtest</strong><br>Share the game, send feedback and read the roadmap from Settlement or Character.</p>
 <p><strong>0.4.1 · Know your supplies</strong><br>Tap ⓘ in Skills to check recipes. Meal times reflect your party’s appetite. Compare a tool with each companion’s current gear before equipping it.</p>
