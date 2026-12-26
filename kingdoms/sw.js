@@ -1,7 +1,7 @@
-const name='ek-shell-v4',base=self.registration.scope;
+const name='ek-shell-v5',base=self.registration.scope;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(name);
- await cache.addAll(['./','manifest.webmanifest','192.png','512.png','touch.png','world.webp','party.webp']);
+ await cache.addAll(['./','manifest.webmanifest','192.png','512.png','touch.png','world.webp','party.webp','news/']);
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -21,6 +21,6 @@ self.addEventListener('fetch',event=>{
   if(fresh.ok&&fresh.headers.get('content-type')?.includes('text/html')&&path==='/kingdoms/')await cache.put(base,fresh.clone());
   if(fresh.status<500)return fresh;
  }catch{}
- return await cache.match(base)||Response.error();
+ return await cache.match(path==='/kingdoms/news/'?base+'news/':base)||Response.error();
  })());
 });

@@ -310,7 +310,29 @@ button .i{flex-shrink:0}
 <link rel="canonical" href="https://elempigames.com/kingdoms/">
 <meta name="description" content="Play Elempi Kingdoms, a free idle RPG. Recruit companions, build ships and explore an archipelago.">
 <base href="/kingdoms/">
-</head>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Elempi Kingdoms · Build your island kingdom">
+<meta property="og:description" content="Recruit three companions, connect six regions and build a castle. A free idle RPG for mobile and desktop.">
+<meta property="og:image" content="https://elempigames.com/kingdoms/share.jpg">
+<meta property="og:image:alt" content="Elempi Kingdoms and the companions of Greenvale">
+<meta name="twitter:card" content="summary_large_image"><style>.dispatch{color:#f6e8d2;font:16px/1.48 system-ui;text-align:left;overflow-wrap:anywhere}
+.dispatch .banner{padding:30px 18px;background:linear-gradient(90deg,#181328ef,transparent),url(/kingdoms/world.webp) center 1%/max(100%,560px) auto;border-radius:12px}
+.dispatch span{color:#ffcd78;font:700 11px/1.4 system-ui;letter-spacing:1.6px}
+.dispatch h2{font:bold 36px/1.1 Georgia,serif;margin:6px 0}
+.dispatch h3{margin:4px 0 12px;font:700 22px/1.25 Georgia,serif}
+.dispatch section{padding:20px 4px;border:0;border-bottom:1px solid #49405a;background:none;border-radius:0}
+.dispatch p{margin:10px 0;color:#e3dded}
+.dispatch small,.dispatch .sharing{display:block;color:#c6bed7;font:14px/1.5 system-ui}
+.dispatch .press{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 10px}
+.dispatch a,.dispatch button{display:inline-flex;align-items:center;text-decoration:none;font:600 15px system-ui;color:#fff4db;background:#423b59;padding:12px;border:0;border-radius:9px;min-height:44px;box-sizing:border-box;cursor:pointer}
+.dispatch button.main{color:#261a24;background:#ffcd78}
+.dispatch .sharing{color:#ffcd78;user-select:all}
+#bulletin{background:#201e30;border:1px solid #514961;color:#fff4db;border-radius:16px;padding:0 16px 12px;width:min(580px,94vw);max-height:88dvh;overscroll-behavior:contain}
+#bulletin::backdrop{background:#100c1edb}
+#bulletin .cap{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#201e30;padding:8px 0}
+#view .newsbar{display:flex;gap:4px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:0}
+.newsbar button{font-size:14px;color:var(--gold);padding:4px 7px;min-height:40px}
+</style></head>
 <body>
 <script>
 if(location.hostname==='www.elempigames.com'||location.pathname==='/kingdoms'||location.pathname==='/kingdoms/index.html'){
@@ -2580,7 +2602,7 @@ function overview(state, s, ui) {
   const moving = ITEM_IDS.map((i) => [i, rates(state, s, i)]).filter(([, r]) => r.made > 0.5 || r.used > 0.5 )
     .sort((x, y) => (y[1].made + y[1].used) * ITEMS[y[0]].value - (x[1].made + x[1].used) * ITEMS[x[0]].value);
   const shown = ui.allRates ? moving : moving.slice(0, 8);
-  return `${guide(state,s,ui)}${kingdom.shortcuts(state,s)}${kingdom.court(state)}
+  return `<div class="newsbar"><button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game ↗</button></div>${guide(state,s,ui)}${kingdom.shortcuts(state,s)}${kingdom.court(state)}
 <div class="cols"><section>
 <h2>Companions</h2>
 <div class="residents">${PARTY.map(h=>{
@@ -2787,13 +2809,13 @@ function foodSheet(state, s) {
 function character(state, s, ui) {
   const p = state.player, L = state.ledger;
   const total = SKILL_IDS.reduce((n, k) => n + levelOf(p.xp[k]), 0);
-  return `${equipment(state,s,ui)}<div class="head"><h2>Adventure guide</h2>${btn('guide',state.guideOff?'Show guide':'Hide guide')}</div><details class="milestones"><summary>${GOALS.filter(g=>state.goals[g.id]).length} / ${GOALS.length} milestones · View goals</summary><ul class="rows">${GOALS.map(g=>`<li><div class="grow"><h3>${g.title}</h3><p>${g.hint}</p></div><b class="${state.goals[g.id]?'pos':'gold'}">${state.goals[g.id]?'✓':'○'}</b></li>`).join('')}</ul></details><div class="hero">${uiIcon('person')}<div class="grow"><label for="pname" class="sr">Your name</label><input id="pname" data-set="pname" maxlength="24" value="${esc(p.name)}" autocomplete="off"><p>Total level ${total}. ${GOALS.filter((g) => state.goals[g.id]).length} of ${GOALS.length} milestones.</p></div></div>
+  return `<div class="newsbar"><button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game ↗</button></div>${equipment(state,s,ui)}<div class="head"><h2>Adventure guide</h2>${btn('guide',state.guideOff?'Show guide':'Hide guide')}</div><details class="milestones"><summary>${GOALS.filter(g=>state.goals[g.id]).length} / ${GOALS.length} milestones · View goals</summary><ul class="rows">${GOALS.map(g=>`<li><div class="grow"><h3>${g.title}</h3><p>${g.hint}</p></div><b class="${state.goals[g.id]?'pos':'gold'}">${state.goals[g.id]?'✓':'○'}</b></li>`).join('')}</ul></details><div class="hero">${uiIcon('person')}<div class="grow"><label for="pname" class="sr">Your name</label><input id="pname" data-set="pname" maxlength="24" value="${esc(p.name)}" autocomplete="off"><p>Total level ${total}. ${GOALS.filter((g) => state.goals[g.id]).length} of ${GOALS.length} milestones.</p></div></div>
 <div class="cols"><section><h2>Island journal</h2><p>Project deliveries are permanent. Food keeps companions productive. Housing and tavern upgrades improve island life.</p></section><section><h2>Your saved game</h2><p>${ui.saveNote}</p><div class="tools wrap">${btn('save', 'Save now')}${btn('export', 'Copy save code')}${ui.canDownload ? btn('download', 'Save to a file') : ''}</div>
 ${ui.exportCode ? `<label for="excode">Your save code</label><textarea id="excode" readonly rows="3">${ui.exportCode}</textarea>` : ''}
 <details><summary>Daily backups on this device</summary><p>First save on each of the last seven play days (UTC). Export your current island before restoring.</p><div class="tools wrap">${(ui.days||[]).map(d=>btn('daily|'+d,d)).join('')}</div></details>
 <label for="imcode">Bring back a save</label><textarea id="imcode" rows="3" placeholder="Paste a save code here" data-draft></textarea><div class="tools wrap">${btn('import', ui.confirm === 'import' ? 'Tap again to replace this game' : 'Load this code')}<label class="file">Load from a file<input type="file" id="imfile" accept=".txt,text/plain" data-set="imfile"></label></div>
 <h2>So far</h2><dl><dt>Played</dt><dd>${duration(state.time)}</dd><dt>Goods made</dt><dd>${fmt(Object.values(L.made).reduce((a, b) => a + b, 0))}</dd></dl>
-<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms, an ELEMPI Games prototype. Islands 0.4.1 · Crown of Greenvale.</p></section></div>`;
+<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms, an ELEMPI Games prototype. Islands 0.4.2 · Crown of Greenvale.</p></section></div>`;
 }
 
 function guide(state,s,ui) {
@@ -3185,7 +3207,42 @@ if(false)window.game={get state(){return state},step,catchUp,act,render};
 return {  };
 })();
 </script>
-</body>
+<dialog id="bulletin" aria-label="Island news"><form class="cap" method="dialog"><b>Elempi Kingdoms</b><button>Close</button></form><div class="dispatch">
+<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.4.2</span><h2>Island news</h2></div>
+<section><span>FIRST PLAYTEST</span>
+<h3>Can you bring Finn home?</h3>
+<p>Gather 55 pine logs and 20 stone. Open Projects to repair Finn’s cabin, then put him to work in Party. Try fishing while he cuts timber.</p>
+<p>What took the longest to figure out? Tell us where you got stuck, or what you built on your second visit.</p>
+<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.4.2%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
+<div role="status" class="sharing"></div>
+<small>Opens your email app. No save data is attached. You can also write to contact@elempigames.com.</small></section>
+<section><span>RELEASE NOTES</span><h3>What’s new</h3>
+<p><strong>0.4.2 · First playtest</strong><br>Share the game, send feedback and read the roadmap from Settlement or Character.</p>
+<p><strong>0.4.1 · Know your supplies</strong><br>Tap ⓘ in Skills to check recipes. Meal times reflect your party’s appetite. Compare a tool with each companion’s current gear before equipping it.</p>
+<p><strong>0.4.0 · Crown of Greenvale</strong><br>Explore six regions, send expeditions, collect relics and build the royal castle. Install the game from your browser for offline play.</p></section>
+<section><span>ROADMAP</span><h3>Beyond Greenvale</h3>
+<p><strong>Next</strong> · Use playtest feedback to tune the first hour, food supply and the route to the timber bridge.</p>
+<p><strong>Exploring</strong> · More island projects and new reasons to revisit completed regions.</p>
+<p><strong>Longer term</strong> · Guilds and shared construction projects are ideas for multiplayer. The current game is single-player. No release dates are set.</p>
+<small>Progress stays in this browser. Use Character → Save to a file before switching devices or clearing site data.</small></section>
+</div>
+</dialog><script>document.addEventListener('click',async e=>{
+ const target=e.target.closest('[data-news],[data-share]');
+ if(!target)return;
+ const dialog=document.getElementById('bulletin');
+ if(dialog&&!dialog.open){dialog.showModal();dialog.scrollTop=0}
+ const status=document.querySelector('.sharing');
+ status.textContent='';
+ if(!target.hasAttribute('data-share'))return;
+ const url='https://elempigames.com/kingdoms/';
+ if(navigator.share){
+  try{await navigator.share({title:'Elempi Kingdoms',text:'Help Finn rebuild his cabin and grow an island kingdom.',url});return}
+  catch(err){if(err.name==='AbortError')return}
+ }
+ try{await navigator.clipboard.writeText(url);status.textContent='Game link copied.'}
+ catch{status.textContent='Copy this game link: '+url}
+});
+</script></body>
 </html>
 
 

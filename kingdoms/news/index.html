@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Island news &amp; roadmap · Elempi Kingdoms</title><link rel="canonical" href="https://elempigames.com/kingdoms/news/"><link rel="icon" href="/kingdoms/192.png"><meta property="og:type" content="website">
+<meta property="og:title" content="Elempi Kingdoms · Build your island kingdom">
+<meta property="og:description" content="Recruit three companions, connect six regions and build a castle. A free idle RPG for mobile and desktop.">
+<meta property="og:image" content="https://elempigames.com/kingdoms/share.jpg">
+<meta property="og:image:alt" content="Elempi Kingdoms and the companions of Greenvale">
+<meta name="twitter:card" content="summary_large_image"><style>.dispatch{color:#f6e8d2;font:16px/1.48 system-ui;text-align:left;overflow-wrap:anywhere}
+.dispatch .banner{padding:30px 18px;background:linear-gradient(90deg,#181328ef,transparent),url(/kingdoms/world.webp) center 1%/max(100%,560px) auto;border-radius:12px}
+.dispatch span{color:#ffcd78;font:700 11px/1.4 system-ui;letter-spacing:1.6px}
+.dispatch h1,.dispatch h2{font:bold 36px/1.1 Georgia,serif;margin:6px 0}
+.dispatch h3{margin:4px 0 12px;font:700 22px/1.25 Georgia,serif}
+.dispatch section{padding:20px 4px;border:0;border-bottom:1px solid #49405a;background:none;border-radius:0}
+.dispatch p{margin:10px 0;color:#e3dded}
+.dispatch small,.dispatch .sharing{display:block;color:#c6bed7;font:14px/1.5 system-ui}
+.dispatch .press{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 10px}
+.dispatch a,.dispatch button{display:inline-flex;align-items:center;text-decoration:none;font:600 15px system-ui;color:#fff4db;background:#423b59;padding:12px;border:0;border-radius:9px;min-height:44px;box-sizing:border-box;cursor:pointer}
+.dispatch button.main{color:#261a24;background:#ffcd78}
+.dispatch .sharing{color:#ffcd78;user-select:all}
+#bulletin{background:#201e30;border:1px solid #514961;color:#fff4db;border-radius:16px;padding:0 16px 12px;width:min(580px,94vw);max-height:88dvh;overscroll-behavior:contain}
+#bulletin::backdrop{background:#100c1edb}
+#bulletin .cap{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#201e30;padding:8px 0}
+#view .newsbar{display:flex;gap:4px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:0}
+.newsbar button{font-size:14px;color:var(--gold);padding:4px 7px;min-height:40px}
+body{background:#14121e;margin:0 auto;padding:16px;max-width:680px}nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}nav a{font:600 15px system-ui;color:#ffcd78;text-decoration:none;padding:12px 0}nav a:last-child{padding:12px;background:#ffcd78;color:#201e30;border-radius:8px}</style></head><body><nav><a href="/">ELEMPI Games</a><a href="/kingdoms/">Play Kingdoms →</a></nav><main><div class="dispatch">
+<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.4.2</span><h1>Island news</h1></div>
+<section><span>FIRST PLAYTEST</span>
+<h3>Can you bring Finn home?</h3>
+<p>Gather 55 pine logs and 20 stone. Open Projects to repair Finn’s cabin, then put him to work in Party. Try fishing while he cuts timber.</p>
+<p>What took the longest to figure out? Tell us where you got stuck, or what you built on your second visit.</p>
+<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.4.2%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
+<div role="status" class="sharing"></div>
+<small>Opens your email app. No save data is attached. You can also write to contact@elempigames.com.</small></section>
+<section><span>RELEASE NOTES</span><h3>What’s new</h3>
+<p><strong>0.4.2 · First playtest</strong><br>Share the game, send feedback and read the roadmap from Settlement or Character.</p>
+<p><strong>0.4.1 · Know your supplies</strong><br>Tap ⓘ in Skills to check recipes. Meal times reflect your party’s appetite. Compare a tool with each companion’s current gear before equipping it.</p>
+<p><strong>0.4.0 · Crown of Greenvale</strong><br>Explore six regions, send expeditions, collect relics and build the royal castle. Install the game from your browser for offline play.</p></section>
+<section><span>ROADMAP</span><h3>Beyond Greenvale</h3>
+<p><strong>Next</strong> · Use playtest feedback to tune the first hour, food supply and the route to the timber bridge.</p>
+<p><strong>Exploring</strong> · More island projects and new reasons to revisit completed regions.</p>
+<p><strong>Longer term</strong> · Guilds and shared construction projects are ideas for multiplayer. The current game is single-player. No release dates are set.</p>
+<small>Progress stays in this browser. Use Character → Save to a file before switching devices or clearing site data.</small></section>
+</div>
+</main><script>document.addEventListener('click',async e=>{
+ const target=e.target.closest('[data-news],[data-share]');
+ if(!target)return;
+ const dialog=document.getElementById('bulletin');
+ if(dialog&&!dialog.open){dialog.showModal();dialog.scrollTop=0}
+ const status=document.querySelector('.sharing');
+ status.textContent='';
+ if(!target.hasAttribute('data-share'))return;
+ const url='https://elempigames.com/kingdoms/';
+ if(navigator.share){
+  try{await navigator.share({title:'Elempi Kingdoms',text:'Help Finn rebuild his cabin and grow an island kingdom.',url});return}
+  catch(err){if(err.name==='AbortError')return}
+ }
+ try{await navigator.clipboard.writeText(url);status.textContent='Game link copied.'}
+ catch{status.textContent='Copy this game link: '+url}
+});
+</script></body></html>
