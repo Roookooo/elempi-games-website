@@ -61,3 +61,24 @@ for(const who of ['hero','finn'])for(const offline of [true,false]){
  assert.ok(Math.abs(g.ledger.used.pine-2*s.stock.plank)<1e-6);
  assert.ok(!g.player.job&&!s.workers[0].job);
 }
+{
+ const g=state.newGame(1700000000000,123),s=g.settlements[0];
+ w.settle(g,s);
+ assert.match(q.stockOrder(g,'hero','berries',500,false).msg,/498/);
+ assert.ok(!g.player.queue?.length);
+ q.enqueue(g,'hero','stone',1);
+ q.stockOrder(g,'hero','berries',500,false);
+ // A previously queued target can become unreachable as stock changes.
+ e.catchUp(g,1800);
+ assert.equal(s.stock.berries,498);
+ q.enqueue(g,'hero','stone',1);
+ const restored=saves.deserialize(saves.serialize(g));
+ q.adjust(restored);e.catchUp(restored,60);
+ assert.equal(restored.settlements[0].stock.berries,498);
+ assert.equal(restored.settlements[0].stock.stone,2);
+ assert.equal(restored.player.queue.length,0);
+ s.stock.berries=2;
+ assert.equal(q.batchLimit(s,a.ACTIVITIES.berries),500);
+ s.rules.berries={max:100};
+ assert.equal(q.batchLimit(s,a.ACTIVITIES.berries),98);
+}

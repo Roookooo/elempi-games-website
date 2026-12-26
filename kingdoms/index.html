@@ -261,6 +261,12 @@ button .i{flex-shrink:0}
 .site summary{padding-bottom:0}
 .site .projectpart{border-bottom:1px solid #423d5766}
 .tripart{height:125px;background-size:306% auto}
+.t4{background-position:100% 93%;filter:hue-rotate(32deg)}.t5{background-position:50% 94%;filter:hue-rotate(94deg)}
+.chronicles{background:linear-gradient(112deg,#493044,#282339);border-color:#79516a;margin-top:8px}
+.books{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.books button{flex:auto;font-size:15px;padding:7px}.books small{font-size:12px;color:inherit}
+@media(max-width:499px){.books{display:grid;grid-template-columns:repeat(6,1fr)}.books button{grid-column:span 2}.books button:nth-child(n+4){grid-column:span 3}}
+.folio{max-width:680px;margin:auto}.leafhead{display:flex;gap:14px;align-items:center;background:linear-gradient(125deg,#573148,#28233e);margin:-15px -15px 14px;padding:0 16px;border-radius:13px 13px 0 0;min-height:88px}
+.leafhead h2{color:#ffe2ae;font:700 23px Georgia,serif;margin:3px 0}.leafhead .face{width:53px;margin:0}.leafhead>svg{width:44px;height:44px}.ending{border-left:2px solid var(--gold);padding-left:12px;color:#ffe1b5}
 .t0{background-position:50% 50%}.t1{background-position:0 50%}.t2{background-position:100% 52%}.t3{background-size:125% auto;background-position:80% 6%}
 #view .goods{margin:0}
 .townnav{flex-shrink:0}
@@ -416,7 +422,7 @@ function wildBonus(g,a){
  let extra=0;
  for(const t of TRAILS)if(trails[t.id]&&(t.reward===a.skill||t.reward==='all'||(t.reward==='processing'&&a.ins.length)))extra+=t.gain;
  const dose=brew&&DRAUGHTS[brew.id];
- return (1+extra/100)*(dose&&dose.match(a)?1+dose.gain:1);
+ return (g.realm.pages[WORKS[a.id]]?1.25:1)*(g.realm.pages.northstar?1.1:1)*(1+extra/100)*(dose&&dose.match(a)?1+dose.gain:1);
 }
 
 const GOODS = [
@@ -451,23 +457,47 @@ const HOMES={
  mira:[['Mend the nets',{thread:35,trout:50}],['Fit a galley',{plank:150,glass:30}]],
  borin:[['Reopen the quarry',{stone:180,iron_ore:35}],['Roof the workshop',{brick:230,iron_bar:45}]]
 };
+const BOOKS={finn:'Finn’s letters',mira:'Mira’s log',borin:'Borin’s ledger',castle:'Castle works',crown:'The far lights'};
+const PAGES=[
+ ['notch','finn','The crooked notch','“A pine fell through my roof. Inside the trunk was a brass tube with my father’s mark. Help me put a bench by the hearth so I can open it.”','Inside lies a plan for a footbridge. One end stops in midair.',{pine:42,stone:16},'finn',null,'Finn works 8% faster'],
+ ['span','finn','The missing bank','“I thought the drawing was wrong. Then the river fell and I saw the posts where the bank used to be. We can finish his bridge.”','Finn cuts his own notch next to his father’s. The first person across is a child carrying a basket of apples.',{oak:80,thread:45,resin:28},'pinewood','notch','Finn works another 12% faster'],
+ ['wick','mira','One light missing','“I count seven lanterns on the way home. Tonight there were six. Let me take a spare wick and something hot to the keeper.”','The keeper is safe. His lens is cracked, and on the glass someone has drawn a tiny fish.',{thread:24,glass:10,cooked_trout:16},'mira',null,'Mira works 8% faster'],
+ ['shoal','mira','The silver shoal','“My sister drew that fish on every chart she made. I know where she left the spare lens. I need a boat that can slip between reeds.”','The new light shines through the fog. Downstream, a second lantern answers in her sister’s three short flashes.',{pike:60,sail:6,lily:42},'marshes','wick','Mira works another 12% faster'],
+ ['knock','borin','Three knocks','“We tapped on the rails so the next shift knew we were out. I still hear the third knock in the empty mine. Help me trace it.”','Under a loose rail Borin finds a box of brass nameplates, one for each miner who dug the tunnel.',{copper_bar:32,coal:75,plank:40},'borin',null,'Borin works 8% faster'],
+ ['rollcall','borin','Roll call','“The old foreman put his own name above the gate. There is room for every one of us if we cast the letters small.”','Borin reads the last name aloud. The crew taps three times. This time the whole valley answers.',{iron_bar:75,horn:32,glass:85},'highlands','knock','Borin works another 12% faster'],
+ ['gantry','castle','A crane on the wall','Finn sketches a treadwheel in the dust. A pair of oxen could lift each load of stone in a single turn.','By noon the masons are waiting for mortar instead of stone.',{leather:95,thread:180,resin:80},1,null,'+25% speed for beams and bricks, including master batches'],
+ ['signals','castle','A mirror at each end','Mira wants to flash orders from the east tower to the forge. The mirrors must survive a night of sea spray.','The first message is a request for nails. The second is a drawing of a fish.',{bright:32,scope:16,cloth:120},2,null,'+25% speed for glass, nails and iron bars'],
+ ['flue','castle','The warm stair','Borin finds a draft beneath the keep. A flue from the forge could heat every workshop along the stair.','The last frost melts off the benches. The coat makers move in beside the smiths.',{clay:360,coal:240,boots:25},3,null,'+25% speed for steel, royal chests and coats'],
+ ['banners','castle','A seat for every island','The hall has six doors. Raise a banner above each one and give the visiting crews a meal before the ceremony.','Six banners stir in the same sea breeze. The hall is ready.',{wildpie:120,down:180,cordial:35},4,null,'+25% speed for bread, trail feasts, potions, armor and sails'],
+ ['harbour','crown','The seventh lantern','A ship beyond the last buoy signals for shelter. Build a night harbour where strangers can land without waiting for dawn.','The captain draws two islands beyond the edge of Mira’s chart. She promises a share of every cargo.',{beam:380,glass:320,bright:90,sail:65},'crown',null,'+25% base cargo on arrival, rounded down'],
+ ['echo','crown','The whalebone choir','A horn from the Sound sings when the wind blows inland. Build a row of them along the harbour to warn ships of the rocks.','At dusk the harbour hums for the first time. Even the smallest boats can find their way home.',{horn:260,antler:110,steel_bar:220,leather:280},'crown','harbour','Voyages take 15% less time','sound'],
+ ['northstar','crown','A light that stays','The last lens needs star sap to hold the light. Set it in the new tower and leave a lamp burning for anyone still at sea.','Finn signs the door. Mira lights the lamp. Borin rings the bell three times. Your name is entered in the book of Keepers.',{sap:420,elixir:90,chest:210,brick:480},'crown','echo','Keeper of the Lights · +10% speed for all work','spire']
+].map(([id,book,name,story,ending,cost,gate,prev,reward,trip])=>({id,book,name,story,ending,cost,gate,prev,reward,trip}));
+const WORKS={beam:'gantry',bundle:'gantry',brick:'gantry',kiln:'gantry',glass:'signals',nails:'signals',iron_bar:'signals',steel_bar:'flue',chest:'flue',coat:'flue',bread:'banners',feast:'banners',potion:'banners',armor:'banners',sail:'banners'};
+const personal=(g,key)=>1+PAGES.reduce((v,t)=>v+(t.book===key&&g.realm.pages[t.id]?(t.prev ? .12 : .08):0),0);
 const COLLECTIONS=[
  ['Traces of the old coast','Gathering speed +8%',[
   ['Sun coin','coin',['pine','oak','elder']],['Ammonite','shell',['stone','clay','sand']],['Tide crystal','gem',['trout','pike']]]],
  ['The first settlers','Processing speed +10%',[
   ['Amber seal','amber',['turnip','flax','wheat']],['Kiln plans','map',['copper_bar','iron_bar','brick']],['Chart fragment','map',['plank','beam','flour']]]],
  ['Beyond the strait','Voyages take 20% less time',[
-  ['Miner’s compass','coin',['cave']],['Verdant seed','wheat',['grove']],['Sunken crown','crown',['ruins']],['Star atlas','map',['isle']]]]
+  ['Miner’s compass','coin',['cave']],['Verdant seed','wheat',['grove']],['Sunken crown','crown',['ruins']],['Star atlas','map',['isle']]]],
+ ['The hidden grove','Hunting, Foraging and Alchemy speed +15%',[
+  ['Foxfire seed','wheat',['berries','mint','resin','lily','sap']],['Ivory whistle','shell',['game','pelt','horn','down','antler']],['Violet prism','gem',['cordial','tonic','bright','elixir']]]],
+ ['The lighthouse keepers','All work +5%',[
+  ['Singing shell','shell',['sound']],['Northern star','gem',['spire']]]]
 ];
 const TRIPS={
  cave:['Abandoned cave','mira',900,{cooked_trout:8,plank:10},{copper_ore:45,stone:65,gem:1},'pick'],
  grove:['Whispering grove','mira',3600,{bread:15,coat:2},{oak:110,herbs:80,amber:1},'axe'],
  ruins:['Drowned ruins','highlands',14400,{bread:40,potion:10,armor:4,scope:1},{iron_bar:100,glass:60,pearl:1},'hammer'],
- isle:['Uncharted island','ancient',43200,{salt_trout:60,coat:8,scope:3,sail:2,potion:12},{elder:180,steel_bar:75,pearl:3},'rod']
+ isle:['Uncharted island','ancient',43200,{salt_trout:60,coat:8,scope:3,sail:2,potion:12},{elder:180,steel_bar:75,pearl:3},'rod'],
+ sound:['Whalebone Sound','crown',10800,{wildpie:65,boots:18,scope:6,sail:8},{horn:85,antler:32,leather:90,pearl:2},'bow'],
+ spire:['Aurora Spire','crown',28800,{salt_trout:100,coat:35,bright:22,tonic:12},{sap:130,elixir:24,steel_bar:70,pearl:4},'mortar']
 };
 const DECREES=[['Royal workshops','All work is 20% faster'],['Harvest festival','Halve companion food use'],['Trade winds','Voyages take half the time']];
 
-return { WILD, DRAUGHTS, TRAILS, trailReady, wildBonus, GOODS, PATHS, HOMES, COLLECTIONS, TRIPS, DECREES };
+return { PAGES, BOOKS, personal, WILD, DRAUGHTS, TRAILS, trailReady, wildBonus, GOODS, PATHS, HOMES, COLLECTIONS, TRIPS, DECREES };
 })();
 const m3 = (() => {
 const PARTY=[
@@ -644,7 +674,7 @@ for (const [id,name,kind,value,extra] of frontier) ITEMS[id]={id,name,kind,value
 for(const [id,name,,,,,,,inputs,,,,shape,a,b,other] of GOODS){
  if(!other)ITEMS[id]={id,name,kind:Object.keys(inputs).length?'material':'raw',value:15,food:0,depth:1,icon:[shape,a,b]};
 }
-for(const [kind,name] of Object.entries({pick:'Heartseeker',axe:'Starwood',hammer:'Tidebreaker',rod:'Starlight'})){
+for(const [kind,name] of Object.entries({pick:'Heartseeker',axe:'Starwood',hammer:'Tidebreaker',rod:'Starlight',bow:'Siren',mortar:'Aurora'})){
  const id='legend_'+kind;
  ITEMS[id]={id,name:name+' '+TOOL_KINDS[kind].name,kind:'tool',value:500,food:0,depth:1,tool:kind,tier:4,legend:true,mult:2.8,skill:TOOL_KINDS[kind].skill,icon:[kind,'#efac50','#fff5a8']};
 }
@@ -851,7 +881,7 @@ function newSettlement(id, name, region) {
 }
 
 function freshRealm(){
- return {trails:{},brew:null,king:false,decree:-1,auto:null,records:{},finds:{},search:{},trip:null};
+ return {pages:{},trails:{},brew:null,king:false,decree:-1,auto:null,records:{},finds:{},search:{},trip:null};
 }
 function newGame(now = Date.now(), seed = (now ^ 0x9e3779b9) >>> 0) {
   const home = newSettlement('home', 'Greenvale', 'greenvale');
@@ -1001,7 +1031,7 @@ function realmSpeed(g,a,s=g.settlements[0]){
  return stationSpeed(s,a)*realmBonuses(g,a);
 }
 function realmBonuses(g,a){
- return m2.wildBonus(g,a)*(g.realm.decree===0?1.2:1)*(a.ins.length?(setComplete(g,1)?1.10:1):(setComplete(g,0)?1.08:1));
+ return m2.wildBonus(g,a)*(setComplete(g,4)?1.05:1)*(['alchemy','hunting','foraging'].includes(a.skill)&&setComplete(g,3)?1.15:1)*(g.realm.decree===0?1.2:1)*(a.ins.length?(setComplete(g,1)?1.10:1):(setComplete(g,0)?1.08:1));
 }
 function settle(state, s) {
   const rt = runtime(s);
@@ -1026,7 +1056,7 @@ function settle(state, s) {
     const c = crews[w.job] || (crews[w.job] = { n: 0, power: 0, luck: 0, under: 0, xpAcc: 0 });
     const specialty=PATHS[w.key]?.[w.path]?.[2];
     const focus=specialty?.includes(w.job)||specialty?.includes(ACTIVITIES[w.job].skill);
-    w._p = productivity(w, w.job, lvl)*(1+.12*(w.home||0))*(focus?1.35:1)*realmSpeed(state,ACTIVITIES[w.job],s)*(1+s.buildings.house*.03+s.buildings.tavern*.05);
+    w._p = m2.personal(state,w.key)*productivity(w, w.job, lvl)*(1+.12*(w.home||0))*(focus?1.35:1)*realmSpeed(state,ACTIVITIES[w.job],s)*(1+s.buildings.house*.03+s.buildings.tavern*.05);
     c.n++; c.power += w._p; c.luck += w._p * traitMul(w, 'luck');
     const a = ACTIVITIES[w.job];
     if (lvl < a.level) c.under++;
@@ -1138,11 +1168,29 @@ const sourcesByItem={};
 for(const a of Object.values(ACTIVITIES))for(const [k] of a.outs)(sourcesByItem[k]??=[]).push(a);
 const sourceFor=(g,s,k)=>sourcesByItem[k]?.find(a=>unlocked(g,s,a));
 const ceiling=(s,k)=>Math.min(BUILDINGS.warehouse.storage(s.buildings.warehouse),s.rules[k]?.max??Infinity);
+function batchLimit(s,a){
+ const [k,size]=a.outs[0],have=s.stock[k],limit=ceiling(s,k);
+ return Math.max(0,Math.floor(have+size*Math.floor((limit-have+1e-8)/size)+1e-8));
+}
+function adjust(g){
+ const s=g.settlements[0],p=g.player,q=p.queue?.[0];
+ if(!q?.target)return;
+ const target=batchLimit(s,ACTIVITIES[q.id]);
+ if(!target||target>=q.target)return {msg:'Check current stock and limits'};
+ q.total=q.target=target;
+ checkStock(g,s,p);
+ return {msg:'Stock target updated to '+target};
+}
 function stockOrder(g,id,job,target,keep){
  const s=g.settlements[0],w=actor(g,id),a=ACTIVITIES[job];
  if(!w||!a||a.standing||!unlocked(g,s,a))return {msg:'Unlock this activity first'};
  const k=a.outs[0][0],limit=ceiling(s,k);
  if(!Number.isSafeInteger(target)||target<1||target>Math.min(limit,999999))return {msg:'Choose a target between 1 and '+Math.min(limit,999999)};
+ if(w===g.player&&!w.queue?.length&&target>s.stock[k]+1e-8){
+  const size=a.outs[0][1];
+  const reachable=batchLimit(s,a);
+  if(target>reachable)return {msg:'Full batches of '+size+' · '+(reachable>0?'Try '+reachable+' or increase storage or limits':'Increase storage or limits')};
+ }
  const q=w.queue??=[];
  if(q.length>=queueSize(s)||q.at(-1)?.keep||q.at(-1)?.left===null)return {msg:'No free slot after this order'};
  q.push({id:job,total:target,target,keep:!!keep,left:1});
@@ -1161,6 +1209,7 @@ function checkStock(g,s,w){
   const [k,size]=a.outs[0],have=s.stock[k];
   if(!unlocked(g,s,a)||depth>12)return {wait:'Locked · '+a.name};
   const room=ceiling(s,k)-have;
+  if(hero&&room+1e-8<size&&size>1)return {wait:ITEMS[k].name+' · need room for '+size+'. Raise the limit or change the order'};
   if(room+1e-8<(hero?size:1e-7))return {wait:'Check storage or limits · '+ITEMS[k].name};
   const missing=(target-have)/size;
   const count=hero?Math.ceil(missing-1e-9):missing;
@@ -1239,6 +1288,21 @@ function discover(g,id,runs){
  if(left<=1e-9){delete r.search[key];r.finds[key]=true}
  else r.search[key]=left;
 }
+function pageLock(g,t){
+ if(t.prev&&!g.realm.pages[t.prev])return 'Finish '+m2.PAGES.find(p=>p.id===t.prev).name;
+ if(typeof t.gate==='number'){
+  if(!g.realm.king&&(!open(g,'ancient')||m3.stage(g,'crown').i<t.gate))return 'Complete castle phase '+t.gate+' · '+m3.PHASES.crown[t.gate-1][0];
+ }else if(!open(g,t.gate))return ROUTES[t.gate][0];
+ if(t.trip&&!g.realm.records[t.trip])return 'Return from '+TRIPS[t.trip][0];
+ return '';
+}
+function writePage(g,s,id){
+ const t=m2.PAGES.find(p=>p.id===id);
+ if(!t||g.realm.pages[id]||pageLock(g,t))return {msg:'Check chapter requirements'};
+ if(!consume(g,s,t.cost))return {msg:'Check supplies and reserves'};
+ g.realm.pages[id]=true;settle(g,s);
+ return {msg:t.name+' complete · '+t.reward};
+}
 function finishTrail(g,s,id){
  const t=m2.TRAILS.find(x=>x.id===id);
  if(!t||g.realm.trails[id]||!m2.trailReady(g,t))return {msg:'Check trail requirements'};
@@ -1256,7 +1320,7 @@ function drink(g,s,id){
  g.realm.brew={id,end};settle(g,s);
  return {msg:ITEMS[id].name+' · '+dose.about};
 }
-const tripSeconds=(g,id)=>Math.ceil(TRIPS[id][2]*(g.realm.trails.refuge?.85:1)*(setComplete(g,2)?.8:1)*(g.realm.decree===2?.5:1));
+const tripSeconds=(g,id)=>Math.ceil(TRIPS[id][2]*(g.realm.pages.echo ? .85 : 1)*(g.realm.trails.refuge?.85:1)*(setComplete(g,2)?.8:1)*(g.realm.decree===2?.5:1));
 function sail(g,s,id){
  const t=TRIPS[id],r=g.realm;
  if(!t||r.trip||!open(g,t[1]))return {msg:'No vessel available'};
@@ -1270,6 +1334,7 @@ function dock(g){
  if(!t||t.loot||g.time+1e-7<t.end)return;
  const plan=TRIPS[t.id],n=(r.records[t.id]||0)+1;
  r.records[t.id]=n;t.loot={...plan[4]};
+ if(r.pages.harbour)for(const k in t.loot)t.loot[k]=Math.floor(t.loot[k]*1.25);
  r.finds[sources[t.id]]=true;
  if(n%3===0||random(g)<.12)t.loot['legend_'+plan[5]]=1;
 }
@@ -1299,6 +1364,7 @@ function restoreRealm(g,d){
   else if(old.search?.[key]>0&&old.search[key]<=600)r.search[key]=+old.search[key];
  }
  for(const id of Object.keys(TRIPS))if(Number.isSafeInteger(old.records?.[id])&&old.records[id]>0)r.records[id]=old.records[id];
+ for(const t of m2.PAGES)if(old.pages?.[t.id]===true&&!pageLock(g,t))r.pages[t.id]=true;
  const t=old.trip;
  if(t&&Object.hasOwn(TRIPS,t.id)&&Number.isFinite(t.start)&&t.start>=0&&t.start<=g.time&&Number.isFinite(t.end)&&t.end>=t.start&&t.end<=t.start+43200){
   r.trip={id:t.id,start:t.start,end:t.end,loot:null};
@@ -1332,7 +1398,7 @@ function restoreRealm(g,d){
  }
 }
 
-return { finishTrail, drink, checkStock, stockOrder, sourceFor, actor, queueSize, free, canSpend, enqueue, removeOrder, finishOrders, improve, specialize, decree, discover, tripSeconds, sail, dock, claimTrip, restoreRealm };
+return { batchLimit, adjust, pageLock, writePage, finishTrail, drink, checkStock, stockOrder, sourceFor, actor, queueSize, free, canSpend, enqueue, removeOrder, finishOrders, improve, specialize, decree, discover, tripSeconds, sail, dock, claimTrip, restoreRealm };
 })();
 const m12 = (() => {
 const { BUILDINGS } = m8;
@@ -2603,16 +2669,17 @@ function shortcuts(g,s){
  const q=[g.player,...s.workers].reduce((n,w)=>n+(w.queue?.length||0),0);
  return `<div class="launch">${[
  ['plan|hero','list','Work queue',q?q+(q===1?' order':' orders'):'Plan your tasks'],
- ['sub|settlement|museum','vase','Museum',found+' / 10 finds'],
+ ['sub|settlement|museum','vase','Museum',found+' / '+museumSize+' finds'],
  ['voyages','ship','Expeditions',v?v.loot?'Unpack cargo':duration(v.end-g.time)+' left':open(g,'mira')?'Ready to sail':'Repair Mira’s boat']
  ].map(([cmd,icon,n,d])=>b(cmd,uiIcon(icon)+'<span><b>'+n+'</b><small>'+d+'</small></span><i>›</i>')).join('')}</div>`;
 }
 function court(g){
  if(!g.realm.king)return '';
- return `<section class="project royal"><small class="eyebrow">SOVEREIGN OF THE ISLES</small><h2>Choose a royal decree</h2><p>One decree at a time. Change it freely. Voyage bonuses apply at departure.</p><div class="launch">${DECREES.map(([n,d],i)=>b('decree|'+i,uiIcon('crown')+'<span><b>'+n+'</b><small>'+d+'</small></span>',g.realm.decree===i?'chosen':'')).join('')}</div></section>`;
+ return `<section class="project royal"><small class="eyebrow">${g.realm.pages.northstar?'KEEPER OF THE LIGHTS':'SOVEREIGN OF THE ISLES'}</small><h2>Choose a royal decree</h2><p>One decree at a time. Change it freely. Voyage bonuses apply at departure.</p><div class="launch">${DECREES.map(([n,d],i)=>b('decree|'+i,uiIcon('crown')+'<span><b>'+n+'</b><small>'+d+'</small></span>',g.realm.decree===i?'chosen':'')).join('')}</div></section>`;
 }
+const museumSize=COLLECTIONS.reduce((n,c)=>n+c[2].length,0);
 function museum(g){
- return `<div class="head"><h1>The island museum</h1><b class="gold">${Object.keys(g.realm.finds).length} / 10</b></div>
+ return `<div class="head"><h1>The island museum</h1><b class="gold">${Object.keys(g.realm.finds).length} / ${museumSize}</b></div>
  <p class="quiet">You and your companions can uncover relics while working. Each find is displayed automatically. Complete a collection for a permanent bonus.</p>
  <div class="projectlist">${COLLECTIONS.map(([n,d,items],i)=>`<section class="project">
  <small class="eyebrow">COLLECTION 0${i+1}</small><h2>${n}</h2>${bar(items.filter(([k])=>g.realm.finds[k]).length/items.length)}
@@ -2633,10 +2700,10 @@ function planner(g,s,ui){
  ${list.length?list.map((o,i)=>{
   const job=ACTIVITIES[o.id];
   if(o.target){
-   const k=job.outs[0][0];
+   const k=job.outs[0][0],possible=!i&&who==='hero'?m11.batchLimit(s,job):0;
    return `<div class="order">${itemIcon(k)}<div class="grow"><b>${o.keep?'Maintain':'Fill'} · ${ITEMS[k].name}</b>
    <small>${num(s.stock[k])} / ${num(o.target)} in store · ${i?'Queued':o.wait||ACTIVITIES[w.job]?.name||'Checking stock'}</small>
-   ${bar(s.stock[k]/o.target)}</div>${b('drop|'+who+'|'+i,'Remove')}</div>`;
+   ${bar(s.stock[k]/o.target)}${possible&&possible<o.target?b('adjust','Set target to '+num(possible),'link gold'):''}</div>${b('drop|'+who+'|'+i,'Remove')}</div>`;
   }
   return `<div class="order">${itemIcon(job.outs[0][0])}<div class="grow"><b>${i+1}. ${job.name}</b>
   <small>${o.left===null?'Repeat forever':Math.ceil(o.left)+' of '+num(o.total)+' batches left'}${!i&&reason?' · '+reason:''}</small>
@@ -2647,15 +2714,17 @@ function planner(g,s,ui){
  <label>Amount<input data-set="count" type="number" id="batches" inputmode="numeric" min="1" max="999999" step="1" value="${input}"></label>
  ${b('enqueue|'+who+'|'+a.id,'Add batches','main')+b('forever|'+who+'|'+a.id,'Repeat ∞')}</div>
  <div class="stockbox"><small class="gold">STOCK TARGET · ${ITEMS[a.outs[0][0]].name} · ${num(s.stock[a.outs[0][0]])} stored</small>
+ ${who==='hero'?'<p class="gold">Full batches fit up to '+num(m11.batchLimit(s,a))+' in storage at current stock.</p>':''}
  <p>Use Amount as the number of items in storage. Fill once moves on when ready. Maintain keeps restocking and must come last.</p>
  <div class="tools wrap">${b('stock|'+who+'|'+a.id+'|once','Fill once')}${b('stock|'+who+'|'+a.id+'|keep','Maintain')}</div>
  <small>Both gather missing ingredients using unlocked recipes. Reserves and limits apply. Full batches can give extra items.</small></div>
- <p class="quiet">One batch makes ${a.outs[0][1]} × ${ITEMS[a.outs[0][0]].name}. ${a.ins.length?'Uses '+a.ins.map(([k,n])=>n+' '+ITEMS[k].name.toLowerCase()).join(' and ')+'.':''}</p>`}
+ <p class="quiet">One batch makes ${a.outs[0][1]} × ${ITEMS[a.outs[0][0]].name}. ${a.ins.length?'Uses '+a.ins.map(([k,n])=>Math.floor(n*(g.realm.pages.harbour?1.25:1))+' '+ITEMS[k].name.toLowerCase()).join(' and ')+'.':''}</p>`}
  <small>Orders run in sequence, even offline. Auto delivery may use stock before a target is reached. Each Houses upgrade adds a slot, up to 10.</small></section>`;
 }
 function companion(g,s,w){
  const k=w.key,lv=workerLevel(w,w.prof),h=w.home||0,task=HOMES[k][h],q=w.queue?.length||0,master=ACTIVITY_LIST.find(a=>a.master===k);
  return `<div class="personExtra"><div class="tools wrap">${b('plan|'+k,'Work queue · '+q)}<small>${SKILLS[w.prof].name} Lv. ${lv} · Home ${h}/2${h?' · +'+(h*12)+'%':''}</small></div>
+ ${b('book|'+k,m2.BOOKS[k]+' · '+m2.PAGES.filter(t=>t.book===k&&g.realm.pages[t.id]).length+'/2 ›','link gold')}
  <details><summary>Home & specializations ${w.path!=null?'· '+PATHS[k][w.path][0]:''}</summary>
  ${task?`<h3>${task[0]} · +12% speed</h3>${stock(s,task[1])}${b('improve|'+k,'Upgrade home','main',!canSpend(s,task[1]))}`:'<p class="pos">Fully upgraded · +24% speed</p>'}
  <p class="${lv>=5?'pos':'quiet'}">Lv. 5 · +10% speed in each skill that reaches 5</p>
@@ -2672,7 +2741,7 @@ function voyages(g,s){
  <div class="projectlist">${Object.entries(TRIPS).map(([id,[name,req,,cost,loot,kind]],i)=>{
   const ok=open(g,req),n=g.realm.records[id]||0;
   return `<section class="project"><div class="tripart t${i}"></div><small class="eyebrow">${duration(tripSeconds(g,id))} · ${n} RETURNS</small><h2>${name}</h2>
-  <p class="quiet">Cargo · ${Object.entries(loot).map(([k,n])=>n+' '+ITEMS[k].name.toLowerCase()).join(', ')}</p>
+  <p class="quiet">Cargo · ${Object.entries(loot).map(([k,n])=>Math.floor(n*(g.realm.pages.harbour?1.25:1))+' '+ITEMS[k].name.toLowerCase()).join(', ')}</p>
   <div class="reward">${itemIcon('legend_'+kind)}<span>${ITEMS['legend_'+kind].name}<small>12% chance · Guaranteed every third trip</small></span></div>
   ${ok?`<p>Supplies · available / needed</p>${stock(s,cost)}${b('sail|'+id,t?'Ship busy':'Set sail','main',!!t||!canSpend(s,cost))}`:b('route|'+req,ROUTES[req][0])}</section>`;
  }).join('')}</div>`;
@@ -2744,6 +2813,34 @@ function project(g,s,id){
  ${ready?b('deliver|'+id,'Deliver supplies','main',!has)+b('auto|'+id,auto?'✓ Auto delivery on · Stop':'Auto deliver surplus',auto?'toggle chosen':'toggle'):b('route|'+prev,'First · '+ROUTES[prev][0])}`}
  <details><summary>Construction plan</summary>${PHASES[id].map(([name,inputs],i)=>`<p class="${i<p.i?'pos':'quiet'}">${i<p.i?'✓ ':''}${name} · ${Object.entries(inputs).map(([k,n])=>num(n)+' '+ITEMS[k].name.toLowerCase()).join(', ')}</p>`).join('')}</details></section>`;
 }
+function chronLink(g,s){
+ const ready=m2.PAGES.filter(t=>!g.realm.pages[t.id]&&!m11.pageLock(g,t));
+ const done=Object.keys(g.realm.pages).length,can=ready.filter(t=>canSpend(s,t.cost));
+ const detail=can.length?can.length+' ready to deliver':ready.length?ready[0].name:done===m2.PAGES.length?'All chapters complete':!open(g,'finn')?'Start by repairing Finn’s cabin':g.realm.king?'Check the Far Lights voyages':'Companion stories and castle works';
+ return b('book',uiIcon('map')+'<span><b>Island Chronicles · '+done+' / '+m2.PAGES.length+'</b><small>'+detail+'</small></span><i>›</i>','wildtab chronicles');
+}
+function chronicle(g,s,ui){
+ const {BOOKS,PAGES}=m2,key=ui.book;
+ const list=k=>PAGES.filter(t=>t.book===k);
+ const current=list(key),hero=PARTY.findIndex(x=>x.id===key);
+ const completed=t=>!!g.realm.pages[t.id];
+ const entry=t=>{
+  const done=completed(t),lock=m11.pageLock(g,t),ready=!lock&&!done;
+  const goods=Object.entries(t.cost),fraction=goods.reduce((n,[k,q])=>n+Math.min(1,free(s,k)/q),0)/goods.length;
+  return `<article class="chapter" data-key="page-${t.id}">
+   <small class="${done?'pos':'gold'}">${done?'✓ COMPLETE':lock?'LOCKED':'CHAPTER '+(current.indexOf(t)+1)}</small><h3>${t.name}</h3>
+   ${lock?'<p class="quiet">'+lock+'</p>'+(t.trip&&lock.startsWith('Return')?b('voyages','View expeditions ›','link gold'):''):'<p>'+t.story+'</p>'}
+   ${done?'<p class="ending">'+t.ending+'</p>':''}
+   <p class="perk">${done?'Active':'Reward'} · ${t.reward}</p>
+   ${ready?bar(fraction)+stock(s,t.cost)+(goods.some(([k])=>ITEMS[k].food)?'<p>To save meals for delivery, open the item and switch off “Companions may eat this”.</p>':'')+b('page|'+t.id,ui.confirm==='page|'+t.id?'Confirm delivery':'Deliver supplies','main',!canSpend(s,t.cost)):''}
+  </article>`;
+ };
+ return `<div class="head"><h1>Island Chronicles</h1>${b('tab|projects','Projects')}</div>
+ <div class="books">${Object.keys(BOOKS).map(k=>b('book|'+k,(PARTY.find(v=>v.id===k)?.name||(k==='castle'?'Castle':'Crown'))+' <small>'+list(k).filter(completed).length+'/'+list(k).length+'</small>',key===k?'chosen':'')).join('')}</div>
+ <section class="project folio"><div class="leafhead">${hero>=0?'<div class="sprite face f'+(hero+1)+'"></div>':uiIcon(key==='castle'?'house':'crown')}<div><small class="eyebrow">BOOK 0${Object.keys(BOOKS).indexOf(key)+1}</small><h2>${BOOKS[key]}</h2></div></div>
+ <p class="quiet">Optional chapters · Deliveries spend available supplies and respect reserves. Rewards are permanent.</p>
+ ${current.map(entry).join('')}</section>`;
+}
 function trailSummary(g,s){
  const ready=m2.TRAILS.filter(t=>!g.realm.trails[t.id]&&m2.trailReady(g,t));
  const done=Object.keys(g.realm.trails).length,can=ready.filter(t=>canSpend(s,t.cost));
@@ -2788,12 +2885,12 @@ function doseButton(g,s,id){
 function projectBoard(g,s){
  const ids=Object.keys(ROUTES),rank=id=>open(g,id)?2:open(g,ROUTES[id][1])?0:1;
  return `<div class="head"><h1>Island projects</h1><small>${ids.filter(id=>open(g,id)).length} / ${ids.length} complete</small></div>
- ${trailSummary(g,s)}<p class="quiet">Deliveries fill phases in order and respect reserves. Green amounts are available now. Times assume current net production. Auto delivery checks one project every 5 seconds.</p>
+ ${trailSummary(g,s)}${chronLink(g,s)}<p class="quiet">Deliveries fill phases in order and respect reserves. Green amounts are available now. Times assume current net production. Auto delivery checks one project every 5 seconds.</p>
  ${g.realm.auto?b('auto|'+g.realm.auto,'Auto · '+ROUTES[g.realm.auto][0]+' · Stop','chosen'):''}
  <div class="projectlist">${ids.sort((a,b)=>rank(a)-rank(b)).map(id=>project(g,s,id)).join('')}</div>`;
 }
 
-return { wild, trailSummary, brewStatus, doseButton, town, shortcuts, court, museum, planner, companion, voyages, project, projectBoard };
+return { chronicle, wild, trailSummary, brewStatus, doseButton, town, shortcuts, court, museum, planner, companion, voyages, project, projectBoard };
 })();
 const m25 = (() => {
 const { esc } = m19;
@@ -3030,6 +3127,7 @@ function itemNotes(id){
  const info=it.tool?toolLabel(it)+' compared with a worn '+TOOL_KINDS[it.tool].name+'. Speeds up '+specialties[it.tool]+'. The tool changes speed only. Ingredients, yield and XP per action stay the same.':it.description||notes[id];
  const rows=[];
  const add=(label,values)=>{if(values.length)rows.push('<dt>'+label+'</dt><dd>'+values.join(', ')+'</dd>')};
+ add('Chronicles',m2.PAGES.filter(t=>t.cost[id]).map(t=>t.name+' ('+t.cost[id]+')'));
  add('Trails',m2.TRAILS.filter(t=>t.cost[id]).map(t=>t.name+' ('+t.cost[id]+')'));
  add('Projects',Object.entries(PHASES).flatMap(([key,steps])=>steps.filter(([,cost])=>cost[id]).map(([step,cost])=>ROUTES[key][0]+' · '+step+' ('+fmt(cost[id])+')')));
  add('Buildings',Object.values(BUILDINGS).filter(b=>b.cost.some(([k])=>k===id)).map(b=>b.name));
@@ -3153,7 +3251,7 @@ ${ui.exportCode ? `<label for="excode">Your save code</label><textarea id="excod
 <details><summary>Daily backups on this device</summary><p>First save on each of the last seven play days (UTC). Export your current island before restoring.</p><div class="tools wrap">${(ui.days||[]).map(d=>btn('daily|'+d,d)).join('')}</div></details>
 <label for="imcode">Bring back a save</label><textarea id="imcode" rows="3" placeholder="Paste a save code here" data-draft></textarea><div class="tools wrap">${btn('import', ui.confirm === 'import' ? 'Tap again to replace this game' : 'Load this code')}<label class="file">Load from a file<input type="file" id="imfile" accept=".txt,text/plain" data-set="imfile"></label></div>
 <h2>So far</h2><dl><dt>Played</dt><dd>${duration(state.time)}</dd><dt>Goods made</dt><dd>${fmt(Object.values(L.made).reduce((a, b) => a + b, 0))}</dd></dl>
-<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms, an ELEMPI Games prototype. Islands 0.6.0 · Crown of Greenvale.</p></section></div>`;
+<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms, an ELEMPI Games prototype. Islands 0.7.0 · Crown of Greenvale.</p></section></div>`;
 }
 
 function guide(state,s,ui) {
@@ -3242,7 +3340,7 @@ function world(g,s,ui){
  <div class="mapinfo">${kingdom.project(g,s,id)}<section class="project"><h2>${caption(id)}</h2><p>${REGIONS[id]?.about||PARTY.find(h=>h.id===id).story}</p>
  ${next.filter(k=>k!=='crown').map(k=>btn('route|'+k,ROUTES[k][0])).join('')}${btn('voyages','View expeditions')}</section></div>`;
 }
-function projects(g,s,ui){return ui.wild?kingdom.wild(g,s,ui):kingdom.projectBoard(g,s)}
+function projects(g,s,ui){return ui.book?kingdom.chronicle(g,s,ui):ui.wild?kingdom.wild(g,s,ui):kingdom.projectBoard(g,s)}
 
 function gearSheet(g,s,id,confirm){
  const it=ITEMS[id],slot=it.tool||id;
@@ -3308,7 +3406,7 @@ const me = Math.random().toString(36).slice(2);
 function openStorage() {
   try { const k = 'elempi-kingdoms.test'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; } catch { return null; }
 }
-function use(next) { ui.wild=false;state = next; ui.findCount=Object.keys(state.realm.finds).length; ui.trip=false;ui.queueOpen=false;ui.route=null;ui.planner="hero"; s = state.settlements[0]; settle(state, s);  levels = levelsNow(); }
+function use(next) { ui.book=null;ui.wild=false;state = next; ui.findCount=Object.keys(state.realm.finds).length; ui.trip=false;ui.queueOpen=false;ui.route=null;ui.planner="hero"; s = state.settlements[0]; settle(state, s);  levels = levelsNow(); }
 const levelsNow = () => Object.fromEntries(SKILL_IDS.map((k) => [k, levelOf(state.player.xp[k])]));
 
 function start(hot) {
@@ -3425,7 +3523,7 @@ function showToast() {
 }
 
 // Commands ---------------------------------------------------------------
-const goTo = (tab, sub) => { ui.wild=false; if(tab!=='world')ui.original=false; if (ui.tab !== tab) scrollTo(0, 0); ui.tab = tab; if (sub) ui.sub[tab] = sub; ui.sheet = null; };
+const goTo = (tab, sub) => { ui.book=null;ui.wild=false; if(tab!=='world')ui.original=false; if (ui.tab !== tab) scrollTo(0, 0); ui.tab = tab; if (sub) ui.sub[tab] = sub; ui.sheet = null; };
 const twice = (key) => { if (ui.confirm === key) { ui.confirm = null; return true; } ui.confirm = key; setTimeout(() => { if (ui.confirm === key) ui.confirm = null; }, 4000); return false; };
 function adopt(code) {
   let next;
@@ -3434,6 +3532,13 @@ function adopt(code) {
   return { ok: true, msg: 'Save loaded' };
 }
 const COMMANDS = {
+  book:key=>{
+    goTo('projects');
+    const ready=m2.PAGES.filter(t=>!state.realm.pages[t.id]&&!realm.pageLock(state,t));
+    ui.book=key||(ready.find(t=>realm.canSpend(s,t.cost))||ready[0])?.book||(state.realm.king?'crown':open(state,'ancient')?'castle':'finn');
+    scrollTo(0,0);
+  },
+  page:id=>twice('page|'+id)?realm.writePage(state,s,id):{msg:'Tap again to spend the listed goods'},
   wild:()=>{goTo('projects');ui.wild=true;scrollTo(0,0)},
   finishTrail:id=>{if(twice('trail|'+id))return realm.finishTrail(state,s,id);return {msg:'Tap again to spend the listed goods'}},
   drink:id=>realm.drink(state,s,id),
@@ -3454,6 +3559,7 @@ const COMMANDS = {
    if(!Number.isInteger(count)||count<=0)return {msg:'Enter a whole number of batches'};
    return realm.enqueue(state,key,id,count);
   },
+  adjust:()=>realm.adjust(state),
   stock:(key,id,mode)=>realm.stockOrder(state,key,id,Number($('batches').value),mode==='keep'),
   forever:(key,id)=>realm.enqueue(state,key,id,0),
   drop:(key,i)=>realm.removeOrder(state,key,+i),
@@ -3542,7 +3648,7 @@ async function handle(table, el, attr) {
     el.value = s.rules[args[0]]?.[args[1]] ?? '';
   }
   if (r?.msg) toast(r.msg);
-  if(['finishTrail','drink','cabin','sail','collect','auto','deliver','decree','enqueue','stock','forever','improve','specialize','drop','build','wjob','wear','do'].includes(name))save();
+  if(['page','adjust','finishTrail','drink','cabin','sail','collect','auto','deliver','decree','enqueue','stock','forever','improve','specialize','drop','build','wjob','wear','do'].includes(name))save();
   render();
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) handle(COMMANDS, b, 'data-do'); });
@@ -3555,15 +3661,17 @@ return {  };
 })();
 </script>
 <dialog id="bulletin" aria-label="Island news"><form class="cap" method="dialog"><b>Elempi Kingdoms</b><button>Close</button></form><div class="dispatch">
-<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.6.0</span><h2>Island news</h2></div>
+<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.7.0</span><h2>Island news</h2></div>
 <section><span>FIRST PLAYTEST</span>
 <h3>Can you bring Finn home?</h3>
 <p>Gather 55 pine logs and 20 stone. Open Projects to repair Finn’s cabin, then put him to work in Party. Try fishing while he cuts timber.</p>
 <p>What took the longest to figure out? Tell us where you got stuck, or what you built on your second visit.</p>
-<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.6.0%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
+<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.7.0%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
 <div role="status" class="sharing"></div>
 <small>Opens your email app. No save data is attached. You can also write to contact@elempigames.com.</small></section>
 <section><span>RELEASE NOTES</span><h3>What’s new</h3>
+<p><strong>0.7.0 · Island Chronicles</strong><br>Open Projects → Island Chronicles for thirteen optional chapters. Follow Finn, Mira and Borin, improve your workshops between castle phases, then light the harbour after your coronation. Sail to Whalebone Sound and Aurora Spire for two legendary tools. Five new museum finds bring the total to fifteen.</p>
+<p>Work queue now shows how many items will fit in full batches. If a target is out of reach, adjust it directly in the queue. Existing progress carries over.</p>
 <p><strong>0.6.0 · Wild Trails</strong><br>Track game, gather wild plants and brew party tonics. Forge bows, shears and mortars for the three new skills. Find twelve optional stories in Projects → Wild Trails. Start in Greenvale with berry dye and mint, then finish the royal atlas after the coronation.</p>
 <p><strong>0.5.0 · Stock targets</strong><br>In Skills → Work queue, use Fill once to reach a stock target or Maintain to replenish it. You and your companions can gather missing ingredients automatically. Open a project’s supply plan for a breakdown of the work, or check the supply forecast in Settlement before leaving. Offline alerts now ignore previous jobs.</p>
 <p><strong>0.4.4 · Faster workshops</strong><br>Seven production buildings now give you and every companion 10% more speed per level. Existing upgrades count immediately. The lumberyard speeds up tree felling and the sawmill speeds up processing. Companions can work together without a crowding penalty.</p>
