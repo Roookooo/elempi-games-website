@@ -146,7 +146,9 @@ button{padding-inline:10px}
 .milestones summary{color:var(--gold);cursor:pointer;padding:8px 0}
 .sprite{background-image:url(/kingdoms/party.webp);image-rendering:pixelated;border-radius:12px}
 .atlas{position:relative;aspect-ratio:2;background-size:100% auto;overflow:hidden}
-.atlas svg{position:absolute;width:100%;height:100%}
+.chartkey{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-block:-6px}.chartkey button{font-size:14px}.atlas button.connected:not(.main){background:#173f40;color:#affed9;border-color:#94f3cb}.chartfocus{display:flex;width:100%;text-align:left;justify-content:space-between;align-items:center;font-size:15px;padding:9px 12px}.chartfocus small{display:block;margin-top:3px}.chartfocus>span:last-child{color:var(--gold);font-size:22px}
+@media(prefers-reduced-motion:no-preference){.landfall{animation:landfall 1.7s ease-out both}@keyframes landfall{from{transform:translate(-80px,18px)}to{transform:translate(0,0)}}}
+.charted{filter:drop-shadow(0 3px 3px #140b28)}.atlas svg{position:absolute;width:100%;height:100%}
 .atlas button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #ffc67b;min-height:0;width:clamp(29px,5vw,46px);aspect-ratio:1;padding:0;box-shadow:0 2px 6px #151221}
 .face{aspect-ratio:1/2;background-size:400% auto;background-position:var(--x,0%) bottom;width:100%;max-width:210px;margin:auto}
 .f1{--x:33.333%}.f2{--x:66.666%}.f3{--x:100%}
@@ -2290,7 +2292,7 @@ function sky(key,width,height){
 let memo='',image='';
 function panorama(s,g,level){
  const b=s.buildings,rank=stage(g,'crown').i;
- const key=[level,rank,Object.values(b).join('.'),s.workers.map(w=>w.home||0).join('.'),open(g,'mira'),open(g,'highlands'),open(g,'ancient')].join('|');
+ const key=[level,rank,Object.values(b).join('.'),s.workers.map(w=>w.home||0).join('.'),stage(g,'pinewood').i,open(g,'mira'),stage(g,'highlands').i,stage(g,'ancient').i].join('|');
  if(memo===key)return image;
  memo=key;
  const huts=[['house',387,196],['warehouse',696,189],['sawmill',332,197],['forge',756,190],['kitchen',582,186],['lumberyard',289,198],['fishinghut',257,210],['mine',799,200],['tavern',517,197],['farm',642,174]];
@@ -2306,7 +2308,9 @@ function panorama(s,g,level){
  ${b.farm?repeat(5,i=>path('M'+(598+13*i)+' 193l17-10h10l-17 10z','#ffca55')):''}
  ${open(g,'finn')?cottage(449,185,1+(s.workers[0].home||0)*.15):'<path d="M383 187l36-54h35l37 54" fill="#ed7c44"/><path d="M383 187l36-54 34 54" fill="#ffcc72"/><path d="M402 187l17-40 17 40" fill="#4a2d48"/><path d="M372 184l6-18 8 18" fill="#ffde78"/><circle cx="380" cy="179" r="20" fill="#ff993333"/>'}
  ${open(g,'borin')?cottage(810,165,.9+(s.workers.find(w=>w.key==='borin').home||0)*.14,'#483563'):''}
- ${open(g,'mira')?group(510,239,.58,ship(open(g,'ancient')?5:open(g,'highlands')?4:2))+cottage(504,224,.54+(s.workers.find(w=>w.key==='mira').home||0)*.05):''}
+ ${group(289,225,.93,crossing(stage(g,'pinewood').i))}
+ ${open(g,'mira')?group(513,242,.6,ship(2)+cottage(0,-16,1+(s.workers.find(w=>w.key==='mira').home||0)*.1)):''}
+ ${['highlands','ancient'].map((k,i)=>stage(g,k).i?group(612+99*i,244-i*10,.64,ship(stage(g,k).i)):'').join('')}
  ${repeat(6,i=>group(755+i*30,249,1.7+Math.sin(i*21),pine))}
  ${repeat(10,i=>group(i*29,260,3+Math.sin(i*17),pine))}
  <path d="M0 240l157-70 156 88H0m880-40-110 40h110" fill="#19182c"/></svg>`;
@@ -2339,7 +2343,43 @@ function illustrate(id,n,total){
 }
 const ROUTES_LABEL=id=>id==='crown'?'Castle':'Project';
 
-return { panorama, worksite };
+// Fixed coordinates in the 1000 x 500 archipelago illustration.
+function crossing(n){
+ return repeat(n?3:0,i=>rect(23+i*54,-4,14,32,'#583747')+rect(20+i*54,-7,20,10,'#faaf67'))+
+ (n>=2?rect(0,-8,176,18,'#522636')+repeat(n===3?17:6,i=>rect(3+i*10,-10,8,15,'#e69b4c')):'')+
+ (n===3?repeat(7,i=>rect(i*27+5,-22,5,21,'#713537'))+rect(3,-23,169,5,'#ffde8a')+group(8,-22,1.25,flag):'');
+}
+function landmarks(g,selected){
+ const phase=id=>stage(g,id).i;
+ const tunnel=phase('ironpeak'), forest=phase('marshes');
+ const route=(id,d)=>{
+  const built=open(g,id);
+  if(!built&&!(id===selected&&open(g,m3.ROUTES[id][1])))return '';
+  return '<path d="'+d+'" stroke="#191329" opacity=".8" stroke-width="10" fill="none"/><path d="'+d+'" fill="none" stroke="'+(built?'#ffcd70':'#fff5cf')+'" stroke-width="5" stroke-dasharray="'+(built?'13 7':'3 14')+'" stroke-linecap="round"/>';
+ };
+ const vessel=(id,x,y)=>{
+  const n=phase(id);
+  if(!n)return '';
+  return '<g data-key="'+id+n+'" class="'+(n===5?'landfall':'')+'">'+group(x,y,.76,rect(-75,1,145,5,'#97e4ed')+ship(n))+'</g>';
+ };
+ return '<g class="charted">'+
+ route('pinewood','M150 195L470 80')+route('mira','M150 195Q110 274 220 340')+
+ route('ironpeak','M470 80Q669 4 860 75')+route('borin','M860 75L740 150')+
+ route('marshes','M470 80Q336 213 400 375')+route('highlands','M740 150L620 235')+
+ route('ancient','M620 235Q772 436 860 380')+
+ (open(g,'finn')?cottage(102,137,1.25):'')+
+ '<g transform="translate(238 167) rotate(-20)">'+crossing(phase('pinewood'))+'</g>'+
+ (open(g,'mira')?group(104,405,.67,ship(2)+cottage(0,-18,1.1)):'')+
+ (tunnel?group(693,80,1,path('M-51 8L-26-37 0-58 20-40 46 8Z','#593c51')+
+ '<path d="M-25 7V-9a25 25 0 0 1 50 0V7Z" stroke="#df9a6b" stroke-width="7" fill="#171629"/>'+
+ (tunnel>=2?rect(-34,-35,68,8,'#ffc471')+rect(-32,-28,7,36,'#be7147')+rect(25,-28,7,36,'#be7147'):'')+
+ (tunnel===3?'<path d="M-9-6L-51 46M11-6L-15 46M-9 4H5M-26 20H-4M-42 36H-12" stroke="#ffe0a6" stroke-width="5"/>':'')):'')+
+ (open(g,'borin')?cottage(918,178,1.3,'#6776b6'):'')+
+ (forest?'<path d="M407 315q-68 5-24-54" stroke="#392236" fill="none" stroke-width="19"/><path d="M407 315q-68 5-24-54" stroke="#efbc78" fill="none" stroke-width="12" stroke-dasharray="'+(forest===1?'6 13':'100 0')+'"/>'+group(348,298,1.2,pine)+group(408,287,1,pine):'')+
+ vessel('highlands',539,228)+vessel('ancient',705,408)+
+ (phase('crown')?group(134,294,.54,castle(phase('crown'))):'')+'</g>';
+}
+return { panorama, worksite, landmarks };
 })();
 const m22 = (() => {
 const { TRIPS, HOMES, COLLECTIONS, PATHS, DECREES } = m2;
@@ -2379,7 +2419,7 @@ function town(g,s,tab){
  const n=Object.values(s.buildings).reduce((a,c)=>a+c,0);
  const level=g.realm.king?6:stage(g,'crown').i>=3?5:open(g,'borin')||n>=14?4:open(g,'pinewood')||n>=6?3:s.buildings.farm?2:open(g,'finn')||n?1:0;
  const name=['Forest camp','Homestead','Farmstead','Village','Fortified town','Castle','Kingdom'][level];
- const scene=tab==='buildings'?panorama(s,g,level):'';
+ const scene=tab==='buildings'||tab==='overview'&&(n||open(g,'finn'))?panorama(s,g,level):'';
  return `<section class="town ${scene?'live':'illustrated'}">${scene}<div><small class="eyebrow">ELEMPI KINGDOMS &nbsp; ◆ &nbsp; DAY ${1+Math.floor(g.time/3600)}</small><h1>${esc(s.name)}</h1><p>${name} <span>·</span> ${Object.keys(g.regions).length} / 6 regions</p>${!scene?b('sub|settlement|buildings',uiIcon('house')+'View village','inspect'):''}</div></section>
  <div class="under"><h2>Settlement</h2><div class="seg townnav">${[['overview','Overview'],['buildings','Buildings'],['museum','Museum']].map(([k,n])=>`<button data-do="sub|settlement|${k}" aria-pressed="${k===tab}">${n}</button>`).join('')}</div></div>`;
 }
@@ -2602,7 +2642,7 @@ function overview(state, s, ui) {
   const moving = ITEM_IDS.map((i) => [i, rates(state, s, i)]).filter(([, r]) => r.made > 0.5 || r.used > 0.5 )
     .sort((x, y) => (y[1].made + y[1].used) * ITEMS[y[0]].value - (x[1].made + x[1].used) * ITEMS[x[0]].value);
   const shown = ui.allRates ? moving : moving.slice(0, 8);
-  return `<div class="newsbar"><button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game ↗</button></div>${guide(state,s,ui)}${kingdom.shortcuts(state,s)}${kingdom.court(state)}
+  return `<div class="newsbar"><button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${guide(state,s,ui)}${kingdom.shortcuts(state,s)}${kingdom.court(state)}
 <div class="cols"><section>
 <h2>Companions</h2>
 <div class="residents">${PARTY.map(h=>{
@@ -2809,13 +2849,13 @@ function foodSheet(state, s) {
 function character(state, s, ui) {
   const p = state.player, L = state.ledger;
   const total = SKILL_IDS.reduce((n, k) => n + levelOf(p.xp[k]), 0);
-  return `<div class="newsbar"><button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game ↗</button></div>${equipment(state,s,ui)}<div class="head"><h2>Adventure guide</h2>${btn('guide',state.guideOff?'Show guide':'Hide guide')}</div><details class="milestones"><summary>${GOALS.filter(g=>state.goals[g.id]).length} / ${GOALS.length} milestones · View goals</summary><ul class="rows">${GOALS.map(g=>`<li><div class="grow"><h3>${g.title}</h3><p>${g.hint}</p></div><b class="${state.goals[g.id]?'pos':'gold'}">${state.goals[g.id]?'✓':'○'}</b></li>`).join('')}</ul></details><div class="hero">${uiIcon('person')}<div class="grow"><label for="pname" class="sr">Your name</label><input id="pname" data-set="pname" maxlength="24" value="${esc(p.name)}" autocomplete="off"><p>Total level ${total}. ${GOALS.filter((g) => state.goals[g.id]).length} of ${GOALS.length} milestones.</p></div></div>
+  return `<div class="newsbar"><button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${equipment(state,s,ui)}<div class="head"><h2>Adventure guide</h2>${btn('guide',state.guideOff?'Show guide':'Hide guide')}</div><details class="milestones"><summary>${GOALS.filter(g=>state.goals[g.id]).length} / ${GOALS.length} milestones · View goals</summary><ul class="rows">${GOALS.map(g=>`<li><div class="grow"><h3>${g.title}</h3><p>${g.hint}</p></div><b class="${state.goals[g.id]?'pos':'gold'}">${state.goals[g.id]?'✓':'○'}</b></li>`).join('')}</ul></details><div class="hero">${uiIcon('person')}<div class="grow"><label for="pname" class="sr">Your name</label><input id="pname" data-set="pname" maxlength="24" value="${esc(p.name)}" autocomplete="off"><p>Total level ${total}. ${GOALS.filter((g) => state.goals[g.id]).length} of ${GOALS.length} milestones.</p></div></div>
 <div class="cols"><section><h2>Island journal</h2><p>Project deliveries are permanent. Food keeps companions productive. Housing and tavern upgrades improve island life.</p></section><section><h2>Your saved game</h2><p>${ui.saveNote}</p><div class="tools wrap">${btn('save', 'Save now')}${btn('export', 'Copy save code')}${ui.canDownload ? btn('download', 'Save to a file') : ''}</div>
 ${ui.exportCode ? `<label for="excode">Your save code</label><textarea id="excode" readonly rows="3">${ui.exportCode}</textarea>` : ''}
 <details><summary>Daily backups on this device</summary><p>First save on each of the last seven play days (UTC). Export your current island before restoring.</p><div class="tools wrap">${(ui.days||[]).map(d=>btn('daily|'+d,d)).join('')}</div></details>
 <label for="imcode">Bring back a save</label><textarea id="imcode" rows="3" placeholder="Paste a save code here" data-draft></textarea><div class="tools wrap">${btn('import', ui.confirm === 'import' ? 'Tap again to replace this game' : 'Load this code')}<label class="file">Load from a file<input type="file" id="imfile" accept=".txt,text/plain" data-set="imfile"></label></div>
 <h2>So far</h2><dl><dt>Played</dt><dd>${duration(state.time)}</dd><dt>Goods made</dt><dd>${fmt(Object.values(L.made).reduce((a, b) => a + b, 0))}</dd></dl>
-<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms, an ELEMPI Games prototype. Islands 0.4.2 · Crown of Greenvale.</p></section></div>`;
+<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms, an ELEMPI Games prototype. Islands 0.4.3 · Crown of Greenvale.</p></section></div>`;
 }
 
 function guide(state,s,ui) {
@@ -2896,8 +2936,10 @@ function world(g,s,ui){
  const caption=k=>PARTY.find(h=>h.id===k)?.name||REGIONS[k].name;
  const next=ids.filter(i=>ROUTES[i][1]===id&&!open(g,i));
  return `<div class="head"><h1>The archipelago</h1>${btn('voyages',uiIcon('ship')+(g.realm.trip?.loot?'Cargo ready':'Expeditions'),{cls:'main'})}</div>
- <div class="sprite atlas"><svg viewBox="0 0 100 50">${ids.map((k,i)=>{const a=coords[ids.indexOf(ROUTES[k][1])]||[20,40],b=coords[i];return open(g,k)?`<line x1="${a[0]}" y1="${a[1]/2}" x2="${b[0]}" y2="${b[1]/2}" stroke="#ffcf73" stroke-width=".65" stroke-dasharray="${k==='pinewood'?'1 .15':'.6 .8'}"/>`:''}).join('')}</svg>
- ${ids.map((k,i)=>`<button style="left:${coords[i][0]}%;top:${coords[i][1]}%" class="${id===k?'main':''}" data-do="route|${k}" aria-label="${caption(k)}">${open(g,k)?'✓':i+1}</button>`).join('')}</div>
+ <div class="sprite atlas"><svg viewBox="0 0 1000 500" aria-hidden="true">${ui.original?'':m24.landmarks(g,id)}</svg>
+ ${ui.original?'':ids.map((k,i)=>`<button style="left:${coords[i][0]}%;top:${coords[i][1]}%" class="${id===k?'main':''} ${open(g,k)?'connected':''}" data-do="route|${k}" aria-label="${caption(k)}${open(g,k)?', connected':''}" aria-pressed="${id===k}">${open(g,k)?'✓':i+1}</button>`).join('')}</div>
+ <div class="chartkey"><small>${ui.original?'Before construction':Object.keys(g.regions).length+' / 6 regions · '+Object.keys(ROUTES).filter(k=>open(g,k)).length+' / 9 projects'}</small>${btn('compareMap',ui.original?'Show my kingdom':'Before building',{cls:'link gold'})}</div>
+ <button class="chartfocus" data-do="inspectSite"><span>${title}<small>${done?'Complete · '+caption(id):ready?m3.stage(g,id).name+' · '+Math.floor(100*count/total)+'% delivered':'First · '+ROUTES[prev][0]}</small></span><span aria-hidden="true">↓</span></button>
  <div class="routes">${ids.map((k,i)=>btn('route|'+k,(open(g,k)?'✓':i+1)+' · '+caption(k),{cls:k===id?'main':''})).join('')}</div>
  <div class="mapinfo">${kingdom.project(g,s,id)}<section class="project"><h2>${caption(id)}</h2><p>${REGIONS[id]?.about||PARTY.find(h=>h.id===id).story}</p>
  ${next.filter(k=>k!=='crown').map(k=>btn('route|'+k,ROUTES[k][0])).join('')}${btn('voyages','View expeditions')}</section></div>`;
@@ -3085,7 +3127,7 @@ function showToast() {
 }
 
 // Commands ---------------------------------------------------------------
-const goTo = (tab, sub) => { if (ui.tab !== tab) scrollTo(0, 0); ui.tab = tab; if (sub) ui.sub[tab] = sub; ui.sheet = null; };
+const goTo = (tab, sub) => { if(tab!=='world')ui.original=false; if (ui.tab !== tab) scrollTo(0, 0); ui.tab = tab; if (sub) ui.sub[tab] = sub; ui.sheet = null; };
 const twice = (key) => { if (ui.confirm === key) { ui.confirm = null; return true; } ui.confirm = key; setTimeout(() => { if (ui.confirm === key) ui.confirm = null; }, 4000); return false; };
 function adopt(code) {
   let next;
@@ -3127,7 +3169,9 @@ const COMMANDS = {
   source:k=>{ui.skill=k;ui.queueOpen=false;goTo('skills');scrollTo(0,0)},
   scrap:id=>{if(twice('scrap|'+id))dismantle(state,s,id,capacity(s));},
   deliver:id=>contribute(state,s,id),
-  route:id=>{ui.trip=false;ui.route=id;goTo('world');scrollTo(0,0)},
+  inspectSite:()=>document.querySelector('.mapinfo')?.scrollIntoView({block:'start'}),
+  compareMap:()=>{ui.original=!ui.original},
+  route:id=>{ui.original=false;ui.trip=false;ui.route=id;goTo('world');scrollTo(0,0)},
   kit:id=>{ui.person=id;goTo('character');scrollTo(0,0)},
   wear:(key,k,v)=>wear(state,s,key,k,v),
   guide: () => {state.guideOff=!state.guideOff; if(!state.guideOff)goTo('settlement','overview'); save();},
@@ -3208,15 +3252,16 @@ return {  };
 })();
 </script>
 <dialog id="bulletin" aria-label="Island news"><form class="cap" method="dialog"><b>Elempi Kingdoms</b><button>Close</button></form><div class="dispatch">
-<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.4.2</span><h2>Island news</h2></div>
+<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.4.3</span><h2>Island news</h2></div>
 <section><span>FIRST PLAYTEST</span>
 <h3>Can you bring Finn home?</h3>
 <p>Gather 55 pine logs and 20 stone. Open Projects to repair Finn’s cabin, then put him to work in Party. Try fishing while he cuts timber.</p>
 <p>What took the longest to figure out? Tell us where you got stuck, or what you built on your second visit.</p>
-<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.4.2%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
+<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.4.3%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
 <div role="status" class="sharing"></div>
 <small>Opens your email app. No save data is attached. You can also write to contact@elempigames.com.</small></section>
 <section><span>RELEASE NOTES</span><h3>What’s new</h3>
+<p><strong>0.4.3 · A changing world</strong><br>Watch the bridge, tunnel and ships take shape in World. Tap Before building to compare your islands with the untouched map. Your growing village now appears on the Settlement overview.</p>
 <p><strong>0.4.2 · First playtest</strong><br>Share the game, send feedback and read the roadmap from Settlement or Character.</p>
 <p><strong>0.4.1 · Know your supplies</strong><br>Tap ⓘ in Skills to check recipes. Meal times reflect your party’s appetite. Compare a tool with each companion’s current gear before equipping it.</p>
 <p><strong>0.4.0 · Crown of Greenvale</strong><br>Explore six regions, send expeditions, collect relics and build the royal castle. Install the game from your browser for offline play.</p></section>
