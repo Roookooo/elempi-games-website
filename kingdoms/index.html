@@ -225,6 +225,7 @@ button .i{flex-shrink:0}
 .materials button.link{width:100%;display:flex;align-items:center;gap:8px;min-height:32px}
 .materials span{flex:1}
 .order{display:flex;gap:12px;align-items:center;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.sections{display:flex;gap:4px;margin:6px 0}.sections .bar{flex:1;margin:0;height:8px}.phaseTrack{margin-block:8px}.supplies summary{color:var(--gold);cursor:pointer;padding:9px 0}.supplies button{display:flex;gap:8px;width:100%;margin-block:6px;text-align:left;justify-content:flex-start;white-space:normal}.supplyrow span{flex:1}.supplyrow small{display:block}.supplies small{line-height:1.35}.stockbox{border:1px solid var(--line);border-radius:11px;padding:12px;background:#171625}.stockbox p{font-size:14px;line-height:1.45;margin-top:6px}.stockbox .tools button{flex:1}
 .planner .tools,.orderform,.planner .order{margin:14px 0}
 .planner .bar{margin:5px 0}
 .orderform{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.6fr) auto auto;gap:8px;align-items:end;border-top:1px solid var(--line);padding-top:14px}
@@ -282,7 +283,7 @@ button .i{flex-shrink:0}
 .project .bar,.project p{margin-block:6px}
 .project h2{margin-top:4px}
 .planner>.tools,.orderform,.planner .order{margin:8px 0}
-.planner>.tools button{flex:0 1 auto}
+.planner>.tools button{flex:1 1 50px;width:auto;margin:0;padding-inline:5px}.planner>.tools{gap:5px}
 .planner>.tools{display:flex}
 .town .eyebrow{text-shadow:0 1px 5px #150c21}
 .town.illustrated:after{background:linear-gradient(90deg,#140f25f5 0,#21122b9e 31%,transparent 77%),linear-gradient(0deg,#2418319c,transparent 34%)}
@@ -949,6 +950,7 @@ function settle(state, s) {
     if (lvl < a.level) c.under++;
     if (lvl > best[a.skill]) best[a.skill] = lvl;
   }
+  for(const k in rt.why)if(!crews[k])delete rt.why[k];
   Object.assign(rt, { crews, best, wage, food, idle, heads: s.workers.length, settledAt: state.time, toolTarget: null });
   if (crews.toolsmith) rt.toolTarget = chooseTool(state, s, rt);
 }
@@ -1049,7 +1051,58 @@ function consume(g,s,cost){
  for(const [k,q] of Object.entries(cost)){s.stock[k]=Math.max(0,s.stock[k]-q);g.ledger.spent[k]+=q}
  return true;
 }
+// Stock orders use the ordinary jobs, inventory and XP system.
+const sourcesByItem={};
+for(const a of Object.values(ACTIVITIES))for(const [k] of a.outs)(sourcesByItem[k]??=[]).push(a);
+const sourceFor=(g,s,k)=>sourcesByItem[k]?.find(a=>unlocked(g,s,a));
+const ceiling=(s,k)=>Math.min(BUILDINGS.warehouse.storage(s.buildings.warehouse),s.rules[k]?.max??Infinity);
+function stockOrder(g,id,job,target,keep){
+ const s=g.settlements[0],w=actor(g,id),a=ACTIVITIES[job];
+ if(!w||!a||a.standing||!unlocked(g,s,a))return {msg:'Unlock this activity first'};
+ const k=a.outs[0][0],limit=ceiling(s,k);
+ if(!Number.isSafeInteger(target)||target<1||target>Math.min(limit,999999))return {msg:'Choose a target between 1 and '+Math.min(limit,999999)};
+ const q=w.queue??=[];
+ if(q.length>=queueSize(s)||q.at(-1)?.keep||q.at(-1)?.left===null)return {msg:'No free slot after this order'};
+ q.push({id:job,total:target,target,keep:!!keep,left:1});
+ if(q.length===1)checkStock(g,s,w);
+ return {msg:keep?'Restocking enabled':'Stock target added'};
+}
+function checkStock(g,s,w){
+ let q=w.queue?.[0];
+ while(q?.target&&!q.keep&&s.stock[ACTIVITIES[q.id].outs[0][0]]+1e-8>=q.target){
+  w.queue.shift();q=w.queue[0];
+  if(!q?.target){startNext(g,s,w);return}
+ }
+ if(!q?.target)return;
+ const root=ACTIVITIES[q.id],hero=w===g.player;
+ function next(a,target,depth){
+  const [k,size]=a.outs[0],have=s.stock[k];
+  if(!unlocked(g,s,a)||depth>12)return {wait:'Locked · '+a.name};
+  const room=ceiling(s,k)-have;
+  if(room+1e-8<(hero?size:1e-7))return {wait:'Check storage or limits · '+ITEMS[k].name};
+  const missing=(target-have)/size;
+  const count=hero?Math.ceil(missing-1e-9):missing;
+  const batch=Math.min(10,Math.max(1,Math.ceil(count)));
+  for(const [item,n] of a.ins){
+   if(free(s,item)>=n)continue;
+   const source=sourceFor(g,s,item);
+   if(!source)return {wait:'Missing · '+ITEMS[item].name};
+   const reserve=s.rules[item]?.reserve||0;
+   if(ceiling(s,item)<reserve+n)return {wait:'Check reserve or limit · '+ITEMS[item].name};
+   return next(source,Math.min(ceiling(s,item),reserve+n*batch),depth+1);
+  }
+  return {job:a.id,left:count};
+ }
+ const plan=s.stock[root.outs[0][0]]+1e-8>=q.target?{wait:'Stock ready'}:next(root,q.target,0);
+ const job=plan.job||null;
+ q.wait=plan.wait||'';q.left=plan.left??1;
+ if(job!==w.job){
+  if(hero)Object.assign(w,{job,progress:0,blocked:null,at:s.id});
+  else {settle(g,s);setJob(s,w,job);settle(g,s)}
+ }
+}
 function startNext(g,s,w){
+ if(w.queue?.[0]?.target)return checkStock(g,s,w);
  const job=w.queue?.[0]?.id||null;
  if(w===g.player){Object.assign(w,{job,progress:0,blocked:null,at:s.id})}
  else {settle(g,s);setJob(s,w,job);settle(g,s)}
@@ -1060,7 +1113,7 @@ function enqueue(g,id,job,count){
  if(!Number.isSafeInteger(count)||count<0||count>999999)return {msg:'Choose 1 to 999,999 batches'};
  const q=w.queue??=[];
  if(q.length>=queueSize(s))return {msg:'Upgrade Houses for more slots (up to 10)'};
- if(q.at(-1)?.left===null)return {msg:'Remove the endless job before adding another'};
+ if(q.at(-1)?.keep||q.at(-1)?.left===null)return {msg:'Remove the endless job before adding another'};
  q.push({id:job,total:count,left:count||null});
  if(q.length===1&&job!==w.job)startNext(g,s,w);
  return {msg:q.length===1?'Queue started':'Added to queue'};
@@ -1074,6 +1127,7 @@ function removeOrder(g,id,i){
 function finishOrders(g,s){
  for(const w of [g.player,...s.workers]){
   const q=w.queue?.[0];
+  if(q?.target){checkStock(g,s,w);continue}
   if(q&&q.left!==null&&q.left<1e-8){w.queue.shift();startNext(g,s,w)}
  }
 }
@@ -1163,15 +1217,20 @@ function restoreRealm(g,d){
   const queue=[];
   for(const order of stats.queue.slice(0,queueSize(s))){
    if(!order||!Object.hasOwn(ACTIVITIES,order.id)||ACTIVITIES[order.id].standing||!Number.isSafeInteger(order.total)||order.total<0||order.total>999999)break;
+   if(order.target===order.total&&order.total>0){
+    queue.push({id:order.id,target:order.total,total:order.total,left:1,keep:order.keep===true});
+    if(order.keep)break;
+    continue;
+   }
    if(order.total===0&&order.left===null){queue.push({id:order.id,total:0,left:null});break}
    if(!Number.isFinite(order.left)||order.left<=0||order.left>order.total)break;
    queue.push({id:order.id,total:order.total,left:order.left});
   }
-  if(queue.length&&queue[0].id===w.job)w.queue=queue;
+  if(queue.length&&(queue[0].target||queue[0].id===w.job))w.queue=queue;
  }
 }
 
-return { actor, queueSize, free, canSpend, enqueue, removeOrder, finishOrders, improve, specialize, decree, discover, tripSeconds, sail, dock, claimTrip, restoreRealm };
+return { checkStock, stockOrder, sourceFor, actor, queueSize, free, canSpend, enqueue, removeOrder, finishOrders, improve, specialize, decree, discover, tripSeconds, sail, dock, claimTrip, restoreRealm };
 })();
 const m12 = (() => {
 const { BUILDINGS } = m8;
@@ -1410,9 +1469,11 @@ function step(state, dt) {
   while(remaining>1e-8){
     let slice=remaining;
     const p=state.player,s=state.settlements[0];
+    if(p.queue?.[0]?.target)m11.checkStock(state,s,p);
+    for(const w of s.workers)if(w.queue?.[0]?.target)m11.checkStock(state,s,w);
     const h=p.queue?.[0];
-    if(h?.left!=null&&h.left>p.progress&&!p.blocked){
-      const a=ACTIVITIES[h.id],until=(h.left-p.progress)*a.time/playerSpeed(state,a);
+    if(p.job&&h?.left!=null&&h.left>p.progress&&!p.blocked){
+      const a=ACTIVITIES[p.job],until=(h.left-p.progress)*a.time/playerSpeed(state,a);
       if(until>1e-6)slice=Math.min(slice,until);
     }
     const rt=runtime(s);
@@ -1463,7 +1524,12 @@ function stepSettlement(state, s, dt) {
     if(!a.standing){
       p=0;
       for(const w of s.workers)if(w.job===id){
-        const left=w.queue?.[0]?.left??Infinity;
+        const order=w.queue?.[0];
+        let left=order?.left??Infinity;
+        if(order?.target&&order.id===id){
+          const [k,q]=a.outs[0];
+          left=Math.min(left,Math.max(0,(order.target-stock[k])/q-p*dt/a.time));
+        }
         w._request=Math.min(w._p*c.scale,left*a.time/dt);
         p+=w._request;
       }
@@ -1659,7 +1725,7 @@ function catchUp(state, seconds) {
       const rt=runtime(s);
       hungry ||= rt.fed<0.999;
       unpaid ||= rt.paid<0.999;
-      full ||= !!state.player.blocked?.full || Object.values(rt.why).some(x=>x?.full);
+      full ||= !!state.player.blocked?.full || s.workers.some(w=>w.job&&rt.why[w.job]?.full);
     } }
   for (const s of state.settlements) { runtime(s).settleEvery = 0; settle(state, s); }
   const after = snapshot(state);
@@ -2198,7 +2264,8 @@ function bottlenecks(state, s) {
     const h = foodHours(s), net = foodNet(state, s);
     if (h < 0.05) say(3, 'Workers are hungry and slowing down', 'skills');
     else if (net < 0 && h < 3) say(2, `Food runs out in about ${duration(foodLeft(state, s) * 3600)}`, 'skills');
-    if (rt.idle) say(1, `${rt.idle} idle ${rt.idle === 1 ? 'worker' : 'workers'}`, 'workers');
+    const idle=s.workers.filter(w=>!w.job&&!w.queue?.length).length;
+    if (idle) say(1, `${idle} idle ${idle === 1 ? 'worker' : 'workers'}`, 'workers');
     if (efficiency(s) < 0.9) say(2, `Low morale: work runs at ${Math.round(efficiency(s) * 100)}%`, 'settlement');
   }
   for (const a of crewList(s)) {
@@ -2451,16 +2518,26 @@ function planner(g,s,ui){
  <div class="tools wrap">${['hero',...s.workers.map(w=>w.key)].map(k=>b('plan|'+k,person(k),k===who?'main':'')).join('')}</div>
  ${list.length?list.map((o,i)=>{
   const job=ACTIVITIES[o.id];
+  if(o.target){
+   const k=job.outs[0][0];
+   return `<div class="order">${itemIcon(k)}<div class="grow"><b>${o.keep?'Maintain':'Fill'} · ${ITEMS[k].name}</b>
+   <small>${num(s.stock[k])} / ${num(o.target)} in store · ${i?'Queued':o.wait||ACTIVITIES[w.job]?.name||'Checking stock'}</small>
+   ${bar(s.stock[k]/o.target)}</div>${b('drop|'+who+'|'+i,'Remove')}</div>`;
+  }
   return `<div class="order">${itemIcon(job.outs[0][0])}<div class="grow"><b>${i+1}. ${job.name}</b>
   <small>${o.left===null?'Repeat forever':Math.ceil(o.left)+' of '+num(o.total)+' batches left'}${!i&&reason?' · '+reason:''}</small>
   ${o.left!==null?bar(1-o.left/o.total):''}</div>${b('drop|'+who+'|'+i,i?'Remove':'Skip')}</div>`;
  }).join(''):`<p class="quiet">${w.job?'Working on '+ACTIVITIES[w.job].name+'. Your first order will replace this task.':'Add a job to start working now.'}</p>`}
- ${list.length>=queueSize(s)?'<p class="gold">Queue full. '+(queueSize(s)<10?'Upgrade Houses for another slot.':'')+'</p>':list.at(-1)?.left===null?'<p class="quiet">Remove the repeating job to add more orders.</p>':`
+ ${list.length>=queueSize(s)?'<p class="gold">Queue full. '+(queueSize(s)<10?'Upgrade Houses for another slot.':'')+'</p>':(list.at(-1)?.keep||list.at(-1)?.left===null)?'<p class="quiet">This order stays active until you remove it.</p>':`
  <div class="orderform"><label>Activity<select data-set="addJob" aria-label="Queue activity">${SKILL_IDS.map(k=>'<optgroup label="'+SKILLS[k].name+'">'+jobs.filter(j=>j.skill===k).map(j=>'<option value="'+j.id+'" '+(a.id===j.id?'selected':'')+'>'+j.name+'</option>').join('')+'</optgroup>').join('')}</select></label>
- <label>Batches<input data-set="count" type="number" id="batches" inputmode="numeric" min="1" max="999999" step="1" value="${input}"></label>
- ${b('enqueue|'+who+'|'+a.id,'Add job','main')+b('forever|'+who+'|'+a.id,'Repeat ∞')}</div>
+ <label>Amount<input data-set="count" type="number" id="batches" inputmode="numeric" min="1" max="999999" step="1" value="${input}"></label>
+ ${b('enqueue|'+who+'|'+a.id,'Add batches','main')+b('forever|'+who+'|'+a.id,'Repeat ∞')}</div>
+ <div class="stockbox"><small class="gold">STOCK TARGET · ${ITEMS[a.outs[0][0]].name} · ${num(s.stock[a.outs[0][0]])} stored</small>
+ <p>Use Amount as the number of items in storage. Fill once moves on when ready. Maintain keeps restocking and must come last.</p>
+ <div class="tools wrap">${b('stock|'+who+'|'+a.id+'|once','Fill once')}${b('stock|'+who+'|'+a.id+'|keep','Maintain')}</div>
+ <small>Both gather missing ingredients using unlocked recipes. Reserves and limits apply. Full batches can give extra items.</small></div>
  <p class="quiet">One batch makes ${a.outs[0][1]} × ${ITEMS[a.outs[0][0]].name}. ${a.ins.length?'Uses '+a.ins.map(([k,n])=>n+' '+ITEMS[k].name.toLowerCase()).join(' and ')+'.':''}</p>`}
- <small>Orders run in sequence, even offline. Shortages pause the current job. Each Houses upgrade adds a slot, up to 10.</small></section>`;
+ <small>Orders run in sequence, even offline. Auto delivery may use stock before a target is reached. Each Houses upgrade adds a slot, up to 10.</small></section>`;
 }
 function companion(g,s,w){
  const k=w.key,lv=workerLevel(w,w.prof),h=w.home||0,task=HOMES[k][h],q=w.queue?.length||0,master=ACTIVITY_LIST.find(a=>a.master===k);
@@ -2486,6 +2563,48 @@ function voyages(g,s){
   ${ok?`<p>Supplies · available / needed</p>${stock(s,cost)}${b('sail|'+id,t?'Ship busy':'Set sail','main',!!t||!canSpend(s,cost))}`:b('route|'+req,ROUTES[req][0])}</section>`;
  }).join('')}</div>`;
 }
+function supplyPlan(g,s,rows){
+ const stock={},tasks={},waiting={};
+ let seconds=0;
+ function need(k,n,depth){
+  if(depth>10)return;
+  if(depth){
+   stock[k]??=free(s,k);
+   const take=Math.min(stock[k],n);
+   stock[k]-=take;n-=take;
+  }
+  if(n<=0)return;
+  const unlockedJob=m11.sourceFor(g,s,k);
+  const job=unlockedJob||ACTIVITY_LIST.find(a=>a.out[k]);
+  if(!unlockedJob)waiting[k]=(waiting[k]||0)+n;
+  if(!job)return;
+  const batches=Math.ceil(n/job.out[k]);
+  stock[k]=(stock[k]||0)+batches*job.out[k]-n;
+  const time=batches*job.time/m13.playerSpeed(g,job);
+  seconds+=time;
+  const task=tasks[job.id]??={job,batches:0,time:0,locked:!unlockedJob};
+  task.batches+=batches;task.time+=time;
+  for(const [item,q] of job.ins)need(item,q*batches,depth+1);
+ }
+ for(const r of rows)stock[r.k]=free(s,r.k)-r.n;
+ for(const r of rows)need(r.k,r.missing,0);
+ const missing=Object.entries(waiting);
+ const ordered=Object.values(tasks).sort((a,b)=>b.time-a.time);
+ if(!ordered.length&&!missing.length)return '<p class="pos">All remaining supplies for this phase are in storage.</p>';
+ return `<details class="supplies"><summary>Supply plan · ${missing.length?'Unlocks needed':'~'+duration(seconds)+' solo'}</summary>
+ <small>Remaining work after available stock and reserves. Whole batches at your current speed, one job at a time. Excludes meals, storage pauses and other jobs.</small>
+ ${missing.map(([k,n])=>b('item|'+k,itemIcon(k)+num(n)+' × '+ITEMS[k].name+' · Locked','link gold')).join('')}
+ ${ordered.map(({job,batches,time,locked},i)=>b(locked?'item|'+job.outs[0][0]:'supply|'+job.id+'|'+Math.min(999999,batches),itemIcon(job.outs[0][0])+'<span><b>'+job.name+'</b><small>'+num(batches)+' batches · '+duration(time)+(locked?' · Locked':i===0?' · Longest':'')+'</small></span>›','supplyrow')).join('')}
+ ${ordered.length?'<small>Tap a step to review the order before adding it. Split large orders to fit storage.</small>':''}</details>`;
+}
+function phaseTrack(id,p,rows){
+ const amount=rows.reduce((n,r)=>n+r.used,0),total=rows.reduce((n,r)=>n+r.q,0);
+ const progress=amount/total,mark=Math.floor(progress*5);
+ const names=['Foundation stones','Wall sections','Tower tiers','Keep floors','Festival banners'];
+ return `<div class="phaseTrack"><div class="head"><small>${id==='crown'?names[p.i]+' · '+mark+' / 5':'Phase deliveries'}</small><strong>${Math.floor(progress*100)}%</strong></div>
+ <div class="sections">${Array.from({length:5},(_,i)=>bar(Math.max(0,progress*5-i))).join('')}</div>
+ ${total>=50?'<small>'+num(Math.ceil((mark+1)*total/5)-amount)+' items to '+(mark+1)*20+'% of this phase</small>':''}</div>`;
+}
 function project(g,s,id){
  const [title,prev,cost]=ROUTES[id],done=open(g,id),ready=open(g,prev),p=stage(g,id),paid=g.projects[id]||{};
  const sum=o=>Object.values(o).reduce((n,v)=>n+v,0);
@@ -2505,7 +2624,9 @@ function project(g,s,id){
  <div class="head"><small>${num(count)} / ${num(total)} delivered</small><strong>${Math.floor(count*100/total)}%</strong></div>
  ${done?'<p class="pos">✓ '+(id==='crown'?'Royal decrees unlocked':'Connected to Greenvale')+'</p>':`
  <h3>Phase ${p.i+1} / ${p.total} · ${p.name}</h3>
+ ${ready?phaseTrack(id,p,rows):''}
  ${rows.map(({k,q,used,n,missing,eta})=>`<div class="head projectpart">${b('item|'+k,itemIcon(k)+ITEMS[k].name,'link')}<small class="pos">${n?'+'+num(n):''}</small><div class="needs"><b>${num(used)}/${num(q)}</b>${missing?'<small>'+num(missing)+' short'+(eta?' · ~'+eta:'')+'</small>':''}</div></div>`).join('')}
+ ${ready?supplyPlan(g,s,rows):''}
  ${ready?b('deliver|'+id,'Deliver supplies','main',!has)+b('auto|'+id,auto?'✓ Auto delivery on · Stop':'Auto deliver surplus',auto?'toggle chosen':'toggle'):b('route|'+prev,'First · '+ROUTES[prev][0])}`}
  <details><summary>Construction plan</summary>${PHASES[id].map(([name,inputs],i)=>`<p class="${i<p.i?'pos':'quiet'}">${i<p.i?'✓ ':''}${name} · ${Object.entries(inputs).map(([k,n])=>num(n)+' '+ITEMS[k].name.toLowerCase()).join(', ')}</p>`).join('')}</details></section>`;
 }
@@ -2618,10 +2739,11 @@ ${btn('food', `${itemIcon('bread')}<span><b class="${rt.heads && h < 0.5 ? 'neg'
 
 function strip(state, s) {
   const p = state.player, a = p.job && ACTIVITIES[p.job];
+  if(!a&&p.queue?.[0]?.target)return `<span class="grow"><b>${ACTIVITIES[p.queue[0].id].name}</b><small>${p.queue[0].wait||'Checking stock'}</small></span>${btn('plan|hero','Queue')}`;
   if (!a) return `<span class="grow"><b>You are resting</b><small>Pick something to do under Skills</small></span>${btn('tab|skills', 'Find work', { cls: 'main' })}`;
   const out = a.outs[0][0];
   const order=p.queue?.[0];
-  const note = p.blocked?.lack ? `<small class="neg">Waiting for ${lower(p.blocked.lack)}</small>` : p.blocked?.full ? `<small class="neg">No room for more ${lower(p.blocked.full)}</small>` : `<small>${fmt(s.stock[out])} in store${order?' · '+(order.left===null?'Repeat':fmt(order.left)+' left'):''}</small>`;
+  const note = p.blocked?.lack ? `<small class="neg">Waiting for ${lower(p.blocked.lack)}</small>` : p.blocked?.full ? `<small class="neg">No room for more ${lower(p.blocked.full)}</small>` : `<small>${fmt(s.stock[out])} in store${order?' · '+(order.target?'Target '+fmt(order.target):order.left===null?'Repeat':fmt(order.left)+' left'):''}</small>`;
   return `${itemIcon(out)}<span class="grow"><b>${a.name}</b>${note}</span>${order?btn('plan|hero','Queue'):''}${btn(`do|${a.id}`,'Stop')}<span class="run" aria-hidden="true"><i id="run"></i></span>`;
 }
 
@@ -2636,7 +2758,7 @@ function overview(state, s, ui) {
   const moving = ITEM_IDS.map((i) => [i, rates(state, s, i)]).filter(([, r]) => r.made > 0.5 || r.used > 0.5 )
     .sort((x, y) => (y[1].made + y[1].used) * ITEMS[y[0]].value - (x[1].made + x[1].used) * ITEMS[x[0]].value);
   const shown = ui.allRates ? moving : moving.slice(0, 8);
-  return `<div class="newsbar"><button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${guide(state,s,ui)}${kingdom.shortcuts(state,s)}${kingdom.court(state)}
+  return `<div class="newsbar"><button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${guide(state,s,ui)}${kingdom.shortcuts(state,s)}${outlook(state,s)}${kingdom.court(state)}
 <div class="cols"><section>
 <h2>Companions</h2>
 <div class="residents">${PARTY.map(h=>{
@@ -2833,6 +2955,29 @@ ${it.food ? `<div class="head meals"><label class="grow" for="r-noEat"><h3>Compa
 <details class="milestones"><summary>Advanced settings</summary><ul class="rows plain">${field('reserve','Reserve','Keep for buildings and manual use. Production and project deliveries respect this stock.')}${field('max','Make up to','Pause production at this amount.')}
 </ul></details>`;
 }
+function outlook(g,s){
+ const jobs=new Set([g.player,...s.workers].map(w=>w.job).filter(Boolean));
+ const cap=capacity(s),lines=[];
+ const h=foodHours(s);
+ if(Number.isFinite(h))lines.push('Food on hand · '+duration(h*3600)+' without production');
+ for(const id of jobs){
+  const job=ACTIVITIES[id];
+  const risks=[];
+  for(const [k] of job.outs){
+   const room=Math.min(s.rules[k]?.max??cap,cap)-s.stock[k],n=rates(g,s,k).net;
+   if(n>0||room<1e-8)risks.push([room<1e-8?0:room/n,ITEMS[k].name+' full']);
+  }
+  for(const [k] of job.ins){
+   const q=s.stock[k]-(s.rules[k]?.reserve||0),n=rates(g,s,k).net;
+   if(n<0||q<1e-8)risks.push([q<1e-8?0:q/-n,ITEMS[k].name+' depleted']);
+  }
+  const first=risks.sort((a,b)=>a[0]-b[0])[0];
+  if(first)lines.push(job.name+' · '+first[1]+(first[0]?' in ~'+duration(first[0]*3600):' now'));
+ }
+ return `<details class="milestones"><summary>Before you leave · Supply forecast</summary>
+ ${lines.map(x=>'<p>'+x+'</p>').join('')||'<p>No immediate supply risks found.</p>'}
+ <small>Based on current rates. Estimates change when orders switch or projects take supplies.</small></details>`;
+}
 function foodSheet(state, s) {
   const rt = runtime(s);
   return `<div class="head">${itemIcon('bread')}<h2 class="grow">Food</h2>${btn('close', 'Close')}</div><p>${fmt(foodReserve(s))} nourishment in store. ${rt.heads ? `Companions eat ${fmt(rt.food)} per hour, so it lasts ${duration(foodHours(s) * 3600)}. Balance ${signed(foodNet(state, s))} per hour.` : 'You eat for free. Times below assume one companion at 60 nourishment per hour.'}</p>
@@ -2849,7 +2994,7 @@ ${ui.exportCode ? `<label for="excode">Your save code</label><textarea id="excod
 <details><summary>Daily backups on this device</summary><p>First save on each of the last seven play days (UTC). Export your current island before restoring.</p><div class="tools wrap">${(ui.days||[]).map(d=>btn('daily|'+d,d)).join('')}</div></details>
 <label for="imcode">Bring back a save</label><textarea id="imcode" rows="3" placeholder="Paste a save code here" data-draft></textarea><div class="tools wrap">${btn('import', ui.confirm === 'import' ? 'Tap again to replace this game' : 'Load this code')}<label class="file">Load from a file<input type="file" id="imfile" accept=".txt,text/plain" data-set="imfile"></label></div>
 <h2>So far</h2><dl><dt>Played</dt><dd>${duration(state.time)}</dd><dt>Goods made</dt><dd>${fmt(Object.values(L.made).reduce((a, b) => a + b, 0))}</dd></dl>
-<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms, an ELEMPI Games prototype. Islands 0.4.4 · Crown of Greenvale.</p></section></div>`;
+<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms, an ELEMPI Games prototype. Islands 0.5.0 · Crown of Greenvale.</p></section></div>`;
 }
 
 function guide(state,s,ui) {
@@ -3139,6 +3284,7 @@ const COMMANDS = {
    return {msg:'Work queue started · Deliver in Projects when ready'};
   },
   island:()=>goTo('projects'),
+  supply:(job,n)=>{ui.batches=+n;ui.planner='hero';ui.addJob=job;ui.queueOpen=true;goTo('skills');scrollTo(0,0)},
   plan:(id,job)=>{ui.planner=id;ui.queueOpen=true;if(job)ui.addJob=job;goTo('skills');scrollTo(0,0)},
   activities:()=>{ui.queueOpen=false;scrollTo(0,0)},
   enqueue:(key,id)=>{
@@ -3146,6 +3292,7 @@ const COMMANDS = {
    if(!Number.isInteger(count)||count<=0)return {msg:'Enter a whole number of batches'};
    return realm.enqueue(state,key,id,count);
   },
+  stock:(key,id,mode)=>realm.stockOrder(state,key,id,Number($('batches').value),mode==='keep'),
   forever:(key,id)=>realm.enqueue(state,key,id,0),
   drop:(key,i)=>realm.removeOrder(state,key,+i),
   auto:id=>{
@@ -3233,7 +3380,7 @@ async function handle(table, el, attr) {
     el.value = s.rules[args[0]]?.[args[1]] ?? '';
   }
   if (r?.msg) toast(r.msg);
-  if(['cabin','sail','collect','auto','deliver','decree','enqueue','forever','improve','specialize','drop','build','wjob','wear','do'].includes(name))save();
+  if(['cabin','sail','collect','auto','deliver','decree','enqueue','stock','forever','improve','specialize','drop','build','wjob','wear','do'].includes(name))save();
   render();
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) handle(COMMANDS, b, 'data-do'); });
@@ -3246,15 +3393,16 @@ return {  };
 })();
 </script>
 <dialog id="bulletin" aria-label="Island news"><form class="cap" method="dialog"><b>Elempi Kingdoms</b><button>Close</button></form><div class="dispatch">
-<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.4.4</span><h2>Island news</h2></div>
+<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.5.0</span><h2>Island news</h2></div>
 <section><span>FIRST PLAYTEST</span>
 <h3>Can you bring Finn home?</h3>
 <p>Gather 55 pine logs and 20 stone. Open Projects to repair Finn’s cabin, then put him to work in Party. Try fishing while he cuts timber.</p>
 <p>What took the longest to figure out? Tell us where you got stuck, or what you built on your second visit.</p>
-<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.4.4%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
+<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.5.0%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
 <div role="status" class="sharing"></div>
 <small>Opens your email app. No save data is attached. You can also write to contact@elempigames.com.</small></section>
 <section><span>RELEASE NOTES</span><h3>What’s new</h3>
+<p><strong>0.5.0 · Stock targets</strong><br>In Skills → Work queue, use Fill once to reach a stock target or Maintain to replenish it. You and your companions can gather missing ingredients automatically. Open a project’s supply plan for a breakdown of the work, or check the supply forecast in Settlement before leaving. Offline alerts now ignore previous jobs.</p>
 <p><strong>0.4.4 · Faster workshops</strong><br>Seven production buildings now give you and every companion 10% more speed per level. Existing upgrades count immediately. The lumberyard speeds up tree felling and the sawmill speeds up processing. Companions can work together without a crowding penalty.</p>
 <p><strong>0.4.3 · A changing world</strong><br>Watch the bridge, tunnel and ships take shape in World. Tap Before building to compare your islands with the untouched map. Your growing village now appears on the Settlement overview.</p>
 <p><strong>0.4.2 · First playtest</strong><br>Share the game, send feedback and read the roadmap from Settlement or Character.</p>
