@@ -2504,6 +2504,8 @@ return { scene, vista };
 })();
 const m21 = (() => {
 const kingdom = m22;
+const { PHASES } = m3;
+const { HOMES, TRIPS } = m2;
 const { salvage } = m12;
 const { PARTY, ROUTES, open, gems } = m3;
 const { CONFIG } = m4;
@@ -2618,6 +2620,92 @@ function buildings(state, s) {
 
 // Skills ----------------------------------------------------------------
 const reasonText = (r) => (r.master?'Reach level 30 with '+PARTY.find(v=>v.id===r.master).name:r.region ? `Opens with ${REGIONS[r.region].name}` : r.building ? `Needs ${BUILDINGS[r.building].name.toLowerCase()} level ${r.level}` : `Needs ${SKILLS[r.skill].name.toLowerCase()} ${r.level}, yours or a worker\u2019s`);
+const notes={
+ pine:'Saw these soft logs into planks or burn them as fuel for copper and bricks.',
+ oak:'Dense timber for load-bearing beams. Finn can teach the faster jointing recipe.',
+ stone:'Gather stone early for Finn’s hearth, the bridge footings and workshop upgrades.',
+ copper_ore:'Smelt two pieces with a pine log to make your first tool metal.',
+ coal:'A mined fuel used to smelt iron. Keep charcoal for steel.',
+ iron_ore:'Smelt with coal for stronger tools or deliver the ore directly to Borin.',
+ trout:'Cook before serving. Grill one for a quick meal or pair it with turnips for two bowls of stew.',
+ pike:'Smoke this marsh fish for a single meal or stretch it into two pies with flour.',
+ turnip:'Ready to eat straight from the field. Save some for stew, traps and the marsh path.',
+ wheat:'Mill into flour or feed sheep. Raw grain does not count towards meals.',
+ plank:'Cut boards for building, tool handles and the first bridge.',
+ beam:'Heavy oak supports for ship hulls and the citadel walls.',
+ charcoal:'Burn pine at the sawmill to fuel glass, steel and large kiln loads.',
+ flour:'Ground wheat for bread and pies. Bake it before companions can eat it.',
+ copper_bar:'Shape into early tools, telescope fittings or eight nails per bar.',
+ iron_bar:'Use directly for equipment and hull plating, or refine into steel.',
+ steel_bar:'Refined metal for top-tier forged tools, ship fittings and the royal keep.',
+ nails:'Fasten timber on the mountain railway, ships and royal chests.',
+ cooked_trout:'A quick meal from raw trout. Also feeds Borin’s rescue crew and supplies cave trips.',
+ stew:'One trout and two turnips make two servings. The turnips may already count towards reserves.',
+ bread:'A loaf for daily meals, voyages and the coronation. A standard bake gives two loaves.',
+ cooked_pike:'A single smoked fish feeds companions without using flour.',
+ pie:'Bake two hearty meals from one pike and two sacks of flour.',
+ salt_trout:'A long-lasting ration for the ocean crossing and distant voyages.',
+ salt:'Preserve trout with rock salt from the Frozen Highlands.',
+ elder:'Rare timber from the Ancient Woods. Fit it with iron and nails to make royal chests.',
+ chest:'An ornate delivery for the royal keep. Upgrade the warehouse for more storage.',
+ flax:'Spin these stalks into linen thread, the first step towards sails.',
+ sheep:'Raise with wheat. Shearing consumes one sheep and yields six wool.',
+ clay:'Mix with fuel at the forge to fire bricks for construction.',
+ sand:'Heat with charcoal to make glass for lenses and potion bottles.',
+ herbs:'Use with glass for potions or with hides to tan leather.',
+ hide:'Bait a trap with turnips, then tan the hide with herbs.',
+ thread:'Spin from flax to mend nets, weave cloth or stitch protective clothing.',
+ cloth:'Weave thread into fabric. Five rolls make one sail.',
+ sail:'Rig ocean ships and supply distant voyages. This is a project material.',
+ wool:'Combine with linen thread to tailor warm coats.',
+ coat:'Pack for expeditions or deliver to the royal keep. Coats are supplies, not wearable gear.',
+ brick:'Fired masonry for home upgrades, the deep-water dock and the citadel.',
+ glass:'Use for lenses, potion bottles and Mira’s galley.',
+ scope:'Navigation equipment for the ocean crossing and longer voyages.',
+ potion:'A bottled expedition supply also needed for the coronation. It is consumed on delivery.',
+ leather:'Tan hides with herbs, then stitch the leather into armor.',
+ armor:'Protective supplies for voyages and the coronation. These are delivered rather than equipped.',
+ amber:'Socket to speed up Woodcutting, Mining, Fishing and Farming.',
+ gem:'Socket to speed up Cooking and Smithing.',
+ pearl:'Boost all six skills. This bonus stacks with the other two sockets.'
+};
+const specialties={axe:'felling trees, sawing boards and making charcoal',pick:'extracting stone, ores, clay, sand and salt',rod:'catching trout and marsh pike',sickle:'growing crops, tending sheep and working textiles',knife:'milling flour, making meals and brewing potions',hammer:'smelting ore, firing bricks and forging tools'};
+function foodTime(s,points){
+ const seconds=Math.round(3600*Math.abs(points)/(runtime(s).food||CONFIG.food));
+ return [Math.floor(seconds/3600)+'h',Math.floor(seconds/60)%60+'m',seconds%60+'s'].filter(x=>x[0]!=='0').join(' ')||'0s';
+}
+const foodTarget=s=>runtime(s).food?'party':'1 companion at base rate';
+const edible=(s,id)=>s.rules[id]?.noEat?0:ITEMS[id].food;
+function serving(s,i){
+ return foodTime(s,ITEMS[i].food)+' each · '+foodTarget(s)+(s.rules[i]?.noEat?' · Excluded':'');
+}
+function batchInfo(s,a){
+ const [id,n]=a.outs[0], it=ITEMS[id];
+ const used=a.ins.reduce((sum,[k,q])=>sum+edible(s,k)*q,0);
+ const net=edible(s,id)*n-used;
+ const showNet=used||it.food&&s.rules[id]?.noEat;
+ const effect=it.food?foodTime(s,it.food*n)+' per batch · '+foodTarget(s)+(s.rules[id]?.noEat?' · Excluded':''):it.tool?toolLabel(it):'';
+ return effect||showNet?'<small class="gold">'+effect+(showNet?(effect?'<br>':'')+'Food change '+(net<0?'−':'+')+foodTime(s,net)+(effect?'':' · '+foodTarget(s)):'')+'</small>':'';
+}
+const toolLabel=it=>SKILLS[it.skill].name+' +'+pct(it.mult-1)+' speed';
+function compareTool(it,now){
+ const change=it.mult/(ITEMS[now]?.mult||1)-1;
+ return change===0?'Same speed':pct(Math.abs(change))+(change>0?' faster':' slower');
+}
+function itemNotes(id){
+ const it=ITEMS[id];
+ const info=it.tool?toolLabel(it)+' compared with a worn '+TOOL_KINDS[it.tool].name+'. Speeds up '+specialties[it.tool]+'. The tool changes speed only. Ingredients, yield and XP per action stay the same.':notes[id];
+ const rows=[];
+ const add=(label,values)=>{if(values.length)rows.push('<dt>'+label+'</dt><dd>'+values.join(', ')+'</dd>')};
+ add('Projects',Object.entries(PHASES).flatMap(([key,steps])=>steps.filter(([,cost])=>cost[id]).map(([step,cost])=>ROUTES[key][0]+' · '+step+' ('+fmt(cost[id])+')')));
+ add('Buildings',Object.values(BUILDINGS).filter(b=>b.cost.some(([k])=>k===id)).map(b=>b.name));
+ add('Homes',Object.values(HOMES).flat().filter(([,cost])=>cost[id]).map(([name,cost])=>name+' ('+cost[id]+')'));
+ add('Voyages',Object.values(TRIPS).filter(t=>t[3][id]).map(t=>t[0]+' ('+t[3][id]+')'));
+ add('Loot',Object.values(TRIPS).filter(t=>t[4][id]||id==='legend_'+t[5]).map(t=>t[0]));
+ add('Rare find',ACTIVITY_LIST.filter(a=>a.rare?.[id]).map(a=>a.name+' ('+Number((100*a.rare[id]).toFixed(3))+'% base)'));
+ return '<p>'+info+(it.legend?' Each voyage to this location has a 12% chance to award this tool. Every third trip there guarantees one.':'')+'</p>'+(rows.length?'<dl>'+rows.join('')+'</dl>':'');
+}
+
 function recipe(s,a){
   const [out,qty]=a.outs[0];
   if(!a.ins.length)return `<p class="cost">${itemIcon(out)} ${qty}</p>`;
@@ -2637,7 +2725,7 @@ function skills(state, s, ui) {
   const list = jobs.map((a) => {
     const why = unlockReason(state, s, a), on = p.job === a.id, c = runtime(s).crews[a.id];
     const own = playerSpeed(state, a);
-    return `<li data-key="${a.id}" class="${why ? 'locked' : ''} ${on ? 'on' : ''}">${itemIcon(a.outs[0][0])}<div class="grow"><h3>${a.name}</h3>${why ? `<p>${reasonText(why)}</p>` : `${recipe(s,a)}<p>${(a.time / own).toFixed(1)}s, ${a.xp} XP. ${fmt(s.stock[a.outs[0][0]])} in store${c ? `, ${c.n} ${c.n === 1 ? 'worker' : 'workers'}` : ''}</p>`}</div>${why ? '' : '<div class="workactions">'+btn(`do|${a.id}`, on ? 'Stop' : 'Start', { cls: on ? '' : 'main', label: `${on ? 'Stop' : 'Start'}: ${a.name}` })+btn('plan|hero|'+a.id,'+ Queue',{cls:'link'})+'</div>'}</li>`;
+    return `<li data-key="${a.id}" class="${why ? 'locked' : ''} ${on ? 'on' : ''}">${itemIcon(a.outs[0][0])}<div class="grow"><h3>${btn('item|'+a.outs[0][0],a.name+' ⓘ',{cls:'link inline',label:'Details: '+a.name})}</h3>${batchInfo(s,a)}${why ? `<p>${reasonText(why)}</p>` : `${recipe(s,a)}<p>${(a.time / own).toFixed(1)}s, ${a.xp} XP. ${fmt(s.stock[a.outs[0][0]])} in store${c ? `, ${c.n} ${c.n === 1 ? 'worker' : 'workers'}` : ''}</p>`}</div>${why ? '' : '<div class="workactions">'+btn(`do|${a.id}`, on ? 'Stop' : 'Start', { cls: on ? '' : 'main', label: `${on ? 'Stop' : 'Start'}: ${a.name}` })+btn('plan|hero|'+a.id,'+ Queue',{cls:'link'})+'</div>'}</li>`;
   });
   return `<div class="head"><h1>Skills</h1>${btn('plan|hero',uiIcon('list')+'Work queue · '+(p.queue?.length||0))}</div><div class="skills">${SKILL_IDS.map((id) => btn(`skill|${id}`, `${itemIcon(`iron_${SKILLS[id].tool}`)}<span>${SKILLS[id].name}</span><b>${levelOf(p.xp[id])}</b>${skillBar(p.xp[id])}`, { on: id === k })).join('')}</div>
 <p class="total">${sk.name} level ${l}. ${fmt(xp - xpFor(l))} of ${fmt(xpFor(l + 1) - xpFor(l))} XP to level ${l + 1}. You carry a ${p.tools[sk.tool] ? lower(p.tools[sk.tool]) : `worn ${TOOL_KINDS[sk.tool].name}`}.</p>
@@ -2652,10 +2740,12 @@ const orderText=r=>[r.reserve!=null&&'keep '+fmt(r.reserve),r.max!=null&&'make u
 function inventory(state, s, ui) {
   const cap = capacity(s), list = ITEM_IDS.filter((i) => (ui.kind === 'all' || ITEMS[i].kind === ui.kind) && seen(state, s, i));
   return `<h1>Inventory</h1><p class="total">Room for ${fmt(cap)} of each item. Tap an item for details or to equip it.</p><div class="scroll">${tabs('kind', KINDS, ui.kind)}</div>
-${list.length ? `<ul class="items">${list.map((i) => { const r = rates(state, s, i), o = s.rules[i]; return `<li data-key="${i}">${btn(`item|${i}`, `${itemIcon(i)}<span class="grow"><b>${ITEMS[i].name}</b>${o ? `<small class="gold">${orderText(o)}</small>` : ''}${bar(s.stock[i] / cap, s.stock[i] >= cap ? 'bad' : '')}</span><span class="num"><b>${fmt(s.stock[i])}</b><small>${Math.abs(r.net) > 0.05 ? signed(r.net) + '/h' : ''}</small></span>`)}</li>`; }).join('')}</ul>` : '<p class="quiet">Nothing here yet.</p>'}`;
+${list.length ? `<ul class="items">${list.map((i) => { const r = rates(state, s, i), o = s.rules[i]; return `<li data-key="${i}">${btn(`item|${i}`, `${itemIcon(i)}<span class="grow"><b>${ITEMS[i].name}</b>${ITEMS[i].food?'<small>'+serving(s,i)+'</small>':ITEMS[i].tool?'<small>'+toolLabel(ITEMS[i])+'</small>':''}${o ? `<small class="gold">${orderText(o)}</small>` : ''}${bar(s.stock[i] / cap, s.stock[i] >= cap ? 'bad' : '')}</span><span class="num"><b>${fmt(s.stock[i])}</b><small>${Math.abs(r.net) > 0.05 ? signed(r.net) + '/h' : ''}</small></span>`)}</li>`; }).join('')}</ul>` : '<p class="quiet">Nothing here yet.</p>'}`;
 }
 function recipeTrail(g,s,id){
- const a=ACTIVITY_LIST.find(a=>a.out[id]);
+ return ACTIVITY_LIST.filter(a=>a.out[id]).map(a=>recipeCard(g,s,id,a)).join('');
+}
+function recipeCard(g,s,id,a){
  if(!a)return '';
  const {can}=craftLimit(s,a);
  const why=unlockReason(g,s,a);
@@ -2664,6 +2754,7 @@ function recipeTrail(g,s,id){
   return btn('ingredient|'+k,itemIcon(k)+'<span>'+ITEMS[k].name+'</span><b class="'+(q>=n?'pos':'neg')+'">'+fmt(q)+' / '+n+'</b> ›',{cls:'link'});
  }).join('');
  return `<div class="trail">${parts?'<small>Ingredients · available / needed per batch</small><div class="materials">'+parts+'</div>':''}
+ <p>${a.name} · ${a.out[id]} × ${ITEMS[id].name} · ${(a.time/playerSpeed(g,a)).toFixed(1)}s for you · ${a.xp} XP</p>${batchInfo(s,a)}
  ${why?'<p class="quiet">'+reasonText(why)+'</p>':`<div class="head"><b class="${can?'pos':'neg'}">${a.ins.length?'Can make '+(can*a.out[id]).toLocaleString('en-US'):'Yields '+a.out[id]+' per batch'}</b>${btn('plan|hero|'+a.id,'+ Queue')}</div>`}</div>`;
 }
 function itemSheet(state, s, id, confirm,history=[]) {
@@ -2673,9 +2764,13 @@ function itemSheet(state, s, id, confirm,history=[]) {
   const makers = ACTIVITY_LIST.filter((a) => a.out[id] || a.rare?.[id]), users = ACTIVITY_LIST.filter((a) => a.in[id]);
   const field = (key, label, hint, off) => `<li><label class="grow" for="r-${key}"><h3>${label}</h3><p>${hint}</p></label>${off ? '' : `<input type="number" inputmode="numeric" min="0" id="r-${key}" data-set="rule|${id}|${key}" value="${o[key] ?? ''}" placeholder="off">`}</li>`;
   const why = makers[0] && unlockReason(state, s, makers[0]);
-  const names = (l) => (l.length > 6 ? `${l.length} tools` : l.map((a) => a.name).join(', '));
+  const names = l => {
+    const groups = new Set(l.map(a=>a.toolRecipe?ITEMS[a.id].name.split(' ')[0]+' tools':a.name));
+    return [...groups].join(', ');
+  };
   return back+`<div class="head">${itemIcon(id)}<h2 class="grow">${it.name}</h2>${btn('close', 'Close')}</div>
-<dl><dt>In store</dt><dd>${fmt(s.stock[id])} of ${fmt(cap)}</dd><dt>Per hour</dt><dd>${fmt(r.made)} made, ${fmt(r.used)} used</dd>${it.food ? `<dt>Feeds</dt><dd>${it.food} nourishment each</dd>` : ''}${it.tool ? `<dt>Speed</dt><dd>×${it.mult} ${SKILLS[it.skill].name.toLowerCase()}</dd>` : ''}<dt>From</dt><dd>${names(makers)}</dd>${users.length ? `<dt>Used to</dt><dd>${names(users)}</dd>` : ''}</dl>
+${itemNotes(id)}
+<dl><dt>In store</dt><dd>${fmt(s.stock[id])} of ${fmt(cap)}</dd><dt>Per hour</dt><dd>${fmt(r.made)} made, ${fmt(r.used)} used</dd>${it.food ? `<dt>Feeds</dt><dd>${serving(s,id)}<br>${it.food} nourishment each${o.noEat?'':' · '+foodTime(s,it.food*s.stock[id])+' in stock'}</dd>` : ''}${it.tool ? `<dt>Speed</dt><dd>×${it.mult} ${SKILLS[it.skill].name.toLowerCase()}</dd>` : ''}<dt>From</dt><dd>${names(makers)}</dd>${users.length ? `<dt>Used to</dt><dd>${names(users)}</dd>` : ''}</dl>
 ${recipeTrail(state,s,id)}
 ${makers[0]?btn('source|'+makers[0].skill,'Open '+SKILLS[makers[0].skill].name,{cls:'main'}):''}
 ${it.food ? `<div class="head meals"><label class="grow" for="r-noEat"><h3>Companions may eat this</h3><p>Turn off to keep it for recipes, expeditions and building.</p></label><input type="checkbox" id="r-noEat" data-set="eat|${id}" ${o.noEat ? '' : 'checked'}></div>` : ''}
@@ -2684,8 +2779,8 @@ ${it.food ? `<div class="head meals"><label class="grow" for="r-noEat"><h3>Compa
 }
 function foodSheet(state, s) {
   const rt = runtime(s);
-  return `<div class="head">${itemIcon('bread')}<h2 class="grow">Food</h2>${btn('close', 'Close')}</div><p>${fmt(foodReserve(s))} nourishment in store. ${rt.heads ? `Companions eat ${fmt(rt.food)} per hour, so it lasts ${duration(foodHours(s) * 3600)}. Balance ${signed(foodNet(state, s))} per hour.` : 'Nobody to feed yet. You look after yourself.'}</p>
-<ul class="items">${FOOD_IDS.map((i) => `<li>${btn(`item|${i}`, `${itemIcon(i)}<span class="grow"><b>${ITEMS[i].name}</b><small>${ITEMS[i].food} each${s.rules[i]?.noEat ? ', not eaten' : ''}</small></span><span class="num"><b>${fmt(s.stock[i])}</b><small>${signed(rates(state, s, i).net)}/h</small></span>`)}</li>`).join('')}</ul>`;
+  return `<div class="head">${itemIcon('bread')}<h2 class="grow">Food</h2>${btn('close', 'Close')}</div><p>${fmt(foodReserve(s))} nourishment in store. ${rt.heads ? `Companions eat ${fmt(rt.food)} per hour, so it lasts ${duration(foodHours(s) * 3600)}. Balance ${signed(foodNet(state, s))} per hour.` : 'You eat for free. Times below assume one companion at 60 nourishment per hour.'}</p>
+<ul class="items">${FOOD_IDS.map((i) => `<li>${btn(`item|${i}`, `${itemIcon(i)}<span class="grow"><b>${ITEMS[i].name}</b><small>${serving(s,i)}</small></span><span class="num"><b>${fmt(s.stock[i])}</b><small>${signed(rates(state, s, i).net)}/h</small></span>`)}</li>`).join('')}</ul>`;
 }
 
 // World and character ---------------------------------------------------
@@ -2698,7 +2793,7 @@ ${ui.exportCode ? `<label for="excode">Your save code</label><textarea id="excod
 <details><summary>Daily backups on this device</summary><p>First save on each of the last seven play days (UTC). Export your current island before restoring.</p><div class="tools wrap">${(ui.days||[]).map(d=>btn('daily|'+d,d)).join('')}</div></details>
 <label for="imcode">Bring back a save</label><textarea id="imcode" rows="3" placeholder="Paste a save code here" data-draft></textarea><div class="tools wrap">${btn('import', ui.confirm === 'import' ? 'Tap again to replace this game' : 'Load this code')}<label class="file">Load from a file<input type="file" id="imfile" accept=".txt,text/plain" data-set="imfile"></label></div>
 <h2>So far</h2><dl><dt>Played</dt><dd>${duration(state.time)}</dd><dt>Goods made</dt><dd>${fmt(Object.values(L.made).reduce((a, b) => a + b, 0))}</dd></dl>
-<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms, an ELEMPI Games prototype. Islands 0.4.0 · Crown of Greenvale.</p></section></div>`;
+<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms, an ELEMPI Games prototype. Islands 0.4.1 · Crown of Greenvale.</p></section></div>`;
 }
 
 function guide(state,s,ui) {
@@ -2762,7 +2857,7 @@ function equipment(g,s,ui){
   const xp=a.xp[kind?.skill]||0;
   return `<div class="slot">${itemIcon(now||candidates[0],now?'':'worn')}<div><small>${jewel?jewel+' +'+(k==='pearl'?8:12)+'%':SKILLS[kind.skill].name+' · Lv. '+levelOf(xp)}</small>
   <b>${now?ITEMS[now].name+(jewel?'':' ×'+ITEMS[now].mult):jewel?'Empty socket':'Worn '+kind.name}</b>${jewel?'':skillBar(xp)}</div>
-  <div class="tools wrap">${now?btn('wear|'+key+'|'+k+'|','Remove'):''}${options.map(i=>btn('wear|'+key+'|'+k+'|'+i,'Equip '+ITEMS[i].name,{cls:'main'})).join('')}${!options.length&&!now?btn('item|'+candidates[0],'Find '+ITEMS[candidates[0]].name):''}</div></div>`
+  <div class="tools wrap">${now?btn('item|'+now,'Details',{cls:'link'})+btn('wear|'+key+'|'+k+'|','Remove'):''}${options.map(i=>btn('item|'+i,ITEMS[i].name+' ⓘ',{cls:'link'})+btn('wear|'+key+'|'+k+'|'+i,'Equip '+ITEMS[i].name+(jewel?'':' · '+compareTool(ITEMS[i],now)),{cls:'main'})).join('')}${!options.length&&!now?btn('item|'+candidates[0],'Find '+ITEMS[candidates[0]].name):''}</div></div>`
  };
  const tools=Object.keys(TOOL_KINDS);
  return `<h1>Equipment</h1><div class="tools wrap">${team.map(w=>btn('kit|'+(w.key||'hero'),names(w),{cls:w===a?'main':''})).join('')}</div>
@@ -2798,7 +2893,8 @@ function gearSheet(g,s,id,confirm){
  const bonus=it.tool?'×'+it.mult+' '+SKILLS[it.skill].name:gems[id]+' +'+(id==='pearl'?8:12)+'%';
  return `<div class="head">${itemIcon(id)}<h2 class="grow">${it.name}</h2>${btn('close','Close')}</div>
  <div class="head"><b class="pos">${bonus}</b><b>${fmt(s.stock[id])} in store</b></div>
- <ul class="rows">${team.map(a=>`<li><div class="grow"><h3>${a.name}</h3><small>${a.current?ITEMS[a.current].name:it.tool?'Worn '+TOOL_KINDS[slot].name:'Empty socket'}</small></div>
+ ${itemNotes(id)}
+ <ul class="rows">${team.map(a=>`<li><div class="grow"><h3>${a.name}</h3><small>${a.current?ITEMS[a.current].name:it.tool?'Worn '+TOOL_KINDS[slot].name:'Empty socket'}</small>${it.tool&&a.current!==id?'<p class="'+(it.mult>(ITEMS[a.current]?.mult||1)?'pos':'neg')+'">'+compareTool(it,a.current)+'</p>':''}</div>
  ${a.current===id?'<b class="pos">✓ Equipped</b>':s.stock[id]>=1?btn('wear|'+a.key+'|'+slot+'|'+id,'Equip',{cls:'main'}):''}</li>`).join('')}</ul>
  ${recipeTrail(g,s,id)}
 ${it.legend?btn('voyages','Found on expeditions'):it.tool?btn('source|smithing','View smithing recipes'):'<p>Found while gathering resources.</p>'}

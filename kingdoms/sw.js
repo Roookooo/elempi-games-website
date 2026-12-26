@@ -1,4 +1,4 @@
-const name='ek-shell-v3',base=self.registration.scope;
+const name='ek-shell-v4',base=self.registration.scope;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(name);
  await cache.addAll(['./','manifest.webmanifest','192.png','512.png','touch.png','world.webp','party.webp']);
