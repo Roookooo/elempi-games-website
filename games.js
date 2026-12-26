@@ -2,11 +2,20 @@
 // Add future ELEMPI Games releases to this array to render them automatically.
 export const GAMES = [
   {
+    id: "elempi-kingdoms",
+    title: "Elempi Kingdoms",
+    featured: true,
+    status: "Public Alpha",
+    playUrl: "https://elempigames.com/kingdoms/",
+    ctaLabel: "Play Alpha",
+    summary: "Start with a tent and a worn axe. Rebuild Finn’s cabin, gather three companions and turn your island into a kingdom at your own pace.",
+  },
+  {
     id: "wood-splitting-asmr",
     title: "Wood Splitting ASMR",
-    featured: true,
-    status: "Playable in Browser",
-    playUrl: "https://woodsplitting.elempigames.com",
+    featured: false,
+    status: "Coming soon to Google Play",
+    playUrl: null,
     ctaLabel: "Play Now",
     summary:
       "Escape into a peaceful woodland retreat. Split realistic firewood, discover the secrets of different wood species, upgrade your axe and enjoy the satisfying sounds of nature.",

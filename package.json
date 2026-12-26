@@ -1,0 +1,1 @@
+{"name":"elempi-games","private":true,"scripts":{"build":"node build.cjs"}}

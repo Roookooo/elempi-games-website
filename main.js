@@ -1,4 +1,4 @@
-import { GAMES } from "./games.js";
+import { GAMES } from "./games.js?v=kingdoms1";
 
 document.documentElement.classList.add("js");
 
