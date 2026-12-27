@@ -1,5 +1,5 @@
-const name='peasant-v6'
-self.oninstall=e=>e.waitUntil(caches.open(name).then(c=>c.addAll(['./','engine.js','play.js','manifest.webmanifest','192.png','512.png','touch.png','fireflies.webp','hills.svg'])).then(()=>self.skipWaiting()))
+const name='peasant-v7'
+self.oninstall=e=>e.waitUntil(caches.open(name).then(c=>c.addAll(['./','engine.js','play.js','manifest.webmanifest','192.png','512.png','touch.png','fireflies.webp','homes.webp','art.js'].map(path=>new Request(path,{cache:'reload'})))).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil((async()=>{
  const keys=await caches.keys()
  await Promise.all(keys.filter(key=>key.startsWith('peasant-v')&&key!==name).map(key=>caches.delete(key)))

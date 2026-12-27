@@ -51,7 +51,8 @@ function showLoot(item, quantity){
   lootFeed.append(entry.node)
  }
  entry.quantity += quantity
- entry.node.textContent = '+' + entry.quantity + ' ' + item.toLowerCase()
+ entry.node.innerHTML = icon(item)
+ entry.node.append('+' + entry.quantity + ' ' + item.toLowerCase())
  clearTimeout(entry.timer)
  entry.timer = setTimeout(() => {
   entry.node.remove()
@@ -60,26 +61,30 @@ function showLoot(item, quantity){
 }
 function tick(){
  let completedBatch = false
+ const previousEvent=s.event
  const now=Date.now(),dt=Math.max(0,(now-s.at)/1000)
  if(dt>60){
+ const oldItems=s.owners.slice()
  const before={...s.stock};advance(s,Math.min(dt,86400))
  const plus=Object.keys(before).filter(k=>s.stock[k]>before[k]).map(k=>'+'+(s.stock[k]-before[k])+' '+k)
+ const loot=trophies.filter((_,id)=>oldItems[id]===-2&&s.owners[id]!==-2)
+ plus.push(...loot.map(item=>item.name))
  if(plus.length)note('While away · '+plus.join(', ')+(dt>86400?' · 24h limit':''))
  }else advance(s,dt,(item, quantity)=>{
   completedBatch = true
   if (!document.hidden) showLoot(item, quantity)
  })
  s.at=now
- if (completedBatch || dt>60) save()
+ if (completedBatch || dt>60 || s.event!==previousEvent) save()
 }
 const btn=(a,t,c='',off=false)=>'<button data-a="'+a+'" class="'+c+'" '+(off?'disabled':'')+'>'+t+'</button>'
 const bar=(r,i='')=>'<i><u id="'+i+'" style="transform:scaleX('+Math.min(1,r)+')"></u></i>'
 const nameOf=i=>i?'Bert':'You'
 const ingredients=c=>Object.entries(c).map(([k,n])=>n+' '+k.toLowerCase()).join(' + ')
-const title=t=>t===fight?'Fight · '+foes[Math.max(0,s.stage-2)]:jobs[t][1]
+const title=t=>t===fight?'Fight · '+foes[opponent(s)]:jobs[t][1]
 function goal(){
  const [name,story,c,label]=chapters[s.stage]
- return '<article><div class="row"><small>'+(label?'Chapter '+(s.stage+1)+' / 11':'Epilogue')+'</small>'+btn('tab:Story','Journal ›','link')+'</div><h2>'+name+'</h2><p>'+story+'</p>'+Object.entries(c).map(([k,n])=>'<div class="'+(s.stock[k]>=n?'ok':'')+'"><div class="line">'+btn('find:'+k,k+' ›','link')+'<b>'+(s.stock[k]>=n?'✓ ':'')+s.stock[k]+' / '+n+'</b></div>'+bar(s.stock[k]/n)+'</div>').join('')+(label?btn('build',label,'primary wide',!can(s,c)):'<b class="ok">Free at last. Keep playing as long as you like.</b>')+'</article>'
+ return '<article><div class="row"><small>'+(label?'Chapter '+(s.stage+1)+' / 11':'Epilogue')+'</small>'+btn('tab:Story','Journal ›','link')+'</div><h2>'+name+'</h2><p>'+story+'</p>'+Object.entries(c).map(([k,n])=>'<div class="'+(s.stock[k]>=n?'ok':'')+'"><div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+(s.stock[k]>=n?'✓ ':'')+s.stock[k]+' / '+n+'</b></div>'+bar(s.stock[k]/n)+'</div>').join('')+(label?btn('build',label,'primary wide',!can(s,c)):'<b class="ok">Free at last. Keep playing as long as you like.</b>')+'</article>'
 }
 const bertJobs = {
  Logs: 'You started a rebellion and somehow I still owe someone firewood.',
@@ -135,28 +140,102 @@ function talkToBert(){
 }
 function staff(){return '<section>'+s.people.slice(0,s.stage<2?1:2).map((p,i)=>{
  const t=p.task,v=status(s,i)
- return '<div class="line"><div class="actor"><small>'+nameOf(i)+'</small><strong>'+(t<0?'Idle':title(t))+'</strong><span>'+(v.why&&t>=0?v.why:t<0?(i?'“Show me the axe.”':'Pick a job to begin.'):'Lv. '+level(p.xp[t])+' · '+v.seconds.toFixed(1)+'s per batch')+'</span></div>'+btn('work:'+i,t<0?'Choose job':'Change',t<0?'primary':'')+(t>=0?btn('stop:'+i,'Stop'):'')+'</div>'+bar(p.progress,'p'+i)
- }).join('')+(s.stage<2?'<span>Bert joins after chapter 2.</span>':'<span>Bert · '+(s.meal>0?Math.ceil(s.meal/60)+' min fed':s.stock.Turnips||s.stock.Stew?'Food ready':'Hungry · half speed')+' · 1 turnip lasts 5 min, 1 stew lasts 20 min of work.</span>'+btn('talk','Talk to Bert','link')+(unionSigned(s)?'<p class="compact '+(unionBoost(s)?'ok':'hint')+'">'+(unionBoost(s)?'Union agreement · +25% Bert work speed. “Smells like motivation.”':'Union agreement · Cook stew yourself to give Bert +25% work speed.')+'</p>':''))+'</section>'}
+ return '<div class="line"><div class="actor"><small>'+nameOf(i)+'</small><strong>'+(t<0?'Idle':title(t))+'</strong><span>'+(v.why&&t>=0?v.why:t<0?(i?'“Show me the axe.”':'Pick a job to begin.'):'Lv. '+level(p.xp[t])+' · '+v.seconds.toFixed(1)+(t===fight?(s.resting?'s rest':'s per hit'):'s per batch'))+'</span></div>'+btn('work:'+i,t<0?'Choose job':'Change',t<0?'primary':'')+(t>=0?btn('stop:'+i,'Stop'):'')+'</div>'+bar(p.progress,'p'+i)
+ }).join('')+(s.stage<2?'<span>Bert joins after chapter 2.</span>':'<span>Bert · '+(s.meal>0?Math.ceil(s.meal/60)+' min fed':s.stock.Turnips||s.stock.Stew?'Food ready':'Hungry · half speed')+' · 1 turnip lasts 5 min, 1 stew lasts 20 min of work.</span> '+btn('talk','Talk to Bert','link')+(unionSigned(s)?'<p class="compact '+(unionBoost(s)?'ok':'hint')+'">'+(unionBoost(s)?'Union agreement · +25% Bert work speed. “Smells like motivation.”':'Union agreement · Cook stew yourself to give Bert +25% work speed.')+'</p>':''))+'</section>'}
+const homes=['Runaway camp','Thatched hut','Turnip farm','Mill village','Island fort','Pomp’s old keep']
+function paintHome(){
+ const index=[0,1,1,2,2,2,3,3,4,4,5,5][s.stage]
+ const header=document.querySelector('header')
+ header.style.backgroundPosition='center, '+(index%2*100)+'% '+(Math.floor(index/2)*50)+'%'
+ header.querySelector('strong').textContent=homes[index]
+}
+function eventCard(){
+ if(s.event===-1)return ''
+ const [heading,text,...choices]=incidents[s.event]
+ const options=choices.map(([label,reward],index)=>
+  btn('event:'+index+':'+s.event,label+'<span>+'+ingredients(reward)+'</span>')).join('')
+ return '<article class="incident"><small>Meanwhile at home</small><h3>'+heading+'</h3><p>'+text+'</p><div class="choices">'+options+'</div></article>'
+}
+function skillInfo(person,task){
+ const xp=person.xp[task]
+ const rank=level(xp)
+ const base=5*(rank-1)**2
+ const next=5*rank**2
+ return '<div class="skill"><span>Lv. '+rank+' · '+xp+' / '+next+' XP</span><span>+'+Math.min(100,(rank-1)*4)+'% speed</span></div>'+bar((xp-base)/(next-base))
+}
+function nextJobs(){
+ const locked=jobs.filter((job,t)=>job[5]>s.stage&&(!actor||t!==fight))
+ if(!locked.length)return '<p class="hint">All jobs unlocked.</p>'
+ const next=Math.min(...locked.map(job=>job[5]))
+ return '<p class="hint">After chapter '+next+' · '+locked.filter(job=>job[5]===next).map(job=>job[1]).join(' · ')+'</p>'
+}
+function combatPanel(){
+ const id=opponent(s)
+ const stats=combatStats(s)
+ const running=s.people[0].task===fight
+ const options=foes.slice(0,latestEnemy(s)+1).map((enemy,index)=>
+  '<option value="'+index+'" '+(index===s.target?'selected':'')+'>'+enemy+' · '+s.wins[index]+' wins</option>').join('')
+ const hp=(name,amount,max)=>'<div class="line"><span>'+name+'</span><b>'+Math.max(0,amount)+' / '+max+' HP</b></div>'+bar(Math.max(0,amount)/max)
+ const prize=s.owners[id]===-2?'35% chance · guaranteed by win 3':'Collected'
+ return '<div class="job duel" id="j'+fight+'"><div class="line"><h3>'+icon('Weapon')+'Auto battle</h3>'+
+ btn('start:'+fight,running?'Fighting':'Start',running?'':'primary',running)+'</div>'+
+ '<select aria-label="Opponent" id="opponent"><option value="-1">Follow story · '+foes[latestEnemy(s)]+'</option>'+options+'</select>'+
+ hp('You · '+stats.attack+' attack',stats.health-s.wounds,stats.health)+
+ hp(foes[id]+' · '+stats.incoming+' damage',stats.enemyHealth-s.damage,stats.enemyHealth)+
+ '<span>'+(s.resting?'Resting · heal before retrying. ':'')+'Win +'+stats.seals+' seals · '+s.wins[id]+' wins · '+s.stock.Seals+' seals stored</span>'+
+ '<button class="link" data-a="tab:Bag">'+icon(trophies[id].slot)+trophies[id].name+' ›</button><span>'+prize+'</span>'+
+ skillInfo(s.people[0],fight)+'<span>You strike first. Victory heals you. Defeat grants 2 XP and a 12s rest before retrying. Switching foes resets their HP.</span></div>'
+}
 function work(){
- return '<section class="jobs"><div class="row"><h3>Assign work</h3>'+[0,1].filter(i=>!i||s.stage>=2).map(i=>btn('actor:'+i,nameOf(i),actor===i?'selected':'')).join('')+'</div><p class="hint">Jobs repeat offline. Changing jobs resets the current batch.</p>'+jobs.map((j,t)=>{
- const [k,,sec,q,c,gate,joke]=j
- if(gate>s.stage)return ''
- const running=s.people[actor].task===t
- const needs=Object.keys(c).map(x=>btn('find:'+x,x+' '+s.stock[x]+'/'+c[x],'link')).join(' · ')
- return '<div class="job" id="j'+t+'"><div class="line"><div><b>'+title(t)+'</b><span>+'+q+' '+k.toLowerCase()+' · '+s.stock[k]+' stored</span></div>'+(actor&&t===fight?'<span>“I resign.”</span>':btn('start:'+t,running?'Working':'Start',running?'':'primary',running))+'</div>'+needs+'<span>'+(joke||'Auto battle · victory every round. Bert has a note from his mother.')+'</span></div>'
- }).join('')+'</section>'
+ const person=s.people[actor]
+ const selection=[0,1].filter(i=>!i||s.stage>=2).map(i=>btn('actor:'+i,nameOf(i),actor===i?'selected':'')).join('')
+ const rows=jobs.map(([key,label,seconds,qty,recipe,gate,joke],task)=>{
+  if(gate>s.stage)return ''
+  if(task===fight)return actor?'':combatPanel()
+  const running=person.task===task
+  const needs=Object.entries(recipe).map(([item,count])=>btn('find:'+item,icon(item)+s.stock[item]+'/'+count+' '+item,'link')).join(' ')
+  return '<div class="job" id="j'+task+'"><div class="line"><div><b>'+icon(key)+label+'</b><span>+'+qty+' '+key.toLowerCase()+' · '+s.stock[key]+' stored</span></div>'+
+   btn('start:'+task,running?'Working':'Start',running?'':'primary',running)+'</div>'+
+   skillInfo(person,task)+needs+'<span>'+joke+'</span></div>'
+ }).join('')
+ return '<section class="jobs"><div class="row"><h3>Assign work</h3>'+selection+'</div>'+nextJobs()+
+  '<span>+1 XP per batch or win. Jobs repeat offline. Changing jobs resets batch progress.</span>'+
+  (s.stage>=2&&!actor?btn('find:Seals',icon('Weapon')+'Battle · '+foes[opponent(s)]+' ↓','link'):'')+rows+'</section>'
+}
+let wearer=0
+function armory(){
+ if(s.stage<2)return ''
+ const pick=[0,1].map(i=>btn('wearer:'+i,nameOf(i),wearer===i?'selected':'')).join('')
+ const slots=wearer?['Head','Body','Feet','Ring']:['Head','Body','Feet','Ring','Weapon']
+ const equipment=slots.map(slot=>{
+  const id=trophies.findIndex((item,i)=>item.slot===slot&&s.owners[i]===wearer)
+  const name=id>=0?trophies[id].name:slot==='Weapon'?kits[1][s.weapon]:'Empty'
+  return '<div>'+icon(slot)+slot+'<strong>'+name+'</strong></div>'
+ }).join('')
+ const items=trophies.slice(0,latestEnemy(s)+1).map((item,id)=>{
+  const holder=s.owners[id]
+  if(wearer&&item.effect!=='work')return ''
+  const worn=holder===wearer
+  const button=holder===-2?btn('hunt:'+id,'Find ›','link'):btn('wear:'+id,worn?'Remove':holder<0?'Equip':'Move here',worn?'':'primary')
+  const description=item.effect==='work'?'% work speed':' '+item.effect
+  return '<div class="job line"><div><small class="'+item.rarity+'">'+item.rarity+' · '+item.slot+'</small><b>'+item.name+'</b>'+
+   '<span>+'+item.bonus+description+' · '+(holder===-2?foes[id]:holder===-1?'In bag':nameOf(holder))+'</span></div>'+button+'</div>'
+ }).join('')
+ return '<section><div class="row"><h3>Outfit</h3>'+pick+'</div><div class="slots"><div>'+icon('Tool')+'Tool<strong>'+kits[0][s.people[wearer].gear]+'</strong></div>'+equipment+
+  '</div><p class="hint">+'+bonus(s,wearer,'work')+'% work speed from clothing. One item per slot. Moving an item returns the old one to the bag.</p>'+items+'</section>'
 }
 function bag(){
- return '<section><h2>Equipment</h2>'+[0,1,2].filter(i=>!i||s.stage>=2).map(i=>{
+ return armory()+'<section><h2>Forge</h2>'+[0,1,2].filter(i=>!i||s.stage>=2).map(i=>{
  const n=i===2?s.weapon:s.people[i].gear,c=cost(i===2,n),set=kits[+(i===2)]
- return '<div class="job"><b>'+(i===2?'Your weapon':nameOf(i))+' · '+set[n]+'</b><span>+'+n*35+'% '+(i===2?'combat':'work')+' speed</span>'+(s.stage<2?'Forge opens after chapter 2.':c?'<p>'+ingredients(c)+'</p>'+btn('gear:'+i,'Forge '+set[n+1].toLowerCase(),'primary',!can(s,c)):'Fully upgraded')+'</div>'
- }).join('')+'</section><section><h2>Stores</h2>'+jobs.filter(j=>j[5]<=s.stage).map(([k])=>'<div class="line">'+btn('find:'+k,k+' ›','link')+'<b>'+s.stock[k]+'</b></div>').join('')+'</section><section><h3>Save game</h3><p>'+(storageOK?'Saved on this device.':'Automatic saving unavailable.')+' Up to 24 hours of work per absence.</p><div class="row">'+btn('export','Export save')+'<label class="file">Import save<input hidden type="file" accept=".json"></label></div></section>'
+ return '<div class="job"><b>'+(i===2?'Your weapon':nameOf(i))+' · '+set[n]+'</b><span>+'+n*35+'% '+(i===2?'combat · +'+n*3+' attack':'work')+' speed</span>'+(s.stage<2?'Forge opens after chapter 2.':c?'<p>'+ingredients(c)+'</p>'+btn('gear:'+i,'Forge '+set[n+1].toLowerCase(),'primary',!can(s,c)):'Fully upgraded')+'</div>'
+ }).join('')+'</section><section><h2>Stores</h2>'+jobs.filter(j=>j[5]<=s.stage).map(([k])=>'<div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+s.stock[k]+'</b></div>').join('')+'</section><section><h3>Save game</h3><p>'+(storageOK?'Saved on this device.':'Automatic saving unavailable.')+' Up to 24 hours of work per absence.</p><div class="row">'+btn('export','Export save')+'<label class="file">Import save<input hidden type="file" accept=".json"></label></div></section>'
 }
 function render(force=false){
- const sig=JSON.stringify([s.stage,s.stock,s.weapon,s.people.map(p=>[p.task,p.gear,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
+ const sig=JSON.stringify([s.stage,s.stock,s.weapon,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.people.map(p=>[p.task,p.gear,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
  if(!force&&sig===dirty)return
  dirty=sig
- const html='<nav>'+['Home','Work','Bag','Story'].map(t=>btn('tab:'+t,t,t===tab?'selected':'')).join('')+'</nav>'+(tab==='Home'?goal()+staff()+(s.stage===0?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?staff()+work():tab==='Bag'?bag():chapters.slice(0,s.stage+1).reverse().map(([n,p],i)=>'<article><small>Chapter '+(s.stage+1-i)+'</small><h2>'+n+'</h2><p>'+p+'</p></article>').join(''))
+ paintHome()
+ const html='<nav>'+['Home','Work','Bag','Story'].map(t=>btn('tab:'+t,t+(t==='Home'&&s.event>=0?' ◆':''),t===tab?'selected':'')).join('')+'</nav>'+(tab==='Home'?goal()+eventCard()+staff()+(s.stage===0?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?staff()+work():tab==='Bag'?bag():chapters.slice(0,s.stage+1).reverse().map(([n,p],i)=>'<article><small>Chapter '+(s.stage+1-i)+'</small><h2>'+n+'</h2><p>'+p+'</p></article>').join(''))
  const temp=document.createElement('main');temp.innerHTML=html
  for(let i=0;i<temp.children.length;i++){
  const a=root.children[i],b=temp.children[i]
@@ -168,15 +247,30 @@ function render(force=false){
 root.onclick=e=>{
  const el=e.target.closest('button');if(!el)return
  tick()
- const [a,k]=el.dataset.a.split(':'),i=Number(k)
+ const [a,k,eventId]=el.dataset.a.split(':'),i=Number(k)
  if(a==='tab')tab=k
  if(a==='build'&&build(s)){
   const reply=bertChapters[s.stage]
   note(reply?'Bert · “'+reply+'”':'Chapter complete · '+chapters[s.stage][0])
  }
+ if(a==='event'&&chooseEvent(s,Number(eventId),i)){
+  note('Received '+ingredients(incidents[Number(eventId)][i+2][1]))
+ }
+ if(a==='wearer')wearer=i
+ if(a==='wear')wear(s,i,s.owners[i]===wearer?-1:wearer)
+ if(a==='hunt'){
+  targetEnemy(s,i)
+  actor=0
+  tab='Work'
+  focus=fight
+ }
  if(a==='talk')talkToBert()
  if(a==='find'){tab='Work';focus=jobs.findIndex(j=>j[0]===k);if(focus===fight)actor=0}
- if(a==='actor'||a==='work'){actor=i;tab='Work'}
+ if(a==='actor'||a==='work'){
+  actor=i
+  tab='Work'
+  if(a==='work'&&s.people[i].task===fight)focus=fight
+ }
  if(a==='start'&&assign(s,actor,i)){note(actor?'Bert · “'+bertJobs[jobs[i][0]]+'”':'Started · '+title(i))}
  if(a==='stop')assign(s,i,-1)
  if(a==='gear'&&upgrade(s,i))note('Equipped. The old one is now a family heirloom.')
@@ -185,11 +279,18 @@ root.onclick=e=>{
  }
  save();render(true)
  if(focus>=0){const j=document.getElementById('j'+focus);j.scrollIntoView({block:'center'});j.classList.add('focus');focus=-1}
- else if(!['gear','export','actor','stop','start','talk'].includes(a))window.scrollTo(0,0)
+ else if(!['gear','export','actor','stop','start','talk','wear','wearer','event'].includes(a))window.scrollTo(0,0)
 }
 root.onchange=async e=>{
+ if(e.target.id==='opponent'){
+  tick()
+  targetEnemy(s,Number(e.target.value))
+  save()
+  render(true)
+  return
+ }
  const file=e.target.files[0];if(!file)return
- try{const copy=restore(await file.text());if(confirm('Replace this Peasant No More save?')){s=copy;actor=0;tab='Home';lastSaved=localStorage.getItem(key);storageOK=true;tick();save();render(true)}}catch{note('Invalid save. Your game is unchanged.')}
+ try{const copy=restore(await file.text());if(confirm('Replace this Peasant No More save?')){s=copy;actor=0;wearer=0;tab='Home';lastSaved=localStorage.getItem(key);storageOK=true;tick();save();render(true)}}catch{note('Invalid save. Your game is unchanged.')}
 }
 tick();render();save()
 setInterval(()=>{tick();render()},250)
