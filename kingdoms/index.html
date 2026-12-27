@@ -420,6 +420,72 @@ background:linear-gradient(105deg,#251d30 35%,#3e2d3966),repeating-linear-gradie
 .patrol label{display:flex;align-items:center;justify-content:space-between;margin:9px 0;gap:10px}
 .patrol input{width:90px;font-size:16px}.dispatchBox{margin-top:12px}
 .dispatchBox .orders,.hall details{margin-top:12px}.tender .main{margin-top:3px}
+/* Three stars · personal journeys and armory */
+.brand img{width:128px;vertical-align:middle}
+.town.opening{min-height:clamp(178px,28vw,282px);background-size:max(100%,560px) auto;background-position:60% 1.6%;background-image:url(world.webp)}
+.town.opening:after{background:linear-gradient(90deg,#18132cdb,#1713290a 70%),linear-gradient(0deg,#1b142bc2,transparent 58%)}
+.opening img{display:block;width:clamp(236px,35vw,352px);max-width:100%;filter:drop-shadow(0 5px 10px #110c24a1)}
+.opening>div{display:grid;justify-items:center;gap:6px;padding:12px 4%}
+.opening p{font-size:13px}.opening button{position:absolute;right:14px;bottom:14px}
+.soundPanel,.soundPanel .tools,.roster,.jobline,.treasure,.armBlock .head{display:flex;align-items:center;gap:8px}
+.soundPanel{justify-content:space-between;flex-wrap:wrap}
+.soundPanel img{object-fit:contain}
+.soundPanel .sound{font-size:13px;min-height:40px;padding:6px 12px}
+.campCard,.teams,.armBlock,.camp{border:1px solid #49425e;border-radius:15px;background:#211e32;padding:15px}
+.campCard,.armBlock,.bondGrid,.bondGrid>div,.armGrid,.branches,.branches>div,.pairing,.relicSlots,.gearTabs{display:grid;align-content:start;gap:10px;grid-template-columns:minmax(0,1fr)}
+.campCard p,.teams p,.armBlock p{font-size:14px;color:#d4cee5;line-height:1.55}.campCard .gold{color:var(--gold)}
+.campCard h2,.camp h2{color:#ffe1a8;font:700 20px/1.2 cin,serif}
+.campCard summary,.armBlock summary,.teams summary{cursor:pointer;color:var(--gold);font-size:15px;padding:5px 0}
+.campCard details,.armBlock details{border-top:1px solid var(--line);padding-top:5px}
+.campCard .materials{margin:4px 0}.campCard .materials button,.campCard button,.teams button,.relicSlots button{white-space:normal;overflow-wrap:anywhere}
+.campCard .materials span{flex:1}.campCard .materials b{white-space:nowrap}
+.jobline select{flex:1;width:100px}
+.camp{grid-template-columns:clamp(90px,24vw,118px) 1fr;align-items:center;overflow:hidden;padding:0 12px;gap:12px;background:linear-gradient(120deg,#305047,#272037 75%);border-color:#645767}
+.campmira{background:linear-gradient(120deg,#2c5168,#272037 75%)}.campborin{background:linear-gradient(120deg,#754533,#272037 75%)}
+.camp h2{font-size:27px;margin:6px 0}.camp .bar{margin:6px 0;max-width:450px}
+.camp .tools{gap:6px;margin-top:8px}.camp .tools button{padding:6px 12px;font-size:14px}
+.camp>div:last-child{padding-block:14px}.camp .face{align-self:end;border-radius:0;max-height:236px}
+.quote{border-left:2px solid #ba8f56;padding-left:13px}
+.branches,.pairing{grid-template-columns:repeat(2,minmax(0,1fr))}.branches>div{gap:0;grid-template-rows:auto repeat(3,minmax(84px,1fr)) auto}
+.branches .eyebrow{text-align:center}.branches button{font-size:13px;padding:6px;margin-top:8px}
+.talent{position:relative;display:grid;align-content:center;text-align:center;border-radius:9px;background:#161522;border:1px solid #4f4866;padding:8px 4px;margin-top:12px;font-size:13px}
+.talent+.talent:before{content:"";position:absolute;top:-13px;left:50%;height:13px;border-left:2px solid #746082}
+.talent span,.tactic span{color:var(--dim);font-size:12px}.talent.learned{background:#233b3d;border-color:#76d7ac}.learned b,.learned span{color:var(--good)}
+.tactic{display:grid;text-align:left;justify-content:start;padding:12px;font-size:14px}.tactic small{font-size:12px}.teams button[aria-disabled=true]{opacity:.85}
+.teams .pairing{margin-top:12px}
+.roster button,.gearTabs button,.relicSlots button{flex:1;display:grid;padding:7px;justify-items:center;gap:3px;font-size:14px}
+.roster button{grid-auto-flow:column;justify-content:center;align-items:center;gap:9px}
+.roster .face{width:40px;aspect-ratio:1/1;flex:none;margin:0;background-position:var(--x) 71%}
+.roster [aria-pressed=true],.gearTabs [aria-pressed=true],.sound[aria-pressed=true],.tactic[aria-pressed=true],.smith [aria-pressed=true]{color:var(--gold);background:#443345;box-shadow:inset 0 0 0 1px #e6b365}
+.bondLink{display:flex;width:100%;text-align:left;justify-content:space-between;gap:8px;margin:10px 0;padding:12px;font-size:14px;background:linear-gradient(105deg,#473344,#342d46);color:var(--gold)}
+.bondLink small{font-size:12px}.armBlock .head{flex-wrap:wrap}
+.relicSlots,.gearTabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.relicSlots button{grid-template-columns:auto minmax(0,1fr);justify-items:start;text-align:left;background:#181726;border:1px solid var(--line);padding:10px;gap:10px}.relicSlots button:hover{border-color:var(--gold)}
+.relicSlots small,.treasure small{display:block;font-size:13px}.relicSlots .vacant svg{opacity:.42}
+.r0{--rare:#c4c6cf}.r1{--rare:#7ee9ac}.r2{--rare:#7ebeff}.r3{--rare:#d2a3ff}.r4{--rare:#ffae5d}.r5{--rare:#ff808c}
+.grade{color:var(--rare);font-weight:600}.gearCard{border-color:color-mix(in srgb,var(--rare) 42%,#262037)}
+.gearCard.inUse{border-width:2px}.gearCard.inUse h3:after{content:" · Worn";font-size:12px;color:var(--good)}
+.treasure{gap:12px}.treasure h3{margin-top:3px}.treasure small{line-height:1.5}
+.relicArt{flex:none;display:grid;place-items:center;width:58px;aspect-ratio:1;position:relative;border-radius:12px;background:#171421;color:var(--rare);border:1px solid currentColor;background:radial-gradient(ellipse at 50% 70%,color-mix(in srgb,currentColor 22%,#251935),#161421)}
+.relicArt svg{width:87%;filter:drop-shadow(1px 3px 1px #1009208a)}
+.gearCard .tools button{font-size:14px}.smith:not([open]){display:block;height:fit-content}.smith .tools{margin:10px 0;gap:6px}.smith button{font-size:14px}
+.slot .i:not(.worn),.items .i,.rows>li>.i{filter:drop-shadow(1px 2px 1px #120f21b3)}
+@media(min-width:730px){.bondGrid,.armGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.pairing{grid-template-columns:repeat(4,minmax(0,1fr))}.armGrid .smith{grid-column:2;grid-row:1}.armGrid .smith:only-child{grid-column:1/-1}.branches>div{grid-template-rows:auto repeat(3,86px) auto}.talent{font-size:15px}}
+@media(max-width:620px){
+ .opening>div{width:100%}.opening p{font-size:12px}.town.opening:after{background:linear-gradient(0deg,#171125ed,transparent 77%)}
+ .opening button{position:static;margin:0;padding:3px 8px;min-height:30px;font-size:12px}.opening img{width:216px}
+ .camp{gap:8px}.camp .tools button{font-size:13px;padding:6px 9px}
+ .relicSlots button,.roster button{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center;padding:7px 3px;gap:4px;font-size:12px}
+ .relicSlots small{font-size:11px}.relicSlots .relicArt{width:44px}
+ .gearTabs button{padding:6px 2px;font-size:13px}
+ .campCard,.armBlock,.teams{padding:12px}.soundPanel .sound{padding:6px 8px}.soundPanel img{width:98px}
+ .bondLink{padding:10px;white-space:normal}.tactic{padding:8px}
+}
+.f0{--x:0%}
+@media(max-height:700px) and (max-width:620px){
+ .town.opening{min-height:120px}.town.opening img{width:152px}.town.opening>div{padding:7px;gap:3px}
+ #view.settlement{gap:9px;padding-top:9px}
+}
 </style></head>
 <body>
 <script>
@@ -1002,7 +1068,7 @@ function newGame(now = Date.now(), seed = (now ^ 0x9e3779b9) >>> 0) {
     regions: { greenvale: true },
     settlements: [home],
     market: Object.fromEntries(ITEM_IDS.map((i) => [i, 0])),
-    sea:sea.fresh(),realm:freshRealm(),islands:true,projects:{},goals: {}, guideOff: false,
+    bonds:bonds.fresh(seed),sea:sea.fresh(),realm:freshRealm(),islands:true,projects:{},goals: {}, guideOff: false,
     // Lifetime totals. The conservation tests rely on these balancing exactly.
     ledger: {
       start: zeroItems(), made: zeroItems(), used: zeroItems(), eaten: zeroItems(),
@@ -1139,7 +1205,7 @@ function settle(state, s) {
     const acc = w.job && rt.crews[w.job] ? rt.crews[w.job].xpAcc : 0;
     if (acc) {
       const k = ACTIVITIES[w.job].skill;
-      w.xp[k] = (w.xp[k] || 0) + CONFIG.workerXp * acc * (w._p || 0) * traitMul(w, 'xp');
+      w.xp[k] = (w.xp[k] || 0) + CONFIG.workerXp * bonds.xp(state,w.key) * acc * (w._p || 0) * traitMul(w, 'xp');
     }
   }
   if (s.autoEquip) for (const k of SKILL_IDS) equipSkill(s, k);
@@ -1150,13 +1216,13 @@ function settle(state, s) {
   let wage = 0, food = 0, idle = 0;
   for (const w of s.workers) {
     const lvl = workerLevel(w, workerSkill(w));
-    wage += wageOf(w, lvl); food += foodOf(w)*(state.realm.decree===1?.5:1);
+    wage += wageOf(w, lvl); food += foodOf(w)*bonds.food(state,w.key)*(state.realm.decree===1?.5:1);
     for(const k of Object.keys(w.xp))best[k]=Math.max(best[k]||1,workerLevel(w,k));
     if (!w.job) { idle++; w._p = 0; continue; }
     const c = crews[w.job] || (crews[w.job] = { n: 0, power: 0, luck: 0, under: 0, xpAcc: 0 });
     const specialty=PATHS[w.key]?.[w.path]?.[2];
     const focus=specialty?.includes(w.job)||specialty?.includes(ACTIVITIES[w.job].skill);
-    w._p = m2.personal(state,w.key)*productivity(w, w.job, lvl)*(1+.12*(w.home||0))*(focus?1.35:1)*realmSpeed(state,ACTIVITIES[w.job],s)*(1+s.buildings.house*.03+s.buildings.tavern*.05);
+    w._p = bonds.speed(state,w.key,ACTIVITIES[w.job])*m2.personal(state,w.key)*productivity(w, w.job, lvl)*(1+.12*(w.home||0))*(focus?1.35:1)*realmSpeed(state,ACTIVITIES[w.job],s)*(1+s.buildings.house*.03+s.buildings.tavern*.05);
     c.n++; c.power += w._p; c.luck += w._p * traitMul(w, 'luck');
     const a = ACTIVITIES[w.job];
     if (lvl < a.level) c.under++;
@@ -1736,7 +1802,7 @@ const efficiency = (s) => CONFIG.moraleFloor + (1 - CONFIG.moraleFloor) * s.mora
 
 function playerSpeed(state, a) {
   const tool = Object.values(state.player.tools).find((t) => ITEMS[t].skill === a.skill);
-  return realmSpeed(state,a) * bonus(state.player,a.skill) * (1 + CONFIG.playerLevelSpeed * (levelOf(state.player.xp[a.skill]) - 1)) * (tool ? ITEMS[tool].mult : 1);
+  return bonds.speed(state,"hero",a) * realmSpeed(state,a) * bonus(state.player,a.skill) * (1 + CONFIG.playerLevelSpeed * (levelOf(state.player.xp[a.skill]) - 1)) * (tool ? ITEMS[tool].mult : 1);
 }
 
 // Split an offline step at the end of a queue entry so the remaining
@@ -1871,7 +1937,8 @@ function stepSettlement(state, s, dt) {
         for(const member of s.workers)if(member.job===a.id){
           const done=runs*member._request/power[i];
           if(member.queue?.[0]?.left!=null)member.queue[0].left-=done;
-          member.xp[a.skill]=(member.xp[a.skill]||0)+CONFIG.workerXp*done*a.xp;
+          member.xp[a.skill]=(member.xp[a.skill]||0)+CONFIG.workerXp*done*a.xp*bonds.xp(state,member.key);
+          bonds.work(state,member.key,a,done);
           if(!a.ins.length&&workerLevel(member,a.skill)>=10){
             member.roll=(member.roll||0)+done;
             const rolls=Math.floor(member.roll);
@@ -1884,7 +1951,10 @@ function stepSettlement(state, s, dt) {
             }
           }
         }
-      }else crew.xpAcc+=xp*crew.scale;
+      }else{
+        crew.xpAcc+=xp*crew.scale;
+        for(const member of s.workers)if(member.job==='toolsmith')bonds.work(state,member.key,a,runs*member._p*crew.scale/power[i]);
+      }
       crew.ran += runs / dt;
     }
   }
@@ -1960,7 +2030,8 @@ function stepPlayer(state, s, dt, cap, rt) {
   for (const [id, chance] of a.rares) for (let i = 0; i < can; i++) if (s.stock[id]+1<=limitOf(s,id,cap) && random(state) < chance) { s.stock[id] += 1; L.made[id] += 1; }
   discover(state,a.id,can);
   if(p.queue?.[0]?.left!=null)p.queue[0].left-=can;
-  p.xp[a.skill] += can * a.xp;
+  p.xp[a.skill] += can * a.xp*bonds.xp(state,'hero');
+  if(can)rt.lastAction=a.skill;
   p.progress = can < n ? 1 : Math.max(0, p.progress - n);
 }
 
@@ -2006,6 +2077,7 @@ function catchUp(state, seconds) {
   const before = snapshot(state);
   const oldWins=sea.wins(state),oldStage=state.sea.stage,oldSites=Object.keys(state.sea.sites),oldWork=state.sea.work,oldFight=!!state.sea.battle;
   const oldCastle=state.sea.hall.castle;
+  const oldLoot=state.bonds.next,oldBonds=Object.values(state.bonds.friends).map(f=>[bonds.rank(f),bonds.ready(f)]);
   const oldTrip=!!state.realm.trip&&!state.realm.trip.loot;
   const oldFinds=Object.keys(state.realm.finds).length;
   const countOrders=()=>[state.player,...state.settlements[0].workers].reduce((n,w)=>n+(w.queue?.length||0),0);
@@ -2045,6 +2117,12 @@ function catchUp(state, seconds) {
   }
   const alerts=[];
   const journal=[];
+  if(state.bonds.next>oldLoot)journal.push('Armory · '+(state.bonds.next-oldLoot)+' drops including recycled pieces');
+  for(const [i,h] of m3.PARTY.entries()){
+    const f=state.bonds.friends[h.id];
+    if(bonds.rank(f)>oldBonds[i][0])journal.push(h.name+' · Bond '+bonds.rank(f)+' · Spend talent points in Party');
+    if(!oldBonds[i][1]&&bonds.ready(f))journal.push(h.name+' · Expedition complete · Claim in Party');
+  }
   if(state.sea.work>oldWork)journal.push('Guild work · '+Math.round((state.sea.work-oldWork)/60)+' minutes');
   for(const k of oldSites)if(m3.open(state,k))journal.push(m3.ROUTES[k][0]+' · Complete');
   if(oldStage<state.sea.stage)journal.push('Wonder stages completed · '+(state.sea.stage-oldStage)+' · Open the Shattered Sea');
@@ -2400,6 +2478,7 @@ function deserialize(text) {
   s.realm.king=d.realm?.king===true;
   sea.restore(s,d.sea);
   restoreRealm(s,d);
+  bonds.restore(s,d.bonds);
   for (const t of s.settlements) settle(s, t);
   return s;
 }
@@ -2479,7 +2558,7 @@ const rank=g=>1+Math.floor(Math.pow(g.sea.rankXp/30,.39));
 const craftRank=g=>1+Math.floor(Math.sqrt(g.sea.work/hr));
 const stats=g=>{
  const [x,y,z]=g.sea.gear,l=rank(g);
- return {hp:75+y*35+l*4,atk:13+x*6+l*2,def:y*2+Math.floor(l/4),heal:8+z*4,focus:Math.min(3,Math.floor(z/3))};
+ return {hp:75+y*35+l*4,atk:13+x*6+l*2+bonds.totals(g,"hero").attack,def:y*2+Math.floor(l/4),heal:8+z*4,focus:Math.min(3,Math.floor(z/3))};
 };
 const link=(g,i)=>open(g,isles[i].gate);
 const won=(g,i)=>g.sea.isles[i].wins.some(n=>n>0);
@@ -2655,11 +2734,12 @@ function retreat(g){
 }
 function end(g,b){
  const d=g.sea,z=d.isles[b.i],relic=z.relic;
+ const loot=bonds.drop(g,b,!z.wins.some(Boolean)&&b.t<3);
  if(b.t===4){
   z.hunts++;d.sigils+=6;
   const hrs=Math.min(6,(guild.maxShift(g)-d.shift)/hr);
   d.shift+=hrs*hr;
-  d.log=trials[affix(b)][0]+' bounty won · +6 sigils · +'+hrs.toFixed(1)+' hours of shifts';
+  d.log=trials[affix(b)][0]+' bounty won · +6 sigils · +'+hrs.toFixed(1)+' hours of shifts · '+loot;
   d.battle=null;return;
  }
  const add=1+2*b.t;
@@ -2669,7 +2749,7 @@ function end(g,b){
   if(!z.relic&&(z.wins[0]>=4||b.t>0||m10.random(g)<.16))z.relic=true;
  }
  d.sigils+=add;
- d.log=(b.t===3?'Tower '+d.floor:isles[b.i].dungeon+' · '+hard[b.t])+' cleared · +'+add+(add===1?' sigil':' sigils')+(!relic&&z.relic?' · Found '+isles[b.i].relic:'');
+ d.log=(b.t===3?'Tower '+d.floor:isles[b.i].dungeon+' · '+hard[b.t])+' cleared · +'+add+(add===1?' sigil':' sigils')+(!relic&&z.relic?' · Found '+isles[b.i].relic:'')+' · '+loot;
  d.battle=null;
  if(b.repeat){
   const plan=b.plan;
@@ -2900,7 +2980,7 @@ function claim(g){
  return {msg:'Castle rewards · +'+(n*5)+' sigils'};
 }
 function rate(g){
- let extra=0;
+ let extra=bonds.build(g);
  for(const w of town(g).workers)if(w.path===0||w.path===1)extra+=3;
  for(const z of g.sea.isles)if(z.lv&&z.task!=='off')extra+=2;
  return 1+extra/100;
@@ -3025,6 +3105,229 @@ function load(g,old){
 }
 return {fresh,perks,perksByPath,chosen,shiftHours,maxShift,maxPermits,maxCredit,milestone,claim,rate,worth,eta,offers,sign,tales,story,write,mill,millPower,firstStage,schedule,supply,load};
 })();
+// Keepsakes have their own identities and RNG. They never enter commodity
+// storage, compete with tools or change the sequence of ordinary rare drops.
+const bonds=(()=>{
+ const keys=m3.PARTY.map(h=>h.id),people=['hero',...keys];
+ const names=['Common','Uncommon','Rare','Epic','Legendary','Mythic'];
+ const slots=['Mantle','Clasp','Ring'],sets=['Greenbough','Saltwind','Emberfall'];
+ const bonuses=['+12% gathering','+12% processing','+8% all work'];
+ const affixes=['Haste','Harvest','Artistry','Insight'];
+ const stats=['work','gathering','processing','skill XP'];
+ const bosses=['Briarhide','Admiral’s Knot','Cinder Coil','Winter Pelt','Oracle’s Eye','Eclipse Band'];
+ const traits=[
+  ['Heartwood','Steady hands','Timberwright','Pathfinder','Shared hearth','Bridge crew'],
+  ['Fair tide','Silver nets','Ship’s cook','Star reader','Galley stores','Harbour crew'],
+  ['Rock sense','Deep veins','White heat','Torchbearer','Packed lunches','Stone crew']
+ ];
+ const mentor=['+8% hero woodcutting','+8% hero fishing','+8% hero mining'];
+ const paths=[
+  ['+10% work','+20% gathering','+25% processing'],
+  ['+30% expedition progress','−20% personal food use','+4% guild construction']
+ ];
+ const stories={
+  finn:{heir:'Finn’s Compass',gift:{berries:12},jobs:['woodcutting','foraging'],trips:[
+   ['The windfall','The storm turned every trail marker upside down. There’s an old compass in the roots. Help me free it.','Under the glass, a pine needle points due north. Finn grins. “It still knows the way.”',{pine:15,stone:5}],
+   ['A road for two','I walked this trail alone for years. If we widen the bends, Mira can bring a cart through.','Two sets of tracks run side by side to the river. Finn hangs a lantern at the bend.',{plank:60,mint:15}],
+   ['The singing pines','The wind sings through the hollow trunks above the pass. Let’s put up a refuge before the next gale.','A small bell rings when a traveller opens the door. Finn leaves two bowls by the stove.',{beam:65,nails:120,bread:20}]
+  ]},
+  mira:{heir:'Mira’s North Star',gift:{trout:12},jobs:['fishing','cooking'],trips:[
+   ['Message in a net','There’s a star sewn into my sister’s old net. One of its points lines up with a reef.','A silver clasp lies in a pocket of sailcloth. “We used to trade this on our birthdays.”',{trout:18,plank:12}],
+   ['The moon pool','For a few minutes at low tide you can see steps in the water. Bring a lantern and a line.','Tiny handprints cover the old landing. Mira presses her hand against the smallest one.',{cooked_trout:35,thread:30}],
+   ['The floating table','I promised a place at supper to everyone who brought us home. We’ll need a longer boat.','The table sways on eight little boats. A ninth drifts alongside. Mira’s sister unties her apron.',{sail:6,bread:80,cooked_trout:90}]
+  ]},
+  borin:{heir:'Borin’s Lodestone',gift:{coal:15},jobs:['mining','smithing'],trips:[
+   ['A needle in stone','This little stone pulls at my hammer. Follow the seam and we might find the tool chest we buried.','The chest is empty except for a pin made by Borin’s first apprentice. He polishes it on his sleeve.',{stone:50,copper_bar:6}],
+   ['The silent forge','My apprentice left a hammer on the anvil. Can we get the bellows breathing again?','The first blow shakes loose a cloud of blue dust. From the upper gallery a second hammer answers.',{iron_bar:40,leather:25}],
+   ['The makers’ mark','We used to stamp one name on every blade. I want a stamp big enough for a whole crew.','Borin sets the die down. In its centre there is just enough space for your mark.',{steel_bar:45,brick:150,bread:50}]
+  ]}
+ };
+ const tactics=[
+  ['Trail partners','Finn + Mira','+8% gathering for everyone',['finn','mira']],
+  ['Forge watch','Finn + Borin','+8% processing for everyone',['finn','borin']],
+  ['Safe passage','Mira + Borin','+5 attack in dungeons',['mira','borin']],
+  ['Three stars','All three','+8% guild construction and +5% all work',keys]
+ ];
+ const cap=24,levels=[0,12,80,360,1200,3000],dist=[5,45,180],dust=[1,2,4,8,16,32];
+ const fresh=seed=>({seed:(seed^0x935e71ae)>>>0,next:1,dust:0,bag:[],tactic:-1,
+  friends:Object.fromEntries(keys.map(k=>[k,{xp:0,gifts:0,tree:[0,0],chapter:0,trip:null}]))});
+ const rank=f=>levels.filter(n=>f.xp+1e-8>=n).length-1;
+ const stepNo=f=>Math.min(2,f.chapter);
+ const mission=(k,f)=>stories[k].trips[stepNo(f)];
+ const ready=f=>f.trip!=null&&f.trip>=dist[stepNo(f)]-1e-8;
+ const tripOpen=f=>rank(f)>=stepNo(f)*2;
+ const present=(g,k)=>people.includes(k)&&(k==='hero'||m3.open(g,k));
+ const usable=(g,i)=>tactics[i]?.[3].every(k=>present(g,k)&&rank(g.bonds.friends[k])>=(i===3?3:1));
+ const points=f=>rank(f)-f.tree[0]-f.tree[1];
+ const power=t=>2+t.tier*2+t.plus;
+ const effect=t=>(t.roll+t.tier+t.plus)*(t.affix===0?1:2);
+ const value=t=>dust[t.tier]+t.plus;
+ const itemName=t=>t.bound?stories[t.bound].heir:t.boss>=0?bosses[t.boss]:sets[t.set]+' '+slots[t.slot];
+ const bagSize=d=>d.bag.filter(t=>!t.bound).length;
+ const worn=(g,k)=>g.bonds.bag.filter(t=>t.who===k);
+ const slotsFor=(g,k)=>slots.map((_,n)=>worn(g,k).find(t=>t.slot===n));
+ const rollTier=(r,min)=>Math.max(min,r<.006?5:r<.035?4:r<.125?3:r<.32?2:r<.62?1:0);
+ function award(g,min=0,boss=-1,bound='',set=-1,slot=-1){
+  const d=g.bonds,r=()=>m10.random(d);
+  const t={id:d.next++,set:bound?keys.indexOf(bound):boss>=0?boss%3:set<0?Math.floor(r()*3):set,
+   slot:bound?1:boss>=0?boss%3:slot<0?Math.floor(r()*3):slot,tier:bound?2:rollTier(r(),min),affix:bound?0:Math.floor(r()*4),
+   roll:bound?3:1+Math.floor(r()*3),plus:0,who:'',boss,bound};
+  let note=names[t.tier]+' '+itemName(t);
+  if(!bound&&bagSize(d)>=cap){
+   // Keep a copy of each unique boss item through long patrols.
+   const firstOfKind=t.boss>=0&&!d.bag.some(x=>x.boss===t.boss);
+   const spare=d.bag.filter(x=>!x.who&&!x.bound&&!x.plus&&(x.boss<0||x.boss===t.boss||d.bag.some(y=>y!==x&&y.boss===x.boss))).sort((a,b)=>a.tier-b.tier||a.roll-b.roll)[0];
+   if(!spare||(!firstOfKind&&(spare.tier>t.tier||spare.tier===t.tier&&spare.roll>=t.roll))){
+    d.dust+=value(t);return note+' → '+value(t)+' dust';
+   }
+   d.dust+=value(spare);d.bag.splice(d.bag.indexOf(spare),1);note+=' · recycled '+itemName(spare);
+  }
+  d.bag.push(t);
+  return note;
+ }
+ function drop(g,b,first){
+  const min=[0,2,3,2,2][b.t]||0;
+  const special=first||m10.random(g.bonds)<[.15,.25,.4,.25,.35][b.t];
+  return award(g,special?Math.max(2,min):min,special?b.i:-1);
+ }
+ // The hot path only reads equipment changes made by player commands.
+ const memo=new WeakMap();
+ function totals(g,k){
+  let all=memo.get(g);
+  if(!all){all={};memo.set(g,all)}
+  if(all[k])return all[k];
+  const d=g.bonds,tree=d.friends[k]?.tree||[0,0],pieces=worn(g,k);
+  const v={work:tree[0]?10:0,gather:tree[0]>=2?20:0,craft:tree[0]>=3?25:0,xp:0,attack:0,sets:[0,0,0],skills:{}};
+  for(const t of pieces){
+   v.sets[t.set]++;v.work+=power(t);
+   v[['work','gather','craft','xp'][t.affix]]+=effect(t);
+   if(t.bound)for(const skill of stories[k].jobs)v.skills[skill]=(v.skills[skill]||0)+12;
+   if(t.boss>=0){
+    const skill=m2.COASTS[t.boss].skill;
+    v.skills[skill]=(v.skills[skill]||0)+15;
+    if(k==='hero')v.attack+=2;
+   }
+  }
+  for(const [i,n] of v.sets.entries()){
+   if(n>=2)v[['gather','craft','work'][i]]+=i===2?8:12;
+   if(n===3)v.xp+=25;
+  }
+  if(k==='hero')for(const h of m3.PARTY)if(d.friends[h.id].tree[0]>=3){
+   const skill=h.skills[0];
+   v.skills[skill]=(v.skills[skill]||0)+8;
+  }
+  if(d.tactic===0)v.gather+=8;
+  if(d.tactic===1)v.craft+=8;
+  if(d.tactic===2&&k==='hero')v.attack+=5;
+  if(d.tactic===3)v.work+=5;
+  all[k]=v;return v;
+ }
+ const speed=(g,k,a)=>{
+  const v=totals(g,k);
+  return 1+(v.work+(a.ins.length||a.standing?v.craft:v.gather)+(v.skills[a.skill]||0))/100;
+ };
+ const xp=(g,k)=>1+totals(g,k).xp/100;
+ const food=(g,k)=>g.bonds.friends[k]?.tree[1]>=2 ? .8 : 1;
+ const build=g=>(g.bonds.tactic===3?8:0)+keys.reduce((n,k)=>n+(g.bonds.friends[k].tree[1]>=3?4:0),0);
+ // Count fulfilled base work only. Idle, blocked and full jobs earn nothing.
+ function work(g,k,a,runs){
+  const f=g.bonds.friends[k];
+  if(!f||!runs||f.xp>=levels.at(-1)&&f.trip==null)return;
+  const minutes=a.time*runs/60;
+  f.xp=Math.min(levels.at(-1),f.xp+minutes*(!g.player.blocked&&m7.ACTIVITIES[g.player.job]?.skill===a.skill?1.25:1));
+  if(f.trip!=null&&stories[k].jobs.includes(a.skill))f.trip=Math.min(dist[stepNo(f)],f.trip+minutes*(f.tree[1]?1.3:1));
+ }
+ const upgrade=t=>({dust:[2,5,10,20,40][t.plus],items:[{stone:25},{copper_bar:12},{iron_bar:22},{steel_bar:30},{alloy:20}][t.plus]});
+ const forge={plank:12,copper_bar:4};
+ function act(g,op,k,n){
+  const s=g.settlements[0],d=g.bonds,f=d.friends[k],t=d.bag.find(x=>x.id===n),pay=c=>m11.consume(g,s,c);
+  let msg='';
+  const done=()=>{memo.delete(g);m1.settle(g,s);return {ok:true,msg}};
+  const no=msg=>({ok:false,msg});
+  if(op==='stance'){
+   if(!usable(g,n))return no('Build trust with both partners first');
+   d.tactic=d.tactic===n?-1:n;return done();
+  }
+  if(op==='make'){
+   if(!m3.open(g,'finn')||!Number.isInteger(n)||!sets[n]||!Number.isInteger(+k)||!slots[+k]||bagSize(d)>=cap||!pay(forge))return no('Check your supplies and armory space');
+   msg=award(g,0,-1,'',n,+k);return done();
+  }
+  if(!present(g,k))return no('Recruit this companion first');
+  if(op==='equip'||op==='salvage'||op==='upgrade'){
+   if(!t||t.bound&&t.bound!==k||t.who&&t.who!==k)return no('Select an available piece');
+   if(op==='equip'){
+    if(t.who)t.who='';
+    else{
+     for(const other of worn(g,k))if(other.slot===t.slot)other.who='';
+     t.who=k;
+    }
+   }else if(op==='salvage'){
+    if(t.who||t.bound)return no('This piece is protected');
+    d.bag.splice(d.bag.indexOf(t),1);d.dust+=value(t);msg='Recovered '+value(t)+' dust';
+   }else{
+    const c=upgrade(t);
+    if(!c.items||d.dust<c.dust||!pay(c.items))return no('Check your materials and dust');
+    d.dust-=c.dust;t.plus++;msg=itemName(t)+' +'+t.plus;
+   }
+   return done();
+  }
+  if(!f)return no('Choose a companion');
+  const story=stories[k],i=stepNo(f);
+  switch(op){
+  case 'gift':
+   if(f.gifts>rank(f)||rank(f)===5||!pay(story.gift))return no('One gift per bond level · check supplies');
+   f.gifts=rank(f)+1;f.xp=Math.min(levels.at(-1),f.xp+[4,15,50,150,360][rank(f)]);msg='Gift shared';break;
+  case 'learn':
+   if(![0,1].includes(n)||points(f)<=0||f.tree[n]>=3)return no('No talent point available');
+   f.tree[n]++;break;
+  case 'reset': f.tree=[0,0];break;
+  case 'depart':
+   if(!tripOpen(f)||f.trip!=null||!pay(mission(k,f)[3]))return no('Check bond level and unreserved supplies');
+   f.trip=0;msg='Expedition started · work in '+story.jobs.join(' or ');break;
+  case 'return':
+   if(!ready(f))return no('Finish the expedition first');
+   if(!f.chapter)msg=award(g,2,-1,k);
+   else if(f.chapter<3){
+    const heir=d.bag.find(x=>x.bound===k);
+    heir.tier=[2,3,4][i];msg=itemName(heir)+' · '+names[heir.tier];
+   }else msg=award(g,2,-1,'',keys.indexOf(k));
+   d.dust+=[3,8,16][i];f.xp=Math.min(levels.at(-1),f.xp+[8,50,180][i]);
+   f.chapter++;f.trip=null;break;
+  default:return no('Unknown action');
+  }
+  return done();
+ }
+ function restore(g,old){
+  if(!old||typeof old!=='object')return;
+  const d=g.bonds,clamp=(n,max)=>Number.isFinite(n)?Math.min(max,Math.max(0,n)):0;
+  const int=(n,max=1e12)=>Math.floor(clamp(n,max));
+  d.seed=int(old.seed,0xffffffff);d.dust=int(old.dust);d.next=Math.max(1,int(old.next));
+  for(const k of keys){
+   const f=d.friends[k],o=old.friends?.[k];
+   if(!o||!present(g,k))continue;
+   f.xp=clamp(o.xp,levels.at(-1));f.gifts=int(o.gifts,rank(f)+1);f.chapter=int(o.chapter);
+   for(const i of [0,1])f.tree[i]=int(o.tree?.[i],Math.min(points(f),3));
+   if(Number.isFinite(o.trip)&&tripOpen(f))f.trip=clamp(o.trip,dist[stepNo(f)]);
+  }
+  if(Number.isInteger(old.tactic)&&usable(g,old.tactic))d.tactic=old.tactic;
+  for(const o of (Array.isArray(old.bag)?old.bag:[]).slice(0,cap+3)){
+   if(!o||!int(o.id)||d.bag.some(t=>t.id===int(o.id)))continue;
+   const bound=keys.includes(o.bound)?o.bound:'';
+   if(bound?(!d.friends[bound].chapter||d.bag.some(t=>t.bound===bound)):bagSize(d)>=cap)continue;
+   const boss=!bound&&Number.isInteger(o.boss)&&bosses[o.boss]?o.boss:-1;
+   const slot=bound?1:boss>=0?boss%3:int(o.slot,2);
+   const who=present(g,o.who)&&(!bound||o.who===bound)&&!slotsFor(g,o.who)[slot]?o.who:'';
+   d.bag.push({id:int(o.id),set:bound?keys.indexOf(bound):boss>=0?boss%3:int(o.set,2),slot,tier:int(o.tier,5),affix:int(o.affix,3),roll:Math.max(1,int(o.roll,3)),plus:int(o.plus,5),who,boss,bound});
+   d.next=Math.max(int(o.id)+1,d.next);
+  }
+  for(const k of keys)if(d.friends[k].chapter&&!d.bag.some(t=>t.bound===k)){
+   award(g,2,-1,k);d.bag.at(-1).tier=Math.min(4,1+d.friends[k].chapter);
+  }
+  memo.delete(g);
+ }
+ return {fresh,restore,keys,names,slots,sets,bonuses,affixes,stats,bosses,traits,mentor,paths,stories,tactics,cap,levels,dist,rank,ready,stepNo,mission,tripOpen,points,usable,power,effect,value,itemName,bagSize,worn,slotsFor,drop,totals,speed,xp,food,build,work,upgrade,forge,act};
+})();
+
 const m19 = (() => {
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -3098,28 +3401,28 @@ const SHAPES = {
  drop:(a,b)=>`<path d="M16 2Q5 16 6 21a10 10 0 0 0 20 0Q27 16 16 2" fill="${a}"/><path d="M15 13q-6 7-3 10" stroke="${b}" stroke-width="3" fill="none"/>`,
  horn:(a,b)=>`<path d="M6 3Q-3 28 24 29L28 17Q12 21 6 3" fill="${a}"/><path d="M23 17 19 28M16 16l-4 9" stroke="${b}" stroke-width="2"/>`,
 
-  log: (a, b) => `<path d="M7 10h14a5 5 0 0 1 0 12H7z" fill="${a}"/><path d="M7 17h18a5 5 0 0 1-4 5H7z" fill="${D}"/><ellipse cx="7" cy="16" rx="4" ry="6" fill="${b}"/><ellipse cx="7" cy="16" rx="1.8" ry="3" fill="none" stroke="${a}" stroke-width="1.2"/>`,
+  log: (a, b) => `<path d="M3 13 20 5C29 1 35 17 27 20L11 28" fill="${a}"/><path d="m8 23 22-10q2 5-4 8l-16 7Z" fill="${D}"/><path d="m7 13 16-7m-13 9 12-6" stroke="${b}" stroke-width="1.5"/><path d="m15 17 6-3m-4 7 10-5" stroke="#63371e" stroke-width="2"/><ellipse cx="8" cy="20" rx="7" ry="9" transform="rotate(-20 8 20)" fill="${b}" stroke="#8a512c" stroke-width="1.6"/><path fill="none" stroke="#b17443" stroke-width="2" d="M8 21Q5 16 9 17C13 18 12 26 7 24Q4 23 4 18"/>`,
   rock: (a, b) => `<path d="M5 23 7 13l7-5 9 3 4 8-3 5z" fill="${a}"/><path d="M7 13l7-5 9 3-7 4z" fill="${b}"/><path d="M16 15l7-4 4 8-3 5h-7z" fill="${D}"/>`,
   ore: (a, b) => `<path d="M5 23 7 13l7-5 9 3 4 8-3 5z" fill="${a}"/><path d="M16 15l7-4 4 8-3 5h-7z" fill="${D}"/><g fill="${b}"><path d="m9 14 3-2 2 3-3 2zM17 18l3-2 3 2-2 3zM9 20l3-1 1 3H9zM17 11l2-1 2 1-2 2z"/></g>`,
-  fish: (a, b) => `<path d="M4 16c4-7 13-8 18-1l5-4v10l-5-4C17 24 8 23 4 16z" fill="${a}"/><path d="M4 16c5 2 12 3 18 1-5 7-14 6-18-1z" fill="${b}"/><circle cx="9" cy="14.500" r="1.200" fill="#2a1721"/>`,
+  fish: (a, b) => `<path fill="${b}" d="m11 10 4-6 6 6 6 6-12 11-2-5"/><path fill="${a}" d="M1 17Q9 2 24 14L31 8Q28 16 31 23L24 19Q8 30 1 17"/><path fill="${b}" d="M1 17Q14 21 25 16L22 20Q8 30 1 17"/><path d="M11 11q-3 6 0 11m6-10 2 2m-5 1 2 1m5-2 1 1" stroke="#405570" fill="none" stroke-width="1.7"/><circle cx="6.5" cy="15.5" r="2" fill="#212441"/><circle cx="7" cy="15" r=".8" fill="#fff"/>`,
   turnip: (a, b) => `<path d="M16 28c-1-3-9-4-9-10 0-5 5-6 9-6s9 1 9 6c0 6-8 7-9 10z" fill="${a}"/><path d="M7.300 16C8 12.500 12 12 16 12s8 .5 8.700 4c-5 2.500-12 2.500-17.400 0z" fill="${b}"/><path d="M16 12c-6-1-7-5-6-8 4 1 6 3 6 8zm0 0c0-5 3-8 7-8 0 4-2 8-7 8z" fill="#8fae52"/>`,
   wheat: (a, b) => `<path d="M16 29V13" stroke="${b}" stroke-width="2"/><g fill="${a}"><ellipse cx="16" cy="6" rx="2.600" ry="4"/><ellipse cx="11.500" cy="11" rx="2.500" ry="4" transform="rotate(-28 11.500 11)"/><ellipse cx="20.500" cy="11" rx="2.500" ry="4" transform="rotate(28 20.500 11)"/><ellipse cx="11.500" cy="18" rx="2.500" ry="4" transform="rotate(-28 11.500 18)"/><ellipse cx="20.500" cy="18" rx="2.500" ry="4" transform="rotate(28 20.500 18)"/></g>`,
   plank: (a, b) => `<path d="m4 12 18-5 6 4-18 5z" fill="${a}"/><path d="m4 12 6 4v4l-6-4zM10 16l18-5v4l-18 5z" fill="${b}"/><path d="m4 19 6 4 18-5v4l-18 5-6-4z" fill="${a}"/>`,
   sack: (a, b) => `<path d="M11 9h10c6 6 6 18 1 18H10C5 27 5 15 11 9z" fill="${a}"/><path d="M20 9h1c6 6 6 18 1 18h-5c5-3 6-12 3-18z" fill="${D}"/><path d="M10 5h12l-2 4h-8z" fill="${a}"/><path d="M11 9h10" stroke="${b}" stroke-width="2"/>`,
-  bar: (a, b) => `<path d="m4 22 4-10h16l4 10z" fill="${a}"/><path d="M8 12h16l-2-3H10z" fill="${b}"/><path d="m20 12 2 10h6l-4-10z" fill="${D}"/>`,
+  bar: (a, b) => `<path d="m1 22 3-10 18-7 6 3 3 10-18 9Z" fill="${a}"/><path d="M4 12 22 5 28 8 10 15Z" fill="${b}"/><path d="M10 15 28 8 31 18 13 27Z" fill="${D}"/><path d="m7 13 10-4m-5 7 14-6" stroke="#fff5c8" stroke-width="1.3"/><path d="m2 20 10 4 18-8" stroke="${D}" stroke-width="2" fill="none"/>`,
   nails: (a, b) => `<g stroke="${a}" stroke-width="2.600" stroke-linecap="round"><path d="M9 8v17M16 6v20M23 8v17"/></g><g stroke="${b}" stroke-width="3" stroke-linecap="round"><path d="M6.500 8h5M13.500 6h5M20.500 8h5"/></g>`,
   meal: (a, b) => `<ellipse cx="16" cy="20" rx="13" ry="6" fill="#d9cfd3"/><ellipse cx="16" cy="19" rx="10" ry="4" fill="#f4eef0"/><path d="M8 18c3-6 10-6 13-2l4-2v7l-4-2c-3 3-10 3-13-1z" fill="${a}"/><path d="M12 15.500l1 5M15.500 14.500l1 6" stroke="${b}" stroke-width="1.400"/>`,
   bowl: (a, b) => `<path d="M4 15h24c0 7-5 11-12 11S4 22 4 15z" fill="${b}"/><ellipse cx="16" cy="15" rx="12" ry="4" fill="${a}"/><circle cx="12" cy="15" r="1.800" fill="#f0e0c0"/><circle cx="19" cy="14.500" r="1.800" fill="#8fae52"/><path d="M12 9c-2-2 2-3 0-6M19 9c-2-2 2-3 0-6" stroke="#f6e8d2" stroke-width="1.300" fill="none" opacity=".6"/>`,
   bread: (a, b) => `<path d="M4 19c0-7 6-9 12-9s12 2 12 9c0 3-2 5-4 5H8c-2 0-4-2-4-5z" fill="${a}"/><path d="m9 13 3 5M15 12l3 5M21 13l2 4" stroke="${b}" stroke-width="2.200" stroke-linecap="round"/>`,
   pie: (a, b) => `<path d="M4 17h24l-3 8H7z" fill="#a9726a"/><path d="M3 17c2-7 8-9 13-9s11 2 13 9z" fill="${a}"/><path d="m11 13 2 2m6-2-2 2m-1-5v2" stroke="${b}" stroke-width="2" stroke-linecap="round"/>`,
-  gem: (a, b) => `<path d="M10 7h12l6 7-12 13L4 14z" fill="${a}"/><path d="M10 7h12l-3 7h-6z" fill="${b}"/><path d="m19 14 9 0-12 13z" fill="${D}"/>`,
+  gem: (a, b) => `<path fill="${a}" d="M1 12 8 4H24L31 12 16 29Z"/><path fill="${b}" d="M1 12 8 4H24L31 12Z"/><path fill="#fff4dd" d="M4 11 9 5H15L9 11Z"/><path fill="${D}" d="m9 12 7-8 7 8-7 17ZM23 12 31 12 16 29Z"/><path fill="${b}" d="M9 12H16L16 29Z"/>`,
   pearl: (a, b) => `<circle cx="16" cy="16" r="9" fill="${a}"/><path d="M24 12a9 9 0 0 1-15 10c8 2 14-3 15-10z" fill="#a08bb066"/><circle cx="13" cy="12.500" r="2.600" fill="${b}"/>`,
-  axe: (a, b) => `<path d="m8 28 13-20" stroke="${W}" stroke-width="3" stroke-linecap="round"/><path d="M17 5c5-3 11 1 11 9-4-2-7-1-9 1l-5-4z" fill="${a}"/><path d="M24 5c3 2 4 5 4 9l-2-1c0-3-1-6-2-8z" fill="${b}"/>`,
-  pick: (a, b) => `<path d="M9 28 20 9" stroke="${W}" stroke-width="3" stroke-linecap="round"/><path d="M8 7c8-3 16 1 20 11-5-5-9-7-20-11z" fill="${a}" stroke="${a}" stroke-width="2" stroke-linejoin="round"/><path d="M10 7c6-1 11 1 15 6" stroke="${b}" stroke-width="1.200" fill="none"/>`,
+  axe: (a, b) => `<path d="M5 28 21 5" stroke="#925438" stroke-width="5" stroke-linecap="round"/><path d="m6 26 13-19" stroke="#edb879" stroke-width="2"/><path fill="${a}" d="M9 6 13 1 18 5Q25 4 30 9L25 20Q20 14 15 13L15 10Z"/><path fill="${b}" d="M11 5 13 2 17 6 24 6 19 8ZM28 8 31 9 26 21 22 17Z"/><path fill="${D}" d="m16 11 4-2 6 4-3 4-9-4Z"/><circle cx="18" cy="8" r="1.7" fill="#604044"/><path stroke="#4d3344" stroke-width="2" d="m5 22 6 3M3 25l6 3"/>`,
+  pick: (a, b) => `<path d="M5 28 21 5" stroke="#99573b" stroke-width="5" stroke-linecap="round"/><path d="M6 27 21 5" stroke="#ffd277" stroke-width="1.6"/><path fill="${a}" d="M3 6 Q25 -4 30 22 Q22 10 3 6"/><path fill="${b}" d="M3 6Q22 -3 29 18Q21 5 3 6"/><path fill="${a}" d="m14 10 4-8 7 5-5 7z"/><path fill="${D}" d="m15 10 7-5-2 9"/><circle cx="19" cy="8" r="2" fill="#7e482c"/><path d="m5 22 6 4M3 25l6 4" stroke="#522f36" stroke-width="2"/>`,
   rod: (a, b) => `<path d="M6 28C10 18 16 9 26 4" stroke="${W}" stroke-width="2.600" fill="none" stroke-linecap="round"/><path d="M26 4v15" stroke="#f6e8d2" stroke-width="1"/><path d="M26 19v4a3 3 0 0 1-5 1" stroke="${b}" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="11" cy="21" r="3.400" fill="${a}"/>`,
   sickle: (a, b) => `<path d="m8 28 4-8" stroke="${W}" stroke-width="3.600" stroke-linecap="round"/><path d="M12 20C5 9 15 1 26 8c-9-1-14 3-11 11z" fill="${a}"/><path d="M26 8c-9-1-14 3-11 11" stroke="${b}" stroke-width="1.300" fill="none"/>`,
   knife: (a, b) => `<path d="m6 27 6-7" stroke="${W}" stroke-width="4" stroke-linecap="round"/><path d="M11 17 24 4c4 4 1 10-8 18z" fill="${a}"/><path d="m16 22c9-8 12-14 8-18l1 5c-2 5-7 9-11 11z" fill="${b}"/>`,
-  hammer: (a, b) => `<path d="m8 28 10-15" stroke="${W}" stroke-width="3.400" stroke-linecap="round"/><path d="m12 7 5-4 12 9-4 6z" fill="${a}"/><path d="m12 7 5-4 12 9-2 2z" fill="${b}"/>`,
+  hammer: (a, b) => `<path stroke="#9e5534" stroke-width="6" stroke-linecap="round" d="M6 27 19 10"/><path stroke="#f8be73" stroke-width="2" d="M6 26 19 9"/><path fill="${a}" d="m12 1 18 12-6 10L6 10z"/><path fill="${b}" d="m12 1 18 12-5 1L8 4Z"/><path fill="${D}" d="m25 14 5-1-6 10-5-3zM6 10l2-4 14 10-3 4z"/><path fill="#ffc874" d="m16 4 5 4-6 9-5-4Z"/><circle cx="15" cy="11" r="2" fill="#603f48"/>`,
   list:()=>'<path d="M7 6h21v22H7z" fill="#e9b879"/><path d="M10 6h16v20H10z" fill="#ffdfab"/><path d="M12 12h11m-11 5h9m-9 5h7" stroke="#996045" stroke-width="2"/><path d="M4 4h23v4H4zM4 24h21v5H4z" fill="#b8774b"/>',
   ship:()=>'<path d="M2 21h28l-6 7H8z" fill="#b67246"/><path d="M16 3v19" stroke="#f4b65d" stroke-width="2"/><path d="M13 5 4 19h9m6-14v14h9" fill="#fff0bc"/><path d="M16 3h10l-10 5" fill="#dc6a57"/>',
   crown:()=>'<path d="M2 7l7 7 7-10 7 10 7-7-4 19H6z" fill="#ffcc72"/><path d="M6 22h20v4H6z" fill="#c38446"/><path d="M13 17l3-5 3 5-3 4" fill="#e35a48"/>',
@@ -3487,7 +3790,7 @@ function desk(g,s,ui){
  <div class="seaRow"><b>Bonus work</b><b class="gold">${duration(h.credit)} / 48h</b></div>
  <p>Each contract costs one permit and the listed goods. Your extra crew adds 100% speed at every funded site. ${active?'Building now.':'Bonus time is saved until a site is ready.'}</p>
  <details><summary>Construction speed · ${Math.round(100*guild.rate(g))+(d.shift>0?50:0)+(h.credit>0?100:0)}%</summary>
- <p>Each specialist adds 3% and each staffed island workshop adds 2%. Shifts add 50% for ${guild.shiftHours(g)}h. Bonuses add up, including while offline. Classic mode only times wonders.</p>
+ <p>Each specialist adds 3% and each staffed island workshop adds 2%. Party talents and formation add ${bonds.build(g)}%. Shifts add 50% for ${guild.shiftHours(g)}h. Bonuses add up, including while offline. Classic mode only times wonders.</p>
  <div class="tools wrap">${b('tab|workers',crew+' specialists ›') }${b('seas|chart',ports+' workshops ›') }</div></details>
  ${h.castle>h.claimed?b('hall|keep','Castle rewards available ›','link gold'):''}</section>
  ${!offers.length?'<p class="seaNote">Finish the timber bridge to bring the first contracts to Greenvale.</p>':
@@ -3622,6 +3925,7 @@ function isle(g,s,ui){
  ${lock?'<p class="quiet">'+lock+' to enter.</p>':stock(s,sea.ration(i,t))+enter(g,s,i,t)}
  ${w.wins[t]&&!lock&&!d.battle?patrolBox(g,s,ui,i,t):''}
  ${w.wins[1]?bounty(g,s,i):'<small>Win Veteran to unlock rotating bounties.</small>'}
+ <p><b class="gold">${bonds.bosses[i]}</b> · ${z.monsters[4]} drops this on your first clear, then ${[15,25,40][t]}% per win. Every victory grants gear.</p>${b('arm|hero|'+(i%3),'View armory ›','link gold')}
  <div class="seaRelic">${itemIcon('gem')}<div><b>${z.relic}</b><small>${w.relic?'Collected · '+sea.prizes[i]:'16% chance · Guaranteed on your fourth Watch win or first Veteran win.'}</small></div></div>
  ${w.relic?b('seas|gear','View loadout','link gold'):''}</section>
  <section class="project"><small class="eyebrow">OUTPOST · ${w.lv} / 5</small><h2>${district}</h2>${bar(w.lv/5)}
@@ -3632,7 +3936,7 @@ function isle(g,s,ui){
 }
 function fight(g,s){
  const d=g.sea,v=d.battle,p=sea.stats(g);
- if(!v)return `<section class="project"><h2>After the battle</h2><p>${esc(d.log)}</p>${b('seas|isle|'+d.lastIsle,'Return to island','main')}${b('seas|gear','Review equipment')}</section>`;
+ if(!v)return `<section class="project"><h2>After the battle</h2><p>${esc(d.log)}</p>${b('seas|isle|'+d.lastIsle,'Return to island','main')}${b('seas|gear','Review equipment')+b('arm|hero','Open armory')}</section>`;
  const e=sea.enemy(v),z=sea.isles[v.i];
  return `<div class="war" data-key="fight-${v.i}-${v.room}"><div class="painting">${horizon(z,v.room)}<div><small>${v.t===4?'BOUNTY':v.t===3?'TOWER '+(v.floor+1):sea.hard[v.t].toUpperCase()} · ${v.room===4?'BOSS':'ROOM '+(v.room+1)+' / 5'}</small><h2>${e.name}</h2></div></div>
  <div class="duel">
@@ -3702,7 +4006,8 @@ function town(g,s,tab){
  const level=g.realm.king?6:sea.phase(g,'crown')>=3?5:open(g,'borin')||n>=14?4:open(g,'pinewood')||n>=6?3:s.buildings.farm?2:open(g,'finn')||n?1:0;
  const name=['Forest camp','Homestead','Farmstead','Village','Fortified town','Castle','Kingdom'][level];
  const scene=tab==='buildings'||tab==='overview'&&(n||open(g,'finn'))?panorama(s,g,level):'';
- return `<section class="town ${scene?'live':'illustrated'}">${scene}<div><small class="eyebrow">ELEMPI KINGDOMS &nbsp; ◆ &nbsp; DAY ${1+Math.floor(g.time/3600)}</small><h1>${esc(s.name)}</h1><p>${name} <span>·</span> ${Object.keys(g.regions).length} / 6 regions</p>${!scene?b('sub|settlement|buildings',uiIcon('house')+'View village','inspect'):''}</div></section>
+ const welcome=tab==='overview'&&!scene;
+ return `${welcome?`<section class="town opening"><div><img src="title.webp" width="330" height="200" style="height:auto" alt="Elempi Kingdoms"><p>${esc(s.name)} &nbsp; ◆ &nbsp; Forest camp &nbsp; ◆ &nbsp; Day ${1+Math.floor(g.time/3600)}</p></div></section>`:`<section class="town ${scene?'live':'illustrated'}">${scene}<div><small class="eyebrow">ELEMPI KINGDOMS &nbsp; ◆ &nbsp; DAY ${1+Math.floor(g.time/3600)}</small><h1>${esc(s.name)}</h1><p>${name} <span>·</span> ${Object.keys(g.regions).length} / 6 regions</p>${!scene?b('sub|settlement|buildings',uiIcon('house')+'View village','inspect'):''}</div></section>`}
  <div class="under"><h2>Settlement</h2><div class="seg townnav">${[['overview','Overview'],['buildings','Buildings'],['museum','Museum']].map(([k,n])=>`<button data-do="sub|settlement|${k}" aria-pressed="${k===tab}">${n}</button>`).join('')}</div></div>`;
 }
 function shortcuts(g,s){
@@ -3934,7 +4239,7 @@ function projectBoard(g,s){
  <div class="projectlist">${ids.sort((a,b)=>rank(a)-rank(b)).map(id=>project(g,s,id)).join('')}</div>`;
 }
 
-return { hall, hallLink, mode, waters, gateway, chronicle, wild, trailSummary, brewStatus, doseButton, town, shortcuts, court, museum, planner, companion, voyages, project, projectBoard };
+return { stock, hall, hallLink, mode, waters, gateway, chronicle, wild, trailSummary, brewStatus, doseButton, town, shortcuts, court, museum, planner, companion, voyages, project, projectBoard };
 })();
 const m25 = (() => {
 const { esc } = m19;
@@ -4028,7 +4333,7 @@ const lower = (id) => ITEMS[id].name.toLowerCase();
 
 function topbar(state, s) {
   const rt = runtime(s), m = money(state, s), h = foodHours(s);
-  return `<div class="brand"><small>ELEMPI GAMES</small>Elempi Kingdoms</div>${btn('tab|projects',itemIcon('iron_hammer')+'<span><b>'+Object.keys(ROUTES).filter(id=>open(state,id)).length+' / 9</b><small>projects</small></span>')}
+  return `<div class="brand"><img src="studio.webp" alt="ELEMPI Games"></div>${btn('tab|projects',itemIcon('iron_hammer')+'<span><b>'+Object.keys(ROUTES).filter(id=>open(state,id)).length+' / 9</b><small>projects</small></span>')}
 ${btn('tab|workers', `${uiIcon('people')}<span><b>${rt.heads}/3</b><small>${rt.idle ? rt.idle + ' idle' : 'party'}</small></span>`, { label: 'Population' })}
 ${btn('food', `${itemIcon('bread')}<span><b class="${rt.heads && h < 0.5 ? 'neg' : ''}">${rt.heads ? duration(h * 3600) : fmt(foodReserve(s))}</b><small>food</small></span>`, { label: 'Food reserves' })}`;
 }
@@ -4054,13 +4359,14 @@ function overview(state, s, ui) {
   const moving = ITEM_IDS.map((i) => [i, rates(state, s, i)]).filter(([, r]) => r.made > 0.5 || r.used > 0.5 )
     .sort((x, y) => (y[1].made + y[1].used) * ITEMS[y[0]].value - (x[1].made + x[1].used) * ITEMS[x[0]].value);
   const shown = ui.allRates ? moving : moving.slice(0, 8);
-  return `<div class="newsbar">${state.guideOff||finished(state)?btn('handbook','Handbook',{cls:'link'}):''}<button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${guide(state,s,ui)}${kingdom.shortcuts(state,s)}${open(state,'finn')?kingdom.gateway(state):''}${open(state,'pinewood')?kingdom.hallLink(state):''}${kingdom.trailSummary(state,s)}${kingdom.brewStatus(state)}${outlook(state,s)}${kingdom.court(state)}
+  return `${guide(state,s,ui)}<div class="newsbar">${state.guideOff||finished(state)?btn('handbook','Handbook',{cls:'link'}):''}<button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${kingdom.shortcuts(state,s)}${open(state,'finn')?kingdom.gateway(state):''}${open(state,'pinewood')?kingdom.hallLink(state):''}${kingdom.trailSummary(state,s)}${kingdom.brewStatus(state)}${outlook(state,s)}${kingdom.court(state)}
 <div class="cols"><section>
 <h2>Companions</h2>
 <div class="residents">${PARTY.map(h=>{
  const w=s.workers.find(a=>a.key===h.id), job=w&&ACTIVITIES[w.job];
- const info=job?job.name+' · Lv. '+workerLevel(w,job.skill):w?'Idle · Assign work':ROUTES[h.id][0];
- return btn(w?'tab|workers':'route|'+h.id,portrait(h.id)+'<span><b>'+h.name+'</b><small>'+info+'</small></span><i>'+(w?'›':'+')+'</i>',{cls:'resident'+(!w?' waiting':'')});
+ const claim=w&&bonds.ready(state.bonds.friends[h.id]);
+ const info=claim?'Claim expedition':job?job.name+' · Lv. '+workerLevel(w,job.skill):w?'Idle · Assign work':ROUTES[h.id][0];
+ return btn(claim?'friend|'+h.id:w?'tab|workers':'route|'+h.id,portrait(h.id)+'<span><b>'+h.name+'</b><small>'+info+'</small></span><i>'+(w?'›':'+')+'</i>',{cls:'resident'+(!w?' waiting':'')});
 }).join('')}</div>
 ${rt.heads?`<div class="flow"><span>At work</span>${bar((rt.heads-rt.idle)/rt.heads)}<b>${rt.heads-rt.idle}/${rt.heads}</b><span>Work pace</span>${bar(eff,eff<.9?'bad':'good')}<b>${pct(eff)}</b></div>`:''}
 <p class="total">Food ${rt.heads ? signed(foodNet(state, s)) + ' nourishment per hour' : fmt(foodReserve(s)) + ' nourishment stored'}.${s.foodDrive.active ? ' <b class="gold">Food drive: some workers are helping in the fields.</b>' : ''}</p></section>
@@ -4204,7 +4510,7 @@ function skills(state, s, ui) {
   const list = jobs.map((a) => {
     const why = unlockReason(state, s, a), on = p.job === a.id, c = runtime(s).crews[a.id];
     const own = playerSpeed(state, a);
-    return `<li data-key="${a.id}" class="${why ? 'locked' : ''} ${on ? 'on' : ''}">${itemIcon(a.outs[0][0])}<div class="grow"><h3>${btn('item|'+a.outs[0][0],a.name+' ⓘ',{cls:'link inline',label:'Details: '+a.name})}</h3>${batchInfo(s,a)}${why ? `<p>${reasonText(why)}</p>` : `${recipe(s,a)}<p>${(a.time / own).toFixed(1)}s, ${a.xp} XP. ${fmt(s.stock[a.outs[0][0]])} in store${c ? `, ${c.n} ${c.n === 1 ? 'worker' : 'workers'}` : ''}</p>`}</div>${why ? '' : '<div class="workactions">'+btn(`do|${a.id}`, on ? 'Stop' : 'Start', { cls: on ? '' : 'main', label: `${on ? 'Stop' : 'Start'}: ${a.name}` })+btn('plan|hero|'+a.id,'+ Queue',{cls:'link'})+'</div>'}</li>`;
+    return `<li data-key="${a.id}" class="${why ? 'locked' : ''} ${on ? 'on' : ''}">${itemIcon(a.outs[0][0])}<div class="grow"><h3>${btn('item|'+a.outs[0][0],a.name+' ⓘ',{cls:'link inline',label:'Details: '+a.name})}</h3>${batchInfo(s,a)}${why ? `<p>${reasonText(why)}</p>` : `${recipe(s,a)}<p>${(a.time / own).toFixed(1)}s, ${+(a.xp*bonds.xp(state,'hero')).toFixed(2)} XP. ${fmt(s.stock[a.outs[0][0]])} in store${c ? `, ${c.n} ${c.n === 1 ? 'worker' : 'workers'}` : ''}</p>`}</div>${why ? '' : '<div class="workactions">'+btn(`do|${a.id}`, on ? 'Stop' : 'Start', { cls: on ? '' : 'main', label: `${on ? 'Stop' : 'Start'}: ${a.name}` })+btn('plan|hero|'+a.id,'+ Queue',{cls:'link'})+'</div>'}</li>`;
   });
   return `<div class="head"><h1>Skills</h1>${btn('plan|hero',uiIcon('list')+'Work queue · '+(p.queue?.length||0))}</div><div class="skills">${SKILL_IDS.map((id) => btn(`skill|${id}`, `${itemIcon(`iron_${SKILLS[id].tool}`)}<span>${SKILLS[id].name}</span><b>${levelOf(p.xp[id])}</b>${skillBar(p.xp[id])}`, { on: id === k })).join('')}</div>
 ${kingdom.brewStatus(state)}
@@ -4235,7 +4541,7 @@ function recipeCard(g,s,id,a){
   return btn('ingredient|'+k,itemIcon(k)+'<span>'+ITEMS[k].name+'</span><b class="'+(q>=n?'pos':'neg')+'">'+fmt(q)+' / '+n+'</b> ›',{cls:'link'});
  }).join('');
  return `<div class="trail">${parts?'<small>Ingredients · available / needed per batch</small><div class="materials">'+parts+'</div>':''}
- <p>${a.name} · ${a.out[id]} × ${ITEMS[id].name} · ${(a.time/playerSpeed(g,a)).toFixed(1)}s for you · ${a.xp} XP</p>${s.buildings[a.station]?`<small class="pos">${BUILDINGS[a.station].name} · ${effectOf(a.station,s.buildings[a.station])} speed included</small>`:""}${batchInfo(s,a)}
+ <p>${a.name} · ${a.out[id]} × ${ITEMS[id].name} · ${(a.time/playerSpeed(g,a)).toFixed(1)}s for you · ${+(a.xp*bonds.xp(g,'hero')).toFixed(2)} XP</p>${s.buildings[a.station]?`<small class="pos">${BUILDINGS[a.station].name} · ${effectOf(a.station,s.buildings[a.station])} speed included</small>`:""}${batchInfo(s,a)}
  ${why?'<p class="quiet">'+reasonText(why)+'</p>':`<div class="head"><b class="${can?'pos':'neg'}">${a.ins.length?'Can make '+(can*a.out[id]).toLocaleString('en-US'):'Yields '+a.out[id]+' per batch'}</b>${btn('plan|hero|'+a.id,'+ Queue')}</div>`}</div>`;
 }
 function itemSheet(state, s, id, confirm,history=[]) {
@@ -4292,13 +4598,13 @@ function foodSheet(state, s) {
 function character(state, s, ui) {
   const p = state.player, L = state.ledger;
   const total = SKILL_IDS.reduce((n, k) => n + levelOf(p.xp[k]), 0);
-  return `<div class="newsbar">${state.guideOff||finished(state)?btn('handbook','Handbook',{cls:'link'}):''}<button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${equipment(state,s,ui)}${kingdom.mode(state,ui)}<div class="head"><h2>Adventure guide</h2>${btn('guide',state.guideOff?'Show guide':'Hide guide')}</div><details class="milestones"><summary>${GOALS.filter(g=>state.goals[g.id]).length} / ${GOALS.length} milestones · View goals</summary><ul class="rows">${GOALS.map(g=>`<li><div class="grow"><h3>${g.title}</h3><p>${g.hint}</p></div><b class="${state.goals[g.id]?'pos':'gold'}">${state.goals[g.id]?'✓':'○'}</b></li>`).join('')}</ul></details><div class="hero">${uiIcon('person')}<div class="grow"><label for="pname" class="sr">Your name</label><input id="pname" data-set="pname" maxlength="24" value="${esc(p.name)}" autocomplete="off"><p>Total level ${total}. ${GOALS.filter((g) => state.goals[g.id]).length} of ${GOALS.length} milestones.</p></div></div>
+  return `<div class="newsbar">${state.guideOff||finished(state)?btn('handbook','Handbook',{cls:'link'}):''}<button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${soundPanel(ui)}${equipment(state,s,ui)}${kingdom.mode(state,ui)}<div class="head"><h2>Adventure guide</h2>${btn('guide',state.guideOff?'Show guide':'Hide guide')}</div><details class="milestones"><summary>${GOALS.filter(g=>state.goals[g.id]).length} / ${GOALS.length} milestones · View goals</summary><ul class="rows">${GOALS.map(g=>`<li><div class="grow"><h3>${g.title}</h3><p>${g.hint}</p></div><b class="${state.goals[g.id]?'pos':'gold'}">${state.goals[g.id]?'✓':'○'}</b></li>`).join('')}</ul></details><div class="hero">${uiIcon('person')}<div class="grow"><label for="pname" class="sr">Your name</label><input id="pname" data-set="pname" maxlength="24" value="${esc(p.name)}" autocomplete="off"><p>Total level ${total}. ${GOALS.filter((g) => state.goals[g.id]).length} of ${GOALS.length} milestones.</p></div></div>
 <div class="cols"><section><h2>Island journal</h2><p>Project deliveries are permanent. Food keeps companions productive. Housing and tavern upgrades improve island life.</p></section><section><h2>Your saved game</h2><p>${ui.saveNote}</p><div class="tools wrap">${btn('save', 'Save now')}${btn('export', 'Copy save code')}${ui.canDownload ? btn('download', 'Save to a file') : ''}</div>
 ${ui.exportCode ? `<label for="excode">Your save code</label><textarea id="excode" readonly rows="3">${ui.exportCode}</textarea>` : ''}
 <details><summary>Daily backups on this device</summary><p>First save on each of the last seven play days (UTC). Export your current island before restoring.</p><div class="tools wrap">${(ui.days||[]).map(d=>btn('daily|'+d,d)).join('')}</div></details>
 <label for="imcode">Bring back a save</label><textarea id="imcode" rows="3" placeholder="Paste a save code here" data-draft></textarea><div class="tools wrap">${btn('import', ui.confirm === 'import' ? 'Tap again to replace this game' : 'Load this code')}<label class="file">Load from a file<input type="file" id="imfile" accept=".txt,text/plain" data-set="imfile"></label></div>
 <h2>So far</h2><dl><dt>Played</dt><dd>${duration(state.time)}</dd><dt>Goods made</dt><dd>${fmt(Object.values(L.made).reduce((a, b) => a + b, 0))}</dd></dl>
-<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms · ELEMPI Games · 0.9.0 · Guild Hall.</p></section></div>`;
+<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms · ELEMPI Games · 0.9.2 · Three Stars.</p></section></div>`;
 }
 
 // Lessons observe normal game actions. Only discovery flags are saved.
@@ -4307,7 +4613,7 @@ const lessons=[
  ['logs','Gather pine logs','My cabin lost its roof. Fell 55 pine logs in Woodcutting. Queue both jobs to collect the stone next, even while away.',g=>g.ledger.made.pine>=55],
  ['stone','Quarry stone','We need 20 stone for the hearth. Quarry it in Mining. Your hero works on one job at a time.',g=>g.ledger.made.stone>=20],
  ['home','Bring Finn home','Open Projects and deliver the logs and stone to my cabin. You can deliver in parts. Only the materials you hand over are spent.',g=>open(g,'finn')],
- ['job','Give Finn a job','I start by felling pines. Choose a job for me in Party or keep me on timber. I work while you’re away.',(g,s)=>g.goals.finnJob||open(g,'pinewood')||g.goals.pair],
+ ['job','Give Finn a job','I start by felling pines. Choose a job for me in Party or keep me on timber. Tap Bond there for my first expedition.',(g,s)=>g.goals.finnJob||open(g,'pinewood')||g.goals.pair],
  ['pair','Work side by side','Let me keep working while you take a different job. Try growing turnips in Farming.',(g,s)=>g.goals.pair||s.workers.some(w=>w.job&&g.player.job&&g.player.job!==w.job)],
  ['food','Stock the pantry','Each companion needs food. Tap the bread meter to see how long each meal lasts. Grow turnips or catch fish until the pantry holds an hour of meals.',(g,s)=>s.workers.length&&foodHours(s)>=1],
  ['mill','Build a sawmill','Keep 50 pine logs and 30 stone. Build the sawmill in Settlement to unlock planks.',(g,s)=>s.buildings.sawmill],
@@ -4476,6 +4782,9 @@ function handbook(g,s,ui){
  const topics=[
  ['Jobs, queues and XP','Train one skill at a time in Skills. Each companion has a separate job and XP. Queue a batch count to stop automatically, Fill once to reach a stock target or Maintain to keep replenishing it. Upgrade Houses to extend queues. Starting a manual activity can replace your queue.','plan|hero','Work queue'],
  ['Meals and morale','Your hero eats for free. Each companion normally eats 60 nourishment per hour. Shortages gradually slow the party. Restore meals to recover. Party can divert some work to farming. Tap a food in Inventory to change whether it can be eaten.','food','Meal times'],
+ ['Bonds and expeditions','In Party, choose a companion’s Bond. Work, shared gifts and story expeditions build trust. Each level gives one talent point. A master of trade also teaches the hero. Follow their preferred skills during expeditions to earn a personal clasp, then improve it. Activate a team ability in Party.','tab|workers','Your party'],
+ ['Armory and sets','Select the hero or a companion in Character. Each can wear one mantle, one clasp and one ring. Forge pieces after recruiting Finn or defeat bosses for loot. Matching sets grant bonuses. Salvage spares for dust to enhance your best pieces.','arm|hero','Open armory'],
+ ['Sound','Music and effects start off. Switch them on separately in Character. Audio preferences stay on your device.','tab|character','Sound controls'],
  ['Tools and companions','Forge tools from bars and handles. Pick a person in Character and equip a matching tool. Party can automatically equip spares for active jobs. Improve homes and choose specialties in Party. Gems fit into separate sockets.','tab|workers','Party'],
  ['Stock and production','Settlement shows hourly output, consumption and net change. The warehouse limit applies separately to each item. Open an item to trace its ingredients. Reserve protects stock from processing and deliveries. Make up to pauses production at your chosen limit.','tab|inventory','Inventory'],
  ['Buildings and projects','Upgrade buildings to unlock recipes. Deliver project supplies in phase order. Auto delivery sends surplus to one project until complete. Build the bridge for Pinewood, repair the boat for Mira and clear the rockfall for Borin.','tab|projects','Projects'],
@@ -4506,17 +4815,138 @@ function homeStory(w){
   borin:['I owe you for that rescue. Help me reopen the old quarry.','We have good ore again. A roof would keep my tools dry.','The mountain rings with the sound of hammers again.']
  }[w.key][w.home||0];
 }
+const toolGrade=it=>it?.legend?4:[0,1,2,3,5][it?.tier||0];
+const quality=it=>'<small class="grade r'+toolGrade(it)+'">'+bonds.names[toolGrade(it)]+'</small>';
+const buddy=k=>PARTY.find(h=>h.id===k)?.name||'Hero';
+function soundPanel(ui){
+ return '<div class="soundPanel"><img src="studio.webp" width="116" height="39" alt="ELEMPI Games"><div class="tools">'+
+ ['music','effects'].map(k=>btn('sound|'+k,(k==='music'?'Music':'Effects')+(ui[k]?' on':' off'),{on:ui[k],cls:'sound'})).join('')+'</div></div>';
+}
+function bondLabel(g,k){
+ const B=bonds,f=g.bonds.friends[k],n=B.points(f);
+ return 'Bond '+B.rank(f)+' · '+(B.ready(f)?'Claim expedition':f.trip!=null?Math.floor(f.trip/B.dist[B.stepNo(f)]*100)+'% explored':n?n+' talent point'+(n>1?'s':''):'Story & talents');
+}
+function formations(g,s){
+ const B=bonds,i=g.bonds.tactic;
+ return `<details class="project teams"><summary>Team ability · ${B.tactics[i]?.[0]||'Choose a formation'}</summary>
+ <p>Raise both partners to Bond 1 or all three to Bond 3. Choose one ability at a time. Tap again to stand down.</p>
+ <div class="pairing">${B.tactics.map(([name,group,text],n)=>btn('bond|stance|hero|'+n,'<b>'+name+(i===n?' ✓':'')+'</b><small>'+group+' · Bond '+(n===3?3:1)+'</small><span>'+text+'</span>',{cls:'tactic',off:!B.usable(g,n),on:i===n})).join('')}</div></details>`;
+}
+function partyNav(g,k,cmd){
+ if(cmd==='friend'&&g.settlements[0].workers.length===1)return '';
+ return '<div class="roster">'+(cmd==='arm'?['hero']:[]).concat(PARTY.filter(h=>open(g,h.id)).map(h=>h.id))
+  .map(id=>btn(cmd+'|'+id,portrait(id)+'<b>'+buddy(id)+'</b>',{on:k===id})).join('')+'</div>';
+}
+function friend(g,s,ui){
+ const B=bonds,k=ui.friend,w=s.workers.find(a=>a.key===k);
+ if(!w)return workers(g,s);
+ const f=g.bonds.friends[k],profile=B.stories[k],level=B.rank(f),i=B.stepNo(f),[title,intro,end,cost]=B.mission(k,f);
+ const a=ACTIVITIES[w.job],n=B.points(f),branch=B.traits[B.keys.indexOf(k)],running=f.trip!=null,done=B.ready(f),match=profile.jobs.includes(a?.skill),blocked=runtime(s).why[w.job];
+ const unit=B.dist[i],bonus=[4,15,50,150,360][level],reward=f.chapter>=3?'Rare or better · '+B.sets[B.keys.indexOf(k)]:B.names[i+2]+' · '+profile.heir;
+ const which=profile.jobs.map(j=>SKILLS[j].name).join(' or ');
+ const command=(op,label,off=false,c='main',arg='')=>btn('bond|'+op+'|'+k+'|'+arg,label,{off,cls:c});
+ return `<div class="head"><h1>Companions</h1>${btn('tab|workers','Party')}</div>${partyNav(g,k,'friend')}
+ <section class="camp camp${k}">
+ ${portrait(k)}
+ <div><small class="eyebrow">BOND ${level} / 5 · ${n} POINT${n===1?'':'S'}</small><h2>${buddy(k)}</h2>
+ <span>${level===5?'Lifelong friend':Math.floor(f.xp)+' / '+B.levels[level+1]+' trust'}</span>
+ ${bar(level===5?1:(f.xp-B.levels[level])/(B.levels[level+1]-B.levels[level]),'xp')}
+ <small>${a?a.name+' · Lv. '+workerLevel(w,a.skill):'Resting'}</small>
+ <div class="tools wrap">${btn('kit|'+k,'Tools')}${btn('arm|'+k,'Armory')}</div></div></section>
+ <div class="bondGrid"><div>
+ <section class="campCard" data-key="quest-${k}${f.chapter}">
+ <small class="eyebrow">${f.chapter>=3?'RETURN JOURNEY':'PERSONAL EXPEDITION · '+(i+1)+' / 3'}</small>
+ <h2>${title}</h2><p class="quote">${done?end:'“'+intro+'”'}</p>
+ <div class="treasure">${jewel({tier:f.chapter>=3?2:i+2,slot:1,set:B.keys.indexOf(k),bound:f.chapter>=3?'':k})}<div><b>${reward}</b><small>+${[3,8,16][i]} dust · +${[8,50,180][i]} trust</small></div></div>
+ ${done?command('return','Claim reward'):!B.tripOpen(f)?'<p class="gold">Reach Bond '+(i*2)+' to depart.</p>':`
+ <p>Complete ${unit} minutes of base work in <b>${which}</b>. Your job keeps producing goods. Faster work covers more ground, including offline.</p>
+ ${running?`${bar(f.trip/unit,'good')}<b>${f.trip.toFixed(1)} / ${unit} work min</b> <small class="${!match||blocked?'neg':'pos'}">${!match?'Assign '+which:blocked?.full?'Storage full · '+ITEMS[blocked.full].name:blocked?.lack?'Needs '+ITEMS[blocked.lack].name:'Exploring · '+a.name}</small>
+ ${match&&blocked?.full?'<p>Use this stock, raise its limit or switch to another '+which+' job. Your progress is safe.</p>'+btn('item|'+blocked.full,'Check '+ITEMS[blocked.full].name+' ›',{cls:'link gold'}):match&&blocked?.lack?btn('item|'+blocked.lack,'Find '+ITEMS[blocked.lack].name+' ›',{cls:'link gold'}):''}`:kingdom.stock(s,cost)+command('depart','Begin expedition',!m11.canSpend(s,cost))}
+ <div class="jobline"><select aria-label="${buddy(k)} job" data-set="wjob|${w.id}">${jobOptions(g,s,w.job)}</select>${btn('plan|'+k,'Queue')}</div>`}
+ </section>
+ ${f.chapter&&!B.worn(g,k).some(t=>t.bound===k)?btn('arm|'+k+'|1','Equip '+profile.heir+' in Armory ›',{cls:'bondLink'}):''}
+ ${f.chapter?`<section class="campCard"><small class="eyebrow">FIELD JOURNAL</small>${profile.trips.slice(0,f.chapter).map(([name,story,ending])=>`<details><summary>${name}</summary><p>“${story}”</p><p>${ending}</p></details>`).join('')}${btn('book|'+k,m2.BOOKS[k]+' ›',{cls:'link gold'})}</section>`:''}
+ </div><div>
+ <section class="campCard"><div class="head"><h2>Talents</h2><b class="gold">${n} unspent</b></div>
+ <small>Each bond level grants one point. Choose up to five talents and reset freely.</small>
+ <div class="branches">${B.paths.map((path,j)=>`<div><small class="eyebrow">${j?'SUPPORT':'TRADE'}</small>${path.map((perk,z)=>`<div class="talent ${f.tree[j]>z?'learned':''}"><b>${branch[3*j+z]}</b><span>${perk}${j===0&&z===2?'<br>'+B.mentor[B.keys.indexOf(k)]:''}</span></div>`).join('')}
+ ${f.tree[j]===3?'<b class="pos">Complete</b>':command('learn','Train '+(j?'support':'trade'),n<=0,'',j)}</div>`).join('')}</div>
+ ${f.tree.some(Boolean)?command('reset','Reset talents',false,'link gold'):''}</section>
+ <section class="campCard"><h2>Build trust</h2><p>Earn 1 trust per minute of base work in any job. Train the same skill together for 25% more. Blocked jobs earn no trust.</p>
+ ${level===5?'<b class="pos">Bond complete</b>':f.gifts>level?'<small>Next gift at Bond '+(level+1)+'</small>':kingdom.stock(s,profile.gift)+command('gift','Share gift · +'+bonus+' trust',!m11.canSpend(s,profile.gift),'')}
+ </section></div></div>${formations(g,s)}`;
+}
+// Three miniature enamel illustrations, recoloured by rarity and set.
+function jewel(t){
+ const gems=['#57e5a6','#58ccff','#ff875b'],slot=t.slot,c=gems[t.set]||'#b7aecb';
+ const shapes=[
+ '<path fill="currentColor" d="M22 9Q32 1 42 9L55 52 40 56 32 51 24 56 9 52Z"/><path fill="#292142" d="M24 15 15 51 26 47 32 51 38 47 49 51 40 15Z"/><path fill="currentColor" d="M25 14 23 48 32 41 41 48 39 14Z"/><path fill="#211935" opacity=".6" d="M30 19 25 47 32 42 39 47 34 19Z"/><path fill="#ffdd91" d="M18 16 24 7 32 11 40 7 46 16 32 28Z"/>',
+ '<path fill="currentColor" d="M32 2 41 16 55 10 51 26 62 32 48 39 47 55 32 48 17 55 16 39 2 32 13 26 9 10 23 16Z"/><circle cx="32" cy="31" r="20" fill="#332443" stroke="#fdd581" stroke-width="3"/><path d="M32 9 48 31 32 53 16 31Z" fill="#fff1ba"/><path d="M32 13 45 31 32 49 19 31Z" fill="currentColor"/>',
+ '<ellipse cx="32" cy="36" rx="20" ry="21" fill="none" stroke="#a46337" stroke-width="8"/><ellipse cx="32" cy="34" rx="20" ry="21" fill="none" stroke="#ffda87" stroke-width="5"/><path d="M9 34 8 19 20 24 32 11 44 24 56 19 55 34 32 25Z" fill="currentColor"/><path d="M32 2 50 16 32 34 14 16Z" fill="#ffedbf"/>'
+ ];
+ return `<span class="relicArt r${t.tier??0}"><svg viewBox="0 0 64 64" aria-hidden="true">${shapes[slot]}<g transform="translate(32 ${[17,31,17][slot]}) scale(${slot===0?.68:1})"><path d="M0 -12 12 0 0 12 -12 0Z" fill="${c}" stroke="#3b2856" stroke-width="2"/><path d="M0 -10 0 10 10 0Z" fill="#241242" opacity=".4"/><path d="M0 -10 -10 0 0 -3 8 0Z" fill="white" opacity=".78"/></g>
+ ${t.boss>=0||t.bound?'<path fill="#ffe5a0" d="M52 2 54 8 60 10 54 12 52 19 50 12 44 10 50 8Z"/>':''}</svg></span>`;
+}
+const itemTitle=t=>bonds.itemName(t)+(t.plus?' +'+t.plus:'');
+function rack(g,k){
+ return `<div class="relicSlots">${bonds.slotsFor(g,k).map((t,i)=>btn('arm|'+k+'|'+i,
+  jewel(t||{slot:i})+'<span><small>'+bonds.slots[i]+'</small><b class="grade r'+(t?.tier||0)+'">'+(t?itemTitle(t):'Empty')+'</b></span>',{cls:t?'':'vacant'})).join('')}</div>`;
+}
+function armory(g,s,ui){
+ const B=bonds,k=ui.arm,d=g.bonds,i=ui.slot||0,v=B.totals(g,k),slots=B.slotsFor(g,k),set=ui.set||0;
+ const candidates=d.bag.filter(t=>t.slot===i&&(!t.bound||t.bound===k)&&!t.who).sort((a,b)=>b.tier-a.tier||b.id-a.id);
+ const other=d.bag.filter(t=>t.slot===i&&t.who&&t.who!==k&&!t.bound);
+ const command=(op,t,label,off=false,cls='')=>{
+  const cmd='bond|'+op+'|'+k+'|'+t.id;
+  return btn(cmd,ui.confirm===cmd?'Confirm salvage':label,{off,cls});
+ };
+ const piece=t=>{
+  const u=t.plus<5?B.upgrade(t):null,stat=B.stats[t.affix],bonus=B.effect(t);
+  const a=slots[i],delta=a?B.power(t)-B.power(a):0;
+  const full=v.sets[t.set]+(!t.who&&a?.set!==t.set?1:0);
+  return `<section class="campCard gearCard r${t.tier} ${t.who?'inUse':''}" data-key="piece-${t.id}">
+  <div class="treasure">${jewel(t)}<div><small class="grade">${B.names[t.tier]} · ${B.sets[t.set]}</small><h3>${itemTitle(t)}</h3></div></div>
+  <div><b>+${B.power(t)}% work</b> ${a&&!t.who?'<small class="'+(delta<0?'neg':'pos')+'">('+(delta>0?'+':'')+delta+'% base)</small>':''}
+  <p>${B.affixes[t.affix]} · +${bonus}% ${stat}</p>
+  ${t.bound?'<p class="gold">'+buddy(k)+' only · +12% '+B.stories[k].jobs.join(' & ')+'</p>':t.boss>=0?'<p class="gold">'+sea.isles[t.boss].monsters[4]+' · +15% '+sea.isles[t.boss].skill+' · +2 attack on hero</p>':''}</div>
+  <small class="${full>=2?'pos':''}">${t.who?'Active':'If worn'} · ${full}/3 · ${full>=2?B.bonuses[t.set]:'No set bonus'}${full===3?' · +25% XP':''}</small>
+  <div class="tools wrap">${command('equip',t,t.who?'Remove':a?'Swap':'Equip',false,t.who?'':'main')}${!t.who&&!t.bound?command('salvage',t,'Salvage · '+B.value(t)+' dust',false,'link gold'):''}</div>
+  ${u?`<details><summary>Enhance +${t.plus+1} · ${u.dust} dust</summary><p>+1% work and +${t.affix?2:1}% ${stat}. Guaranteed.</p>
+  ${kingdom.stock(s,u.items)}${command('upgrade',t,'Enhance · '+u.dust+' dust',d.dust<u.dust||!m11.canSpend(s,u.items))}</details>`:'<small class="gold">Fully enhanced</small>'}</section>`;
+ };
+ return `<div class="head"><h1>Armory</h1>${btn('kit|'+k,'Equipment')}</div>${partyNav(g,k,'arm')}
+ <div class="armBlock"><div class="head"><b>${buddy(k)} · ${B.bagSize(d)} / ${B.cap} stored</b><span class="gold">✦ ${d.dust} dust</span></div>
+ <p>+${v.work+v.gather}% gathering · +${v.work+v.craft}% processing · +${v.xp}% XP${v.attack?' · +'+v.attack+' attack':''}</p>
+ ${Object.keys(v.skills).map(skill=>'<small>+'+v.skills[skill]+'% '+SKILLS[skill].name+'</small>').join(' ')}
+ ${rack(g,k)}<details><summary>Sets, dust &amp; rarity</summary>
+ <p>Totals include talents and team abilities. Wear two pieces of the same set to activate its power. Three also grant +25% skill XP. Only the hero receives the attack bonus from boss gear.</p>
+ ${B.sets.map((name,j)=>'<p class="'+(v.sets[j]>=2?'pos':'')+'">'+v.sets[j]+'/3 · '+name+' · '+B.bonuses[j]+'</p>').join('')}
+ <p>${B.names.map((name,j)=>'<b class="grade r'+j+'">'+name+'</b>').join(' · ')}</p>
+ <p>Choose a set and slot to forge a piece with a random trait and rarity, win dungeon loot or send a companion on an expedition. Salvage spares to enhance a piece up to +5. Bound heirlooms take no space.</p>
+ <p>When full, a spare or the new drop becomes dust. The armory keeps one of each boss piece and protects equipped, enhanced and bound pieces. Make room before a new boss if all slots are protected.</p></details></div>
+ <div class="gearTabs">${B.slots.map((slot,j)=>btn('arm|'+k+'|'+j,slot+' · '+d.bag.filter(t=>t.slot===j&&(!t.bound||t.bound===k)&&(!t.who||t.who===k)).length,{on:j===i})).join('')}</div>
+ <div class="armGrid">${slots[i]?piece(slots[i]):''}
+ <details class="campCard smith" data-key="make${k}${i}" ${!slots[i]&&!candidates.length?"open":""}><summary>Forge a ${B.slots[i].toLowerCase()}</summary>
+ ${!open(g,'finn')?btn('route|finn','Restore Finn’s cabin first'):`<div class="tools wrap">${B.sets.map((name,j)=>btn('pattern|'+j,name,{on:set===j})).join('')}</div>
+ <p>2 pieces · ${B.bonuses[set]}<br>3 pieces · +25% XP</p>
+ ${kingdom.stock(s,B.forge)}${btn('bond|make|'+i+'|'+set,B.bagSize(d)>=B.cap?'Salvage a spare first':'Forge '+B.sets[set]+' '+B.slots[i],{cls:'main',off:!m11.canSpend(s,B.forge)||B.bagSize(d)>=B.cap})}`}</details></div>
+ <h2>Available · ${candidates.length}</h2>
+ <div class="armGrid">${candidates.map(piece).join('')||'<p class="quiet">No spare '+B.slots[i].toLowerCase()+'s. Defeat a dungeon boss or forge one above.</p>'}</div>
+ ${other.map(t=>btn('arm|'+t.who+'|'+i,itemTitle(t)+' · Worn by '+buddy(t.who)+' ›',{cls:'link gold'})).join('')}
+ ${k!=='hero'?btn('friend|'+k,'Back to '+buddy(k)+'’s story'):btn('seas|chart','Visit the Shattered Sea')}`;
+}
+
 function workers(g,s){
- return '<h1>Your party</h1><p>Each companion lives in a personal home. Keep food in stock to sustain their pace. No wages are charged.</p>'+
+ return '<h1>Your party</h1><p>Each companion lives in a personal home. Keep food in stock to sustain their pace. No wages are charged.</p>'+ (s.workers.length?formations(g,s):'')+
  (g.transfer?'<p class="gold">United import · '+g.transfer+' former workers shared their XP across the party. Spare tools went to storage.</p>':'')+
  PARTY.map(h=>{
  const w=s.workers.find(a=>a.key===h.id),j=w?.job&&ACTIVITIES[w.job];
  const why=j&&runtime(s).why[j.id];
  return `<section class="mate">${portrait(h.id)}<div><small>${h.home}</small><h2>${h.name}</h2><p class="gold">+20% · ${h.skills.map(k=>SKILLS[k].name).join(' & ')}</p><p>${w?homeStory(w):h.story}</p>
  ${!w?btn('route|'+h.id,ROUTES[h.id][0],''):`<div class="tools wrap"><select aria-label="${h.name} job" data-set="wjob|${w.id}">${jobOptions(g,s,w.job)}</select>${btn('kit|'+h.id,'Equipment')}</div>
- <small>${j?'Lv. '+workerLevel(w,j.skill)+' · '+pct(w._p*efficiency(s))+' speed':'Idle'} · ${fmt(foodOf(w)*(g.realm.decree===1?.5:1))} food/h</small>
+ <small>${j?'Lv. '+workerLevel(w,j.skill)+' · '+pct(w._p*efficiency(s))+' speed':'Idle'} · ${fmt(foodOf(w)*bonds.food(g,w.key)*(g.realm.decree===1?.5:1))} food/h</small>
  <p class="neg">${why?.lack?'Needs '+lower(why.lack):why?.full?'Storage limit reached':why?.nothing?'Waiting for materials or demand':''}</p>`}
- </div>${w?kingdom.companion(g,s,w):''}</section>`
+ </div>${w?'<div class="personExtra">'+btn('friend|'+h.id,'<b>'+bondLabel(g,h.id)+'</b><span>›</span>',{cls:'bondLink'})+'</div>'+kingdom.companion(g,s,w):''}</section>`
  }).join('')+`<label class="check"><input type="checkbox" data-set="autoEquip" ${s.autoEquip?'checked':''}>Auto equip spare tools for active jobs</label><label class="check"><input type="checkbox" data-set="fdOn" ${s.foodDrive.on?'checked':''}>Divert 30% of non-food work to farming below ${s.foodDrive.hours} h of food</label>`;
 }
 function equipment(g,s,ui){
@@ -4528,11 +4958,12 @@ function equipment(g,s,ui){
   const options=candidates.filter(i=>i!==now&&s.stock[i]>=1);
   const xp=a.xp[kind?.skill]||0;
   return `<div class="slot">${itemIcon(now||candidates[0],now?'':'worn')}<div><small>${jewel?jewel+' +'+(k==='pearl'?8:12)+'%':SKILLS[kind.skill].name+' · Lv. '+levelOf(xp)}</small>
-  <b>${now?ITEMS[now].name+(jewel?'':' ×'+ITEMS[now].mult):jewel?'Empty socket':'Worn '+kind.name}</b>${jewel?'':skillBar(xp)}</div>
+  ${jewel?'':quality(ITEMS[now])}<b>${now?ITEMS[now].name+(jewel?'':' ×'+ITEMS[now].mult):jewel?'Empty socket':'Worn '+kind.name}</b>${jewel?'':skillBar(xp)}</div>
   <div class="tools wrap">${now?btn('item|'+now,'Details',{cls:'link'})+btn('wear|'+key+'|'+k+'|','Remove'):''}${options.map(i=>btn('item|'+i,ITEMS[i].name+' ⓘ',{cls:'link'})+btn('wear|'+key+'|'+k+'|'+i,'Equip '+ITEMS[i].name+(jewel?'':' · '+compareTool(ITEMS[i],now)),{cls:'main'})).join('')}${!options.length&&!now?btn('item|'+candidates[0],'Find '+ITEMS[candidates[0]].name):''}</div></div>`
  };
  const tools=Object.keys(TOOL_KINDS);
  return `<h1>Equipment</h1><div class="tools wrap">${team.map(w=>btn('kit|'+(w.key||'hero'),names(w),{cls:w===a?'main':''})).join('')}</div>
+ <div class="tools wrap">${btn('arm|'+key,'Armory · '+bonds.worn(g,key).length+' / 3',{cls:'main'})}${!hero?btn('friend|'+key,bondLabel(g,key)):''}</div>${rack(g,key)}
  <div class="kit"><div>${tools.slice(0,3).map(slot).join('')}</div><div class="figure">${portrait(key)}<h2>${names(a)}</h2><small>${a.job?ACTIVITIES[a.job].name:'Resting'}</small></div><div>${tools.slice(3,6).map(slot).join('')}</div></div>
  <div class="sockets">${tools.slice(6).map(slot).join('')}</div><div class="sockets">${Object.keys(gems).map(slot).join('')}</div>
  <p class="quiet">Set gems for a speed bonus. Tools stay assigned between jobs. ${hero?'':'+20% in '+h.skills.join(' & ')+'. Level 5 in a skill grants +10% speed there. Level 10 in '+h.skills[0]+' reduces food needs by 15%. Removing a tool while working pauses auto equip.'}</p>`;
@@ -4567,7 +4998,7 @@ function gearSheet(g,s,id,confirm){
  const parts=salvage(id),full=parts.some(([k,n])=>s.stock[k]+n>capacity(s));
  const bonus=it.tool?'×'+it.mult+' '+SKILLS[it.skill].name:gems[id]+' +'+(id==='pearl'?8:12)+'%';
  return `<div class="head">${itemIcon(id)}<h2 class="grow">${it.name}</h2>${btn('close','Close')}</div>
- <div class="head"><b class="pos">${bonus}</b><b>${fmt(s.stock[id])} in store</b></div>
+ ${it.tool?quality(it):''}<div class="head"><b class="pos">${bonus}</b><b>${fmt(s.stock[id])} in store</b></div>
  ${itemNotes(id)}
  <ul class="rows">${team.map(a=>`<li><div class="grow"><h3>${a.name}</h3><small>${a.current?ITEMS[a.current].name:it.tool?'Worn '+TOOL_KINDS[slot].name:'Empty socket'}</small>${it.tool&&a.current!==id?'<p class="'+(it.mult>(ITEMS[a.current]?.mult||1)?'pos':'neg')+'">'+compareTool(it,a.current)+'</p>':''}</div>
  ${a.current===id?'<b class="pos">✓ Equipped</b>':s.stock[id]>=1?btn('wear|'+a.key+'|'+slot+'|'+id,'Equip',{cls:'main'}):''}</li>`).join('')}</ul>
@@ -4576,7 +5007,7 @@ ${it.legend?btn('voyages','Found on expeditions'):it.tool?btn('source|smithing',
  ${parts.length&&s.stock[id]>=1?`<div class="head"><small>${full?'Free up storage first':'Recover '+parts.map(([k,n])=>n+' × '+ITEMS[k].name).join(', ')}</small>${full?'':btn('scrap|'+id,confirm==='scrap|'+id?'Confirm dismantle':'Dismantle 1')}</div>`:''}`;
 }
 
-return { finished, track, handbook, topbar, strip, settlement, report, skills, inventory, itemSheet, foodSheet, character, guide, workers, world, projects };
+return { friend, armory, finished, track, handbook, topbar, strip, settlement, report, skills, inventory, itemSheet, foodSheet, character, guide, workers, world, projects };
 })();
 const m0 = (() => {
 const { runtime } = m1;
@@ -4614,6 +5045,72 @@ const TABS = [['character', 'Character', uiIcon('person')], ['skills', 'Skills',
   ['inventory', 'Inventory', uiIcon('chest')], ['projects', 'Projects', itemIcon('iron_hammer')], ['world', 'World', uiIcon('map')]];
 const ui = { tab: 'settlement', sub: { settlement: 'overview', workers: 'crews' }, skill: 'woodcutting', amount: 1, lot: 10, kind: 'all', onlyMine: true,
   filter: 'all', sort: 'level', page: 0, open: null, sheet: null, report: null, confirm: null, exportCode: '', saveNote: '', canDownload: false, allRates: false };
+// Device preferences stay outside save codes. Only user input unlocks audio.
+const sound=(()=>{
+ const clips={},live=new Set(),key='ek-sound';
+ let context,music,starting=false,lastFx=-2000;
+ function load(){
+  try{
+   const prefs=JSON.parse(localStorage.getItem(key));
+   for(const k of ['music','effects'])ui[k]=prefs?.[k]===true;
+  }catch{}
+ }
+ function buffer(name){
+  return clips[name]??=fetch(name+'.mp3').then(r=>{
+   if(!r.ok)throw Error('Missing audio');
+   return r.arrayBuffer();
+  }).then(bytes=>context.decodeAudioData(bytes)).catch(()=>{delete clips[name];return null});
+ }
+ const enabled=k=>!document.hidden&&!paused&&ui[k];
+ function play(clip,loop,volume){
+  const node=context.createBufferSource(),gain=context.createGain();
+  gain.gain.value=volume;node.buffer=clip;node.loop=loop;
+  node.connect(gain);gain.connect(context.destination);
+  node.onended=()=>{node.disconnect();gain.disconnect();live.delete(node)};
+  node.start();return node;
+ }
+ async function startMusic(){
+  if(!enabled('music')||music||starting||!context)return;
+  starting=true;
+  const clip=await buffer('greenvale');
+  starting=false;
+  if(enabled('music')&&clip)music=play(clip,true,.30);
+ }
+ function unlock(){
+  if((!ui.music&&!ui.effects)||paused||document.hidden)return;
+  try{
+   context??=new (window.AudioContext||window.webkitAudioContext)();
+   if(context.state==='suspended')context.resume().catch(()=>{});
+   startMusic();
+  }catch{ui.music=ui.effects=false;toast('This browser does not support game audio')}
+ }
+ async function fx(name){
+  if(!name||!context||!enabled('effects')||context.state!=='running')return;
+  const time=performance.now();
+  if(time-lastFx<(name==='win'?300:1500))return;
+  lastFx=time;
+  const clip=await buffer(name);
+  if(clip&&enabled('effects'))live.add(play(clip,false,name==='win'?.18:.22));
+ }
+ function stop(){
+  if(music){music.stop();music=null}
+  for(const node of live)node.stop();live.clear();
+ }
+ function toggle(k){
+  ui[k]=!ui[k];
+  try{localStorage.setItem(key,JSON.stringify({music:!!ui.music,effects:!!ui.effects}))}catch{}
+  if(!ui.music&&music){music.stop();music=null}
+  if(!ui.effects){for(const node of live)node.stop();live.clear()}
+  unlock();if(k==='effects'&&ui.effects){lastFx=-2000;context?.resume().then(()=>fx('win')).catch(()=>{})}
+ }
+ document.addEventListener('pointerdown',unlock,{passive:true});
+ document.addEventListener('keydown',unlock);
+ document.addEventListener('visibilitychange',()=>document.hidden?stop():unlock());
+ addEventListener('pagehide',stop);
+ addEventListener('pageshow',unlock);
+ load();return {toggle,fx,stop};
+})();
+
 let state, s, last = Date.now(), lastSave = 0, storage = null, downloads = null, paused = false, levels = {};
 const me = Math.random().toString(36).slice(2);
 
@@ -4621,7 +5118,7 @@ const me = Math.random().toString(36).slice(2);
 function openStorage() {
   try { const k = 'elempi-kingdoms.test'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; } catch { return null; }
 }
-function use(next) { ui.manual=false;ui.review=null; ui.hall=null;ui.water=null;ui.book=null;ui.wild=false;state = next; ui.findCount=Object.keys(state.realm.finds).length; ui.trip=false;ui.queueOpen=false;ui.route=null;ui.planner="hero"; s = state.settlements[0]; settle(state, s);  levels = levelsNow(); }
+function use(next) { ui.arm=null;ui.friend=null;ui.manual=false;ui.review=null; ui.hall=null;ui.water=null;ui.book=null;ui.wild=false;state = next; ui.lootCount=state.bonds.next;ui.findCount=Object.keys(state.realm.finds).length; ui.trip=false;ui.queueOpen=false;ui.route=null;ui.planner="hero"; s = state.settlements[0]; settle(state, s);  levels = levelsNow(); }
 const levelsNow = () => Object.fromEntries(SKILL_IDS.map((k) => [k, levelOf(state.player.xp[k])]));
 
 function start(hot) {
@@ -4648,11 +5145,12 @@ function away(seconds) {
   const r = catchUp(state, seconds);
   if (seconds >= 120 && (state.player.job || s.workers.length || r.rows.length)) ui.report = r;
   levels = levelsNow();
+  runtime(s).lastAction=null;
 }
 // Only one open tab may own the save.
 function claim() { try { storage?.setItem('elempi-crown.owner', me); } catch { /* storage full */ } }
 addEventListener('storage', (e) => {
-  if (e.key === 'elempi-crown.owner' && e.newValue && e.newValue !== me && !paused) { paused = true; $('pause').hidden = false; }
+  if (e.key === 'elempi-crown.owner' && e.newValue && e.newValue !== me && !paused) { paused = true;sound.stop(); $('pause').hidden = false; }
 });
 $('resume').addEventListener('click', () => location.reload());
 
@@ -4666,13 +5164,20 @@ function tick() {
   else for (let left = dt; left > 1e-4; left -= 1) step(state, Math.min(1, left));
   if (++beat % 2 && dt <= 30) return;
   
+  const rt=runtime(s);
+  if(dt<=2&&rt.lastAction)sound.fx(({woodcutting:'axe',mining:'pick',smithing:'forge'})[rt.lastAction]);
+  rt.lastAction=null;
+  if(ui.lootCount<state.bonds.next&&dt<3)sound.fx('win');
+  ui.lootCount=state.bonds.next;
   const finds=Object.keys(state.realm.finds).length;
+  if(finds>ui.findCount)sound.fx('win');
   if(finds>ui.findCount)toast('New relic on display · Settlement → Museum');
   ui.findCount=finds;
-  for (const g of act.claimGoals(state)) if(!state.guideOff)toast(`${g.title} complete`);
+  for (const g of act.claimGoals(state)) {sound.fx('win');if(!state.guideOff)toast(`${g.title} complete`)}
   for (const k of SKILL_IDS) {
     const l = levelOf(state.player.xp[k]);
     if (l > levels[k]) {
+      sound.fx('win');
       const fresh = ACTIVITY_LIST.filter((a) => a.skill === k && !a.standing && a.level > levels[k] && a.level <= l && !a.toolRecipe);
       toast(`${SKILLS[k].name} level ${l}${fresh.length ? `. New: ${fresh.map((a) => a.name.toLowerCase()).join(', ')}` : ''}`);
     }
@@ -4717,8 +5222,9 @@ addEventListener('pagehide', () => {if(!document.hidden)save()});
 function render() {
   view.track(state,s);
   patch($('top'), view.topbar(state, s));
-  let body=ui.manual?view.handbook(state,s,ui):view[ui.tab](state,s,ui);
-  patch($('view'), (!ui.manual&&ui.report ? view.report(ui.report) : '') + (ui.tab==='settlement' ? '' : view.guide(state,s,ui)) + body);
+  const special=ui.arm||ui.friend;
+  let body=ui.arm?view.armory(state,s,ui):ui.friend?view.friend(state,s,ui):ui.manual?view.handbook(state,s,ui):view[ui.tab](state,s,ui);
+  patch($('view'), (!special&&!ui.manual&&ui.report ? view.report(ui.report) : '') + (special||ui.tab==='settlement' ? '' : view.guide(state,s,ui)) + body);
   patch($('strip'), view.strip(state, s));
   patch($('nav'), TABS.map(([id, label, icon]) => `<button type="button" data-do="tab|${id}"${ui.tab === id ? ' aria-current="page"' : ''}>${icon}<span>${label}</span></button>`).join(''));
   $('view').className = ui.manual?'reference':ui.tab;
@@ -4739,7 +5245,7 @@ function showToast() {
 }
 
 // Commands ---------------------------------------------------------------
-const goTo = (tab, sub) => { ui.manual=false;ui.review=null; ui.hall=null;ui.water=null;ui.book=null;ui.wild=false; if(tab!=='world')ui.original=false; if (ui.tab !== tab) scrollTo(0, 0); ui.tab = tab; if (sub) ui.sub[tab] = sub; ui.sheet = null; };
+const goTo = (tab, sub) => { if(ui.arm||ui.friend)scrollTo(0,0);ui.arm=null;ui.friend=null;ui.manual=false;ui.review=null; ui.hall=null;ui.water=null;ui.book=null;ui.wild=false; if(tab!=='world')ui.original=false; if (ui.tab !== tab) scrollTo(0, 0); ui.tab = tab; if (sub) ui.sub[tab] = sub; ui.sheet = null; };
 const twice = (key) => { if (ui.confirm === key) { ui.confirm = null; return true; } ui.confirm = key; setTimeout(() => { if (ui.confirm === key) ui.confirm = null; }, 4000); return false; };
 function adopt(code) {
   let next;
@@ -4748,6 +5254,16 @@ function adopt(code) {
   return { ok: true, msg: 'Save loaded' };
 }
 const COMMANDS = {
+  sound:k=>sound.toggle(k),
+  friend:k=>{goTo('workers');ui.friend=k;scrollTo(0,0)},
+  arm:(k,n)=>{goTo('character');ui.arm=k;ui.slot=n==null?(state.bonds.bag.find(t=>t.bound===k)||state.bonds.bag.find(t=>!t.who&&!t.bound))?.slot||0:+n;ui.confirm=null;scrollTo(0,0)},
+  pattern:n=>{ui.set=+n},
+  bond:(op,k,n)=>{
+   if(op==='salvage'&&!twice('bond|'+op+'|'+k+'|'+n))return;
+   const result=bonds.act(state,op,k,+n);
+   if(result.ok&&['return','upgrade','learn','make'].includes(op))sound.fx('win');
+   return result;
+  },
   hall:(page,i)=>{goTo('projects');ui.hall=page;ui.firstPort=Number(i)||0;scrollTo(0,0)},
   district:()=>guild.claim(state),
   sign:(i,stamp)=>twice('sign|'+i+'|'+stamp)?guild.sign(state,+i,stamp):undefined,
@@ -4916,11 +5432,12 @@ async function handle(table, el, attr) {
   if (r?.ok === false && name === 'rule') {
     el.value = s.rules[args[0]]?.[args[1]] ?? '';
   }
+  if(r?.msg&&/joined your party|· Complete/.test(r.msg))sound.fx('win');
   if (r?.msg) toast(r.msg);
   const startedWorkshop=name==='station'&&!state.goals.learn_local;
   view.track(state,s);
   if(startedWorkshop&&state.goals.learn_local&&!state.guideOff&&view.finished(state))toast('Tutorial complete · Your island workshop runs offline');
-  if(['district','sign','tale','mill','schedule','oneAxe','station','punch','autofight','endpatrol','withdraw','seaForge','seaUpgrade','seaShip','seaRelic','seaShift','seaRush','seaMode','pledge','battleStart','page','adjust','finishTrail','drink','cabin','sail','collect','auto','deliver','decree','enqueue','stock','forever','improve','specialize','drop','build','wjob','wear','do'].includes(name))save();
+  if(['bond','district','sign','tale','mill','schedule','oneAxe','station','punch','autofight','endpatrol','withdraw','seaForge','seaUpgrade','seaShip','seaRelic','seaShift','seaRush','seaMode','pledge','battleStart','page','adjust','finishTrail','drink','cabin','sail','collect','auto','deliver','decree','enqueue','stock','forever','improve','specialize','drop','build','wjob','wear','do'].includes(name))save();
   render();
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) handle(COMMANDS, b, 'data-do'); });
@@ -4937,15 +5454,17 @@ return {  };
 })();
 </script>
 <dialog id="bulletin" aria-label="Island news"><form class="cap" method="dialog"><b>Elempi Kingdoms</b><button>Close</button></form><div class="dispatch">
-<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.9.0</span><h2>Island news</h2></div>
+<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.9.2</span><h2>Island news</h2></div>
 <section><span>FIRST PLAYTEST</span>
 <h3>Can you bring Finn home?</h3>
 <p>Gather 55 pine logs and 20 stone. Open Projects to repair Finn’s cabin, then put him to work in Party. Try fishing while he cuts timber.</p>
 <p>What took the longest to figure out? Tell us where you got stuck, or what you built on your second visit.</p>
-<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.9.0%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
+<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.9.2%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
 <div role="status" class="sharing"></div>
 <small>Opens your email app. No save data is attached. You can also write to contact@elempigames.com.</small></section>
 <section><span>RELEASE NOTES</span><h3>What’s new</h3>
+<p><strong>0.9.2 · Three Stars</strong><br>Visit Party to earn trust with Finn, Mira and Borin. Follow nine personal expeditions, choose talents and unlock team abilities. Visit Character → Armory to forge, equip and enhance keepsakes. Six bosses now drop signature gear.</p>
+<p><strong>0.9.1 · Sounds of Greenvale</strong><br>Look for the three stars of ELEMPI Games on the new crest. Tap Character to enable music or sound effects separately on this device.</p>
 <p><strong>0.9.0 · Guild Hall</strong><br>Visit Projects → Guild Hall to fulfil contracts, collect five castle rewards and help six ports open partner workshops. Specializations and island tasks now speed up construction. Schedule automatic wonder deliveries and preview the next stage.</p>
 <p>Stop a patrol after a set number of wins, sigils or a target combat level. Existing repeat patrols finish after up to ten more wins. Your progress carries over.</p>
 <p><strong>0.8.1 · Kingdom Handbook</strong><br>Learn with Finn, Borin and Mira in 17 optional steps, from your first pine logs to an island workshop. Open Handbook in Settlement or Character to replay lessons, trace recipes or resume a hidden guide. Existing progress counts.</p>
