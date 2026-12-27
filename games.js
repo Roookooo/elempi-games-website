@@ -2,13 +2,13 @@
 // Add future ELEMPI Games releases to this array to render them automatically.
 export const GAMES = [
   {
-    id: "elempi-kingdoms",
-    title: "Elempi Kingdoms",
+    id: "peasant-no-more",
+    title: "Peasant No More",
     featured: true,
     status: "Public Alpha",
-    playUrl: "https://elempigames.com/kingdoms/",
+    playUrl: "https://elempigames.com/peasant/",
     ctaLabel: "Play Alpha",
-    summary: "Start with a tent and a worn axe. Rebuild Finn’s cabin, gather three companions and turn your island into a kingdom at your own pace.",
+    summary: "You quit your lord’s estate with an axe and a grudge. Build a home, hire Bert and try to remember why you hated having a boss.",
   },
   {
     id: "wood-splitting-asmr",
