@@ -4,6 +4,7 @@ const src=readFileSync(new URL('../kingdoms/index.html',import.meta.url),'utf8')
 const {m1:w,m3:r,m7:a,m10:state,m12:projects,m13:e,m15:actions,m18:saves}=await import('data:text/javascript;base64,'+Buffer.from(src.slice(src.indexOf('const m2 ='),src.indexOf('const m19 ='))+'export {m1,m3,m7,m10,m12,m13,m15,m18}').toString('base64'));
 function party(){
  const g=state.newGame(1700000000000,110),s=g.settlements[0];
+ g.sea.paced=false; // Isolate speed checks from construction timers.
  for(const id of ['finn','pinewood','mira','ironpeak','borin']){
   Object.assign(s.stock,r.ROUTES[id][2]);projects.contribute(g,s,id);
  }

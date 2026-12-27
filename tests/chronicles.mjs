@@ -7,6 +7,7 @@ const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-7,x+' != '+y);
 assert.equal(data.PAGES.length,13);
 assert.equal(data.COLLECTIONS.flatMap(c=>c[2]).length,15);
 const [g,s]=fresh();
+g.sea.paced=false; // Classic construction fixture. Guild construction is covered by sea.mjs.
 function supply(cost){
  for(const [k,n] of Object.entries(cost)){
   assert.ok(db.ITEMS[k]&&a.ACTIVITY_LIST.some(job=>job.out[k]),k);
