@@ -49,7 +49,7 @@ const trophies = [
 ]
 const incidents = [
  ['A suspiciously productive Monday','Bert has finished tomorrow’s work. He requests yesterday off.',['Give him yesterday',{Planks:10}],['Ask for last Friday too',{Stone:18}]],
- ['A letter from the king','The king sends his warmest regards. A small cart follows, loaded with his coldest leftovers.',['Keep the leftovers',{Turnips:24}],['Dismantle the cart',{Logs:20}]],
+ ['A letter from the king','The king sends his warmest regards. A small cart follows, loaded with his coldest leftovers.',['Keep the leftovers',{Turnips:24}],['Dismantle the cart',{Planks:12},'Excellent. Now we have twelve planks and a very confused horse.']],
  ['Trial by cabbage','A neighbour accuses Bert of stealing a cabbage. “I demand to face my accuser,” says Bert, buttering a fork.',['Accept a settlement',{Turnips:18}],['Sell tickets',{Seals:2}]],
  ['The annual audit','A clerk asks how many people work here. Bert says, “About half of us.”',['Keep the paperwork',{Seals:3}],['Keep his desk',{Planks:16}]],
  ['The village fair','Bert wins the prize for best scarecrow. He was waiting for a lift.',['Take the trophy',{Iron:4}],['Take the hay cart',{Logs:26}]],
