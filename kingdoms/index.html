@@ -421,7 +421,7 @@ background:linear-gradient(105deg,#251d30 35%,#3e2d3966),repeating-linear-gradie
 .patrol input{width:90px;font-size:16px}.dispatchBox{margin-top:12px}
 .dispatchBox .orders,.hall details{margin-top:12px}.tender .main{margin-top:3px}
 /* Three stars · personal journeys and armory */
-.brand img{width:128px;vertical-align:middle}
+.brand img{width:190px;max-width:100%;height:auto;vertical-align:middle}
 .town.opening{min-height:clamp(178px,28vw,282px);background-size:max(100%,560px) auto;background-position:60% 1.6%;background-image:url(world.webp)}
 .town.opening:after{background:linear-gradient(90deg,#18132cdb,#1713290a 70%),linear-gradient(0deg,#1b142bc2,transparent 58%)}
 .opening img{display:block;width:clamp(236px,35vw,352px);max-width:100%;filter:drop-shadow(0 5px 10px #110c24a1)}
@@ -429,7 +429,7 @@ background:linear-gradient(105deg,#251d30 35%,#3e2d3966),repeating-linear-gradie
 .opening p{font-size:13px}.opening button{position:absolute;right:14px;bottom:14px}
 .soundPanel,.soundPanel .tools,.roster,.jobline,.treasure,.armBlock .head{display:flex;align-items:center;gap:8px}
 .soundPanel{justify-content:space-between;flex-wrap:wrap}
-.soundPanel img{object-fit:contain}
+.soundPanel img{height:auto;object-fit:contain}
 .soundPanel .sound{font-size:13px;min-height:40px;padding:6px 12px}
 .campCard,.teams,.armBlock,.camp{border:1px solid #49425e;border-radius:15px;background:#211e32;padding:15px}
 .campCard,.armBlock,.bondGrid,.bondGrid>div,.armGrid,.branches,.branches>div,.pairing,.relicSlots,.gearTabs{display:grid;align-content:start;gap:10px;grid-template-columns:minmax(0,1fr)}
@@ -478,7 +478,7 @@ background:linear-gradient(105deg,#251d30 35%,#3e2d3966),repeating-linear-gradie
  .relicSlots button,.roster button{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center;padding:7px 3px;gap:4px;font-size:12px}
  .relicSlots small{font-size:11px}.relicSlots .relicArt{width:44px}
  .gearTabs button{padding:6px 2px;font-size:13px}
- .campCard,.armBlock,.teams{padding:12px}.soundPanel .sound{padding:6px 8px}.soundPanel img{width:98px}
+ .campCard,.armBlock,.teams{padding:12px}.soundPanel .sound{padding:6px 8px}.soundPanel img{width:clamp(128px,40vw,156px)}
  .bondLink{padding:10px;white-space:normal}.tactic{padding:8px}
 }
 .f0{--x:0%}
@@ -4333,7 +4333,7 @@ const lower = (id) => ITEMS[id].name.toLowerCase();
 
 function topbar(state, s) {
   const rt = runtime(s), m = money(state, s), h = foodHours(s);
-  return `<div class="brand"><img src="studio.webp" alt="ELEMPI Games"></div>${btn('tab|projects',itemIcon('iron_hammer')+'<span><b>'+Object.keys(ROUTES).filter(id=>open(state,id)).length+' / 9</b><small>projects</small></span>')}
+  return `<div class="brand"><img src="fireflies.webp" width="190" height="63" alt="ELEMPI Games"></div>${btn('tab|projects',itemIcon('iron_hammer')+'<span><b>'+Object.keys(ROUTES).filter(id=>open(state,id)).length+' / 9</b><small>projects</small></span>')}
 ${btn('tab|workers', `${uiIcon('people')}<span><b>${rt.heads}/3</b><small>${rt.idle ? rt.idle + ' idle' : 'party'}</small></span>`, { label: 'Population' })}
 ${btn('food', `${itemIcon('bread')}<span><b class="${rt.heads && h < 0.5 ? 'neg' : ''}">${rt.heads ? duration(h * 3600) : fmt(foodReserve(s))}</b><small>food</small></span>`, { label: 'Food reserves' })}`;
 }
@@ -4819,7 +4819,7 @@ const toolGrade=it=>it?.legend?4:[0,1,2,3,5][it?.tier||0];
 const quality=it=>'<small class="grade r'+toolGrade(it)+'">'+bonds.names[toolGrade(it)]+'</small>';
 const buddy=k=>PARTY.find(h=>h.id===k)?.name||'Hero';
 function soundPanel(ui){
- return '<div class="soundPanel"><img src="studio.webp" width="116" height="39" alt="ELEMPI Games"><div class="tools">'+
+ return '<div class="soundPanel"><img src="fireflies.webp" width="156" height="52" alt="ELEMPI Games"><div class="tools">'+
  ['music','effects'].map(k=>btn('sound|'+k,(k==='music'?'Music':'Effects')+(ui[k]?' on':' off'),{on:ui[k],cls:'sound'})).join('')+'</div></div>';
 }
 function bondLabel(g,k){
@@ -5464,7 +5464,7 @@ return {  };
 <small>Opens your email app. No save data is attached. You can also write to contact@elempigames.com.</small></section>
 <section><span>RELEASE NOTES</span><h3>What’s new</h3>
 <p><strong>0.9.2 · Three Stars</strong><br>Visit Party to earn trust with Finn, Mira and Borin. Follow nine personal expeditions, choose talents and unlock team abilities. Visit Character → Armory to forge, equip and enhance keepsakes. Six bosses now drop signature gear.</p>
-<p><strong>0.9.1 · Sounds of Greenvale</strong><br>Look for the three stars of ELEMPI Games on the new crest. Tap Character to enable music or sound effects separately on this device.</p>
+<p><strong>0.9.1 · Sounds of Greenvale</strong><br>Tap Character to enable music or sound effects separately on this device.</p>
 <p><strong>0.9.0 · Guild Hall</strong><br>Visit Projects → Guild Hall to fulfil contracts, collect five castle rewards and help six ports open partner workshops. Specializations and island tasks now speed up construction. Schedule automatic wonder deliveries and preview the next stage.</p>
 <p>Stop a patrol after a set number of wins, sigils or a target combat level. Existing repeat patrols finish after up to ten more wins. Your progress carries over.</p>
 <p><strong>0.8.1 · Kingdom Handbook</strong><br>Learn with Finn, Borin and Mira in 17 optional steps, from your first pine logs to an island workshop. Open Handbook in Settlement or Character to replay lessons, trace recipes or resume a hidden guide. Existing progress counts.</p>
