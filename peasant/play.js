@@ -195,7 +195,7 @@ function combatPanel(){
  const stats=combatStats(s)
  const running=s.people[0].task===fight
  const options=foes.slice(0,latestEnemy(s)+1).map((enemy,index)=>
-  '<option value="'+index+'" '+(index===s.target?'selected':'')+'>'+enemy+' · '+s.wins[index]+' wins</option>').join('')
+  '<option value="'+index+'" '+(index===s.target?'selected':'')+'>'+enemy+'</option>').join('')
  const hp=(name,amount,max)=>'<div class="line"><span>'+name+'</span><b>'+Math.max(0,amount)+' / '+max+' HP</b></div>'+bar(Math.max(0,amount)/max)
  const prize=s.owners[id]===-2?'35% chance · guaranteed by win 3':'Collected'
  return '<div class="job duel" id="j'+fight+'"><div class="line"><h3>'+icon('Weapon')+'Auto battle</h3>'+
@@ -264,6 +264,23 @@ function bag(){
  if(bagPage==='Stores')return menu+'<section><h2>Stores</h2>'+jobs.filter(j=>j[5]<=s.stage).map(([k])=>'<div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+s.stock[k]+'</b></div>').join('')+'</section>'
  return menu+'<section><h3>Save game</h3><p>'+(storageOK?'Saved on this device.':'Automatic saving unavailable.')+' Up to 24 hours of work per absence.</p><div class="row">'+btn('export','Export save')+'<label class="file">Import save<input hidden type="file" accept=".json"></label></div></section>'
 }
+const bertOutfitReplies = {
+ Head: 'Does this make me look like I’m in charge? Tell me it doesn’t.',
+ Body: 'Pockets! Finally, somewhere to keep my resignation.',
+ Feet: 'Excellent. Now I can leave work in comfort.',
+ Ring: 'If this is for a long service award, I’d still prefer a chair.'
+}
+function updatePanel(current, next){
+ if(current.outerHTML===next.outerHTML)return
+ const containsPicker=current.querySelector('#opponent')&&next.querySelector('#opponent')
+ if(containsPicker&&current.childElementCount===next.childElementCount){
+  // Keep the native picker connected while health and supplies update.
+  current.className=next.className
+  Array.from(next.children).forEach((child,index)=>updatePanel(current.children[index],child))
+ }else{
+  current.replaceWith(next.cloneNode(true))
+ }
+}
 function render(force=false){
  const sig=JSON.stringify([s.stage,s.stock,s.weapon,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.people.map(p=>[p.task,p.gear,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
  if(!force&&sig===dirty)return
@@ -275,7 +292,7 @@ function render(force=false){
  for(let i=0;i<temp.children.length;i++){
  const a=root.children[i],b=temp.children[i]
  if(!a)root.append(b.cloneNode(true))
- else if(a.outerHTML!==b.outerHTML)a.replaceWith(b.cloneNode(true))
+ else updatePanel(a,b)
  }
  while(root.children.length>temp.children.length)root.lastChild.remove()
 }
@@ -300,7 +317,12 @@ root.onclick=e=>{
   note(reply?'Bert · “'+reply+'”':'Received '+ingredients(reward))
  }
  if(a==='wearer')wearer=i
- if(a==='wear')wear(s,i,s.owners[i]===wearer?-1:wearer)
+ if(a==='wear'){
+  const recipient=s.owners[i]===wearer?-1:wearer
+  if(wear(s,i,recipient)&&recipient===1){
+   note('Bert · “'+bertOutfitReplies[trophies[i].slot]+'”')
+  }
+ }
  if(a==='hunt'){
   targetEnemy(s,i)
   actor=0
@@ -316,7 +338,9 @@ root.onclick=e=>{
  }
  if(a==='start'&&assign(s,actor,i)){note(actor?'Bert · “'+bertJobs[jobs[i][0]]+'”':'Started · '+title(i))}
  if(a==='stop')assign(s,i,-1)
- if(a==='gear'&&upgrade(s,i))note('Equipped. The old one is now a family heirloom.')
+ if(a==='gear'&&upgrade(s,i)){
+  note(i===1?'Bert · “A better tool? I’ll need a worse excuse.”':'Equipped. The old one is now a family heirloom.')
+ }
  if(a==='export'){
  const link=document.createElement('a');link.download='Peasant-No-More.json';link.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
  }
