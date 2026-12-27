@@ -37,7 +37,28 @@ nav button{white-space:nowrap;font-size:clamp(12px,3.55vw,15px)}
 .slots{margin:12px 0}
 .slots div{background:#1b1b26;color:#c5bfc9;border-radius:10px;padding:9px;font-size:13px}
 .slots strong{font:600 14px system-ui}
-select{max-width:100%;width:100%;border:1px solid #625373;border-radius:9px;padding:10px;background:#1a1826;color:#ffdfa9;font:inherit;margin:12px 0}
+#opponent{display:flex;align-items:center;text-align:left;width:100%;margin:12px 0;background:#191925;border:1px solid #625373;color:#ffdfa9;font-size:15px}
+#opponent::after{content:'⌄';margin-left:auto;padding-left:8px;color:#ffcb77}
+body:has(dialog[open]){overflow:hidden}
+.game-box{width:min(92%,420px);max-height:85dvh;border:1px solid #69584d;border-radius:17px;background:#242431;color:#fff4db;box-shadow:0 12px 60px #0009;padding:18px}
+.game-box::backdrop{background:#090914c2}
+.game-box h3{font-size:23px}
+#opponents[open]{display:flex;flex-direction:column;padding:0;overflow:hidden}
+#opponents .line{padding:12px 16px;border-bottom:1px solid #444051}
+#opponents [data-close]{padding:6px;min-width:42px;font-size:21px}
+.opponent-list{padding:6px 9px 10px;overflow:auto;overscroll-behavior:contain}
+.opponent-list button{display:flex;align-items:center;gap:8px;text-align:left;width:100%;background:transparent;padding:10px 9px;border:1px solid transparent}
+.opponent-list .icon{margin:0;width:26px;height:26px}
+.opponent-list strong{font:650 15px system-ui}
+.opponent-list span{display:block;font:400 13px system-ui;margin-top:3px}
+.opponent-list .drop{margin-left:auto;color:#efcd94;white-space:nowrap;font-size:12px}
+.opponent-list [aria-pressed=true]{background:#423643;border-color:#c0945b;color:#ffcf80}
+.opponent-list [aria-pressed=true] strong::after{content:'Selected';display:block;font:600 12px system-ui;margin-top:3px}
+.opponent-list button:focus-visible{outline:2px solid #ffcb77;outline-offset:-2px}
+#stop-box p{color:#ffd38b;font-weight:600;margin:16px 0 6px}
+#stop-box .line{margin-top:20px}
+#stop-box button{flex:1}
+#stop-box [data-clear]{background:#f5a18e;color:#321b21}
 .duel{scroll-margin:65px}
 .duel i:nth-of-type(1) u{background:#8acb9f}
 .duel i:nth-of-type(2) u{background:#e57c6c}
@@ -99,6 +120,15 @@ footer{opacity:.82;font-size:12px}
 </style>
 <header><h1>Peasant<br><em>No More</em></h1><strong></strong></header>
 <main id="game"></main>
+<dialog id="opponents" class="game-box" aria-labelledby="opponent-title">
+ <div class="line"><h3 id="opponent-title">Choose opponent</h3><button data-close aria-label="Close">×</button></div>
+ <div class="opponent-list"></div>
+</dialog>
+<dialog id="stop-box" class="game-box" aria-labelledby="stop-title" aria-describedby="stop-info">
+ <h3 id="stop-title"></h3>
+ <p></p><span id="stop-info"></span>
+ <div class="line"><button data-close autofocus>Keep working</button><button data-clear>Stop all</button></div>
+</dialog>
 <dialog id="order-box" aria-labelledby="order-title">
  <form>
   <h3 id="order-title"></h3>
@@ -111,5 +141,5 @@ footer{opacity:.82;font-size:12px}
   <div id="recipe-path"></div>
   <button type="submit" id="craft" class="wide" hidden>Craft All</button>
  </form>
-</dialog><footer>0.4.0 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
+</dialog><footer>0.4.1 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
 <script src="engine.js"></script><script src="art.js"></script><script src="play.js"></script></html>

@@ -445,18 +445,91 @@ function nextJobs(){
  const next=Math.min(...locked.map(job=>job[5]))
  return '<p class="hint">After chapter '+next+' · '+locked.filter(job=>job[5]===next).map(job=>job[1]).join(' · ')+'</p>'
 }
+const opponents=document.querySelector('#opponents')
+const stopBox=document.querySelector('#stop-box')
+const opponentList=opponents.querySelector('.opponent-list')
+function dropLabel(id){
+ if(s.owners[id]!==-2)return '✓ Owned'
+ const {chance,guarantee}=dropRate(id)
+ return s.wins[id]+1>=guarantee?'100%':chance+'%'
+}
+function opponentRow(id){
+ const follow=id===-1
+ const enemy=follow?latestEnemy(s):id
+ const item=trophies[enemy]
+ const reward=dropLabel(enemy)
+ const name=follow?'Follow story':foes[enemy]
+ const detail=follow?foes[enemy]:item.name
+ return '<button data-enemy="'+id+'" aria-pressed="'+(s.target===id)+'">'+
+  icon(follow?'Weapon':item.slot)+'<strong>'+name+'<span>'+detail+'</span></strong>'+
+  (follow?'':'<span class="drop">'+reward+'</span>')+'</button>'
+}
+function openOpponents(){
+ const rows=foes.map((_,id)=>availableEnemy(s,id)?opponentRow(id):'').join('')
+ opponentList.innerHTML=opponentRow(-1)+rows
+ opponents.showModal()
+ const selected=opponentList.querySelector('[aria-pressed=true]')
+ selected.focus({preventScroll:true})
+ selected.scrollIntoView({block:'nearest'})
+}
+opponentList.onclick=e=>{
+ const choice=e.target.closest('button[data-enemy]')
+ if(!choice)return
+ tick()
+ targetEnemy(s,Number(choice.dataset.enemy))
+ opponents.close()
+ save()
+ render(true)
+ document.querySelector('#opponent')?.focus({preventScroll:true})
+}
+
+let stopping=null
+function describeQueue(){
+ const person=s.people[stopping]
+ const count=person.queue.length
+ if(!count){
+  stopBox.close()
+  return
+ }
+ const first=person.queue[0]
+ stopBox.querySelector('p').textContent=jobs[first.task][1]+' · '+orderAmount(first.task,first.left)+' left'
+ stopBox.querySelector('span').textContent='This clears '+count+(count===1?' order':' orders')+' and ends the current batch. Finished items stay in storage.'
+}
+function askStop(who){
+ stopping=who
+ stopBox.querySelector('h3').textContent=who?'Stop Bert’s queue?':'Stop your queue?'
+ describeQueue()
+ stopBox.showModal()
+}
+stopBox.querySelector('[data-clear]').onclick=()=>{
+ tick()
+ const who=stopping
+ stopBox.close()
+ if(!s.people[who].queue.length)return
+ assign(s,who,-1)
+ save()
+ render(true)
+ note(who?'Bert · “I’ve cleared my schedule. I may need a lie-down.”':'Your queue is clear.')
+}
+for(const modal of [opponents,stopBox]){
+ modal.querySelector('[data-close]').onclick=()=>modal.close()
+ modal.onclick=e=>{
+  if(e.target!==modal)return
+  const bounds=modal.getBoundingClientRect()
+  if(e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<bounds.top||e.clientY>bounds.bottom)modal.close()
+ }
+}
+
 function combatPanel(){
  const id=opponent(s)
  const stats=combatStats(s)
  const running=s.people[0].task===fight
- const options=foes.map((enemy,index)=>!availableEnemy(s,index)?'':
-  '<option value="'+index+'" '+(index===s.target?'selected':'')+'>'+enemy+'</option>').join('')
  const hp=(name,amount,max)=>'<div class="line"><span>'+name+'</span><b>'+Math.max(0,amount)+' / '+max+' HP</b></div>'+bar(Math.max(0,amount)/max)
  const {chance,guarantee}=dropRate(id)
  const prize=s.owners[id]===-2?chance+'% chance · guaranteed by win '+guarantee:'Collected'
  return '<div class="job duel" id="j'+fight+'"><div class="line"><h3>'+icon('Weapon')+'Auto battle</h3>'+
  jobButtons(fight,running)+'</div>'+
- '<select aria-label="Opponent" id="opponent"><option value="-1">Follow story · '+foes[latestEnemy(s)]+'</option>'+options+'</select>'+
+ '<button id="opponent" aria-haspopup="dialog" data-a="opponents">'+(s.target===-1?'Follow story · ':'')+foes[id]+'</button>'+
  hp('You · '+stats.attack+' attack',stats.health-s.wounds,stats.health)+
  hp(foes[id]+' · '+stats.incoming+' damage',stats.enemyHealth-s.damage,stats.enemyHealth)+
  '<span>'+(s.resting?'Resting · heal before retrying. ':'')+'Win +'+stats.seals+' seals · '+s.wins[id]+' wins · '+s.stock.Seals+' seals stored</span>'+
@@ -569,7 +642,7 @@ function updatePanel(current, next){
  if(current.outerHTML===next.outerHTML)return
  const containsPicker=current.querySelector('#opponent')&&next.querySelector('#opponent')
  if(containsPicker&&current.childElementCount===next.childElementCount){
-  // Keep the native picker connected while health and supplies update.
+  // Keep the focused battle controls connected while supplies update.
   current.className=next.className
   Array.from(next.children).forEach((child,index)=>updatePanel(current.children[index],child))
  }else{
@@ -652,7 +725,11 @@ root.onclick=e=>{
   if(actor)bertProtest(jobs[i][0])
   else note('Started · '+title(i))
  }
- if(a==='stop'&&(!s.people[i].queue.length||confirm('Stop and clear the entire queue?')))assign(s,i,-1)
+ if(a==='opponents'){openOpponents();return}
+ if(a==='stop'){
+  if(s.people[i].queue.length){askStop(i);return}
+  assign(s,i,-1)
+ }
  if(a==='gear'&&upgrade(s,i)){
   note(i===1?'Bert · “A better tool? I’ll need a worse excuse.”':'Equipped. The old one is now a family heirloom.')
  }
@@ -664,13 +741,6 @@ root.onclick=e=>{
  else if(!['construct','pause','gear','export','actor','stop','start','talk','food','remove','resign','wear','wearer','event','details'].includes(a))window.scrollTo(0,0)
 }
 root.onchange=async e=>{
- if(e.target.id==='opponent'){
-  tick()
-  targetEnemy(s,Number(e.target.value))
-  save()
-  render(true)
-  return
- }
  const file=e.target.files[0];if(!file)return
  try{const copy=restore(await file.text());if(confirm('Replace this Peasant No More save?')){s=copy;showBuildings=false;actor=0;wearer=0;bagPage='Stores';storyPage=0;expandedJob=-1;tab='Home';lastSaved=localStorage.getItem(key);storageOK=true;tick();save();render(true)}}catch{note('Invalid save. Your game is unchanged.')}
 }
@@ -686,7 +756,12 @@ setInterval(()=>{
  const left=Math.ceil(s.meal)
  if(clock)clock.textContent=Math.floor(left/60)+'m '+String(left%60).padStart(2,'0')+'s'
  if(orderBox.open&&pendingOrder)previewOrder()
- else overhear()
+ else if(stopBox.open)describeQueue()
+ else if(opponents.open){
+  const id=opponent(s)
+  const badge=opponentList.querySelector('[data-enemy="'+id+'"] .drop')
+  if(badge&&badge.textContent!==dropLabel(id))badge.textContent=dropLabel(id)
+ }else overhear()
 },250)
 setInterval(save,5000)
 function flush(){tick();save()}
