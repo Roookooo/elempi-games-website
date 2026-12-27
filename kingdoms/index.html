@@ -401,6 +401,25 @@ button.coast{display:block;width:100%;padding:0;text-align:left;background:var(-
 .coach{padding:10px 14px;border-left:3px solid var(--gold);background:var(--panel);font-size:14px}
 .reference .milestones{margin-top:10px}.reference .milestones button.link{width:100%;text-align:left;justify-content:flex-start;white-space:normal}
 @media(max-width:700px){.mentor{display:block}.lessonbuttons{max-width:none;margin-top:8px}.lessonbuttons .tools:last-child{justify-content:space-between}}
+.hall,.district{display:grid;gap:12px}
+.hallLink{border-color:#966646;background:linear-gradient(112deg,#493038,#282137)}
+.guildHero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px;padding:18px;border:1px solid #996a40;border-radius:14px;
+background:linear-gradient(105deg,#251d30 35%,#3e2d3966),repeating-linear-gradient(45deg,#4c3441 0 2px,#442d39 2px 12px)}
+.guildHero h2{font:700 clamp(21px,5vw,29px) cin,serif;color:#ffdf9a;margin:5px 0}
+.guildHero .bar{margin-bottom:6px;background:#1a1625}.guildHero .bar i{background:var(--gold)}
+.medal{color:#ffdc91;display:grid;justify-items:center;gap:3px}.medal .i{height:42px;width:42px}
+.medal b{font:700 22px cin,serif}.medal small{font-size:12px}
+.nextDistrict{background:#191829;border-radius:10px;padding:12px}.nextDistrict b,.nextDistrict small{display:block}.nextDistrict b{color:var(--gold);margin-top:5px}
+.district{gap:4px;padding-block:10px}.district+.district{border-top:1px solid var(--line)}
+.district p{font-size:14px;margin:0}.project.saga,.project.keepsake{overflow:hidden;padding:15px}
+.saga .painting{border-radius:0;height:130px;margin:-15px -15px 14px;width:calc(100% + 30px)}
+.saga .painting h2{font-size:21px}.saga .seaRow{flex-wrap:wrap;margin-top:8px}
+.saga small,.patrol small,.dispatchBox small{display:block;margin:5px 0}
+.hall .materials button.link,.dispatchBox .materials button.link{white-space:normal;text-align:left}
+.hall .materials b,.dispatchBox .materials b{white-space:nowrap}.hall .project{min-width:0}
+.patrol label{display:flex;align-items:center;justify-content:space-between;margin:9px 0;gap:10px}
+.patrol input{width:90px;font-size:16px}.dispatchBox{margin-top:12px}
+.dispatchBox .orders,.hall details{margin-top:12px}.tender .main{margin-top:3px}
 </style></head>
 <body>
 <script>
@@ -1041,7 +1060,7 @@ function runtime(s) {
   if (!rt) {
     rt = { crews: {}, settledAt: -Infinity, wage: 0, food: 0, heads: 0, idle: 0,
       best: {}, usedRate: {}, flow: {}, money: { sales: 0, wages: 0, buys: 0 }, age: 0,
-      fed: 1, paid: 1, why: {}, mealError: {}, toolTarget: null };
+      fed: 1, paid: 1, why: {}, mealError: {}, outputError: {}, toolTarget: null };
     runtimes.set(s, rt);
   }
   return rt;
@@ -1517,6 +1536,7 @@ function contribute(g,s,id){
   phase=next;
  }
  if(moved)sea.register(g,id);
+ if(id==='crown')guild.milestone(g);
  if(!Object.keys(cost).every(k=>paid[k]>=cost[k]))return {msg:moved?'Delivered '+moved+' materials':'Gather more supplies or reduce reserves'};
  if(!sea.siteReady(g,id)){
   if(g.realm.auto===id)g.realm.auto=null;
@@ -1525,7 +1545,7 @@ function contribute(g,s,id){
  delete g.sea.sites[id];
  settle(g,s);
  const h=PARTY.find(x=>x.id===id);
- if(h)welcome(g,s,h);else if(id==='crown')g.realm.king=true;else g.regions[id]=true;
+ if(h)welcome(g,s,h);else if(id==='crown'){g.realm.king=true;guild.milestone(g);}else g.regions[id]=true;
  if(g.realm.auto===id)g.realm.auto=null;
  settle(g,s);return {msg:h?h.name+' joined your party':name+' · Complete'};
 }
@@ -1755,6 +1775,7 @@ function advance(state, dt) {
     stepSettlement(state,s,dt);finishOrders(state,s);
     if(state.realm.auto&&Math.floor(state.time/5)!==Math.floor((state.time-dt)/5))contribute(state,s,state.realm.auto);
   }
+  if(state.sea.hall.until&&Math.floor(state.time/5)!==Math.floor((state.time-dt)/5))guild.supply(state);
   dock(state);
 
 }
@@ -1807,6 +1828,7 @@ function stepSettlement(state, s, dt) {
   const demand = {};
   for (let i = 0; i < N; i++) {
     if (!power[i]) { want[i] = 0; continue; }
+    rt.why[ACTIVITY_LIST[i].id]=null;
     const a = ACTIVITY_LIST[i];
     const full = (power[i] * dt) / a.time;
     let w = full;
@@ -1866,15 +1888,24 @@ function stepSettlement(state, s, dt) {
       crew.ran += runs / dt;
     }
   }
-  function add(id, q) { stock[id] += q; L.made[id] += q; made[id] = (made[id] || 0) + q; }
+  function add(id,q){
+    const before=stock[id];
+    stock[id]+=q;
+    const actual=stock[id]-before;
+    const delta=actual-(rt.outputError[id]||0),sum=L.made[id]+delta;
+    rt.outputError[id]=(sum-L.made[id])-delta;
+    L.made[id]=sum;
+    made[id]=(made[id]||0)+actual;
+  }
 
   // 4. Meals, taken from every permitted food in proportion to what is stored.
   if (rt.food > 0) {
     const need = (rt.food * dt) / 3600, have = foodReserve(s), take = Math.min(1, need / have || 0);
     rt.fed = have >= need ? 1 : have / need;
     if (have > 0) for (const id of FOOD_IDS) if (canEat(s, id) && stock[id] > 0) {
-      const u = stock[id] * take;
-      stock[id] -= u;
+      const before=stock[id];
+      stock[id]-=before*take;
+      const u=before-stock[id];
       // Preserve tiny meal fractions in lifetime totals over months of play.
       const delta=u-(rt.mealError[id]||0),sum=L.eaten[id]+delta;
       rt.mealError[id]=(sum-L.eaten[id])-delta;
@@ -1974,6 +2005,7 @@ function catchUp(state, seconds) {
   seconds = Math.min(Math.max(0, seconds), CONFIG.offlineMax);
   const before = snapshot(state);
   const oldWins=sea.wins(state),oldStage=state.sea.stage,oldSites=Object.keys(state.sea.sites),oldWork=state.sea.work,oldFight=!!state.sea.battle;
+  const oldCastle=state.sea.hall.castle;
   const oldTrip=!!state.realm.trip&&!state.realm.trip.loot;
   const oldFinds=Object.keys(state.realm.finds).length;
   const countOrders=()=>[state.player,...state.settlements[0].workers].reduce((n,w)=>n+(w.queue?.length||0),0);
@@ -1983,7 +2015,15 @@ function catchUp(state, seconds) {
   const oldSent=sent();
   const fields=['made','used','eaten'];
   const old=fields.map(k=>({...state.ledger[k]}));
-  let hungry=false,unpaid=false,full=false;
+  const delays={};
+  // Sample assigned jobs once per offline step. Independent jobs can overlap.
+  function sample(name,job,why,dt){
+    if(!job||(!why?.lack&&!why?.full))return;
+    const k=why.lack||why.full,kind=why.lack?'input':'room';
+    const row=delays[name+job+k+kind]??={name,job,k,kind,seconds:0};
+    row.seconds+=dt;
+  }
+  let hungry=false,unpaid=false;
   const dt = Math.max(CONFIG.offlineStep, seconds / CONFIG.offlineMaxSteps);
   for (const s of state.settlements) runtime(s).settleEvery = Math.max(CONFIG.settleEvery, seconds / 400);
   let left = seconds;
@@ -1992,7 +2032,8 @@ function catchUp(state, seconds) {
       const rt=runtime(s);
       hungry ||= rt.fed<0.999;
       unpaid ||= rt.paid<0.999;
-      full ||= !!state.player.blocked?.full || s.workers.some(w=>w.job&&rt.why[w.job]?.full);
+      sample('Hero',state.player.job,state.player.blocked,d);
+      for(const w of s.workers)if(w.job&&rt.why[w.job])sample(w.key,w.job,rt.why[w.job],d);
     } }
   for (const s of state.settlements) { runtime(s).settleEvery = 0; settle(state, s); }
   const after = snapshot(state);
@@ -2006,22 +2047,24 @@ function catchUp(state, seconds) {
   const journal=[];
   if(state.sea.work>oldWork)journal.push('Guild work · '+Math.round((state.sea.work-oldWork)/60)+' minutes');
   for(const k of oldSites)if(m3.open(state,k))journal.push(m3.ROUTES[k][0]+' · Complete');
-  if(oldStage<state.sea.stage)journal.push('Wonder stage complete · Open the Shattered Sea');
+  if(oldStage<state.sea.stage)journal.push('Wonder stages completed · '+(state.sea.stage-oldStage)+' · Open the Shattered Sea');
   if(sea.wins(state)>oldWins)journal.push((sea.wins(state)-oldWins)+' dungeons cleared');
-  if(oldFight&&!state.sea.battle)journal.push('Watch ended · Open the Shattered Sea to see the result');
+  if(oldFight&&!state.sea.battle)journal.push('Watch ended · '+(state.sea.log.includes('Patrol complete')?'Patrol goal reached':'Open the Shattered Sea for the result'));
+  if(oldCastle<state.sea.hall.castle)journal.push('New castle rewards · Visit Projects → Guild Hall');
   if(oldOrders>countOrders())journal.push((oldOrders-countOrders())+' work orders finished.');
   if(oldProject&&sent()>oldSent)journal.push(Math.floor(sent()-oldSent)+' supplies delivered.'+(state.realm.auto?'':m3.open(state,oldProject)?' Project complete.':' Construction underway.'));
   if(oldTrip&&state.realm.trip?.loot)journal.push('Your ship has returned. Open World → Expeditions to unload.');
   if(Object.keys(state.realm.finds).length>oldFinds)journal.push('New exhibits await in the museum.');
   if(hungry)alerts.push('Meals ran short. Check food reserves and field assignments.');
   if(unpaid)alerts.push('Wages went unpaid. Check automatic sales.');
-  if(full)alerts.push('Storage or a production limit slowed output.');
+  const bottlenecks=Object.values(delays).sort((a,b)=>b.seconds-a.seconds);
+  if(bottlenecks.some(x=>x.kind==='room'))alerts.push('Storage or a production limit slowed an assigned job.');
   const rows=ITEM_IDS.map(id=>{
     const values=fields.map((k,i)=>state.ledger[k][id]-old[i][id]);
     values[1]+=values.pop();
     return {id,values};
   }).filter(x=>x.values.some(n=>n>0.00001));
-  return { rows,alerts,journal,seconds, gold: after.gold - before.gold, earned: after.earned - before.earned, wages: after.wages - before.wages, items,
+  return { rows,alerts,journal,bottlenecks,seconds, gold: after.gold - before.gold, earned: after.earned - before.earned, wages: after.wages - before.wages, items,
     levels: SKILL_IDS.filter((k) => after.levels[k] > before.levels[k]).map((k) => [k, before.levels[k], after.levels[k]]),
     hired: after.heads - before.heads };
 }
@@ -2429,7 +2472,7 @@ const names=[
  ['Catalogue saplings','Carve the vault','Bind the seed books','Open the archive'],
  ['Chart the sky','Anchor six piers','Join the span','Light the road']
 ];
-const fresh=(paced=true)=>({paced,sites:{},shift:0,work:0,rankXp:0,gear:[0,0,0],sigils:0,amulet:-1,
+const fresh=(paced=true)=>({paced,hall:guild.fresh(),sites:{},shift:0,work:0,rankXp:0,gear:[0,0,0],sigils:0,amulet:-1,
  isles:isles.map(()=>({lv:0,hunts:0,task:'off',wins:[0,0,0],relic:false,contracts:0})),battle:null,log:'',floor:0,auto:true,lastIsle:0,
  orders:0,stage:0,works:null,donated:{}});
 const rank=g=>1+Math.floor(Math.pow(g.sea.rankXp/30,.39));
@@ -2471,21 +2514,23 @@ function pace(g){
   if(d.paced)register(g,id);
   else if(d.sites[id]?.limit>=hours[id]*hr-1e-6)m12.contribute(g,g.settlements[0],id);
  }
+ guild.milestone(g);
  return {msg:d.paced?'Guild construction enabled':'Classic construction enabled'};
 }
 function kit(g){
  if(open(g,'ancient'))return {bread:130,iron_bar:30,coat:10};
- if(open(g,'borin'))return {cooked_trout:60,nails:100,plank:45};
- return {trout:40,plank:25};
+ const angler=guild.chosen(g,'mira',0);
+ if(open(g,'borin'))return {cooked_trout:angler?30:60,nails:100,plank:45};
+ return {trout:angler?20:40,plank:25};
 }
 function boost(g){
- if(g.sea.shift>60*hr)return {msg:'Up to 72 hours of shifts'};
+ const hours=guild.shiftHours(g);
+ if(g.sea.shift+hours*hr>guild.maxShift(g))return {msg:'Not enough room for a full shift'};
  if(!consume(g,g.settlements[0],kit(g)))return {msg:'Check supplies and reserves'};
- g.sea.shift+=12*hr;
- return {msg:'Extra shift ready · 12 hours'};
+ g.sea.shift+=hours*hr;
+ return {msg:'Extra shift ready · '+hours+' hours'};
 }
-const worth=(g,dt)=>dt+Math.min(dt,g.sea.shift)*.5;
-const eta=(g,n)=>Math.max(0,n-Math.min(g.sea.shift,n/1.5)*.5);
+const eta=(g,n)=>guild.eta(g,n);
 const token=(i,step)=>goods[2*i+step].id;
 const wins=g=>g.sea.isles.reduce((n,x)=>n+x.hunts+x.wins.reduce((a,b)=>a+b,0),0);
 function campCost(g,i){
@@ -2514,6 +2559,7 @@ function station(g,i,task){
 function workshop(g,power){
  const s=g.settlements[0];
  for(const [i,z] of g.sea.isles.entries()){
+  if(g.sea.hall.mills[i])guild.millPower(g,i,power);
   if(!z.lv||!z.task||z.task==='off')continue;
   const raw=z.task==='gather',a=m7.ACTIVITIES[token(i,raw?0:1)];
   if(m1.unlocked(g,s,a))power[a.index]+=a.time*z.lv*(raw?12:6)/3600/a.outs[0][1];
@@ -2576,14 +2622,31 @@ function gate(g,i,t){
  const z=g.sea.isles[i];
  return t&&!z.wins[t-1]?'Win '+hard[t-1]:t&&z.lv<2*t?'Build a '+districts[2*t]:'';
 }
-function start(g,i,t,auto=false,repeat=false){
+// Patrol targets count only rewards earned by this run, even if the player
+// spends sigils elsewhere. Never pay another entry after the goal is reached.
+function patrol(mode='wins',target=10){
+ if(!['wins','sigils','level'].includes(mode)||!Number.isSafeInteger(target)||target<1||target>999)return null;
+ return {mode,target,done:0};
+}
+function plannedRuns(g,i,t,plan){
+ if(!plan)return 0;
+ if(plan.mode==='level'){
+  const required=Math.ceil(30*Math.pow(plan.target-1,1/.39))-g.sea.rankXp;
+  return Math.max(0,Math.ceil(required/((6+2*i+5*t)*5+15)));
+ }
+ return Math.ceil((plan.target-plan.done)/(plan.mode==='wins'?1:1+2*t));
+}
+function start(g,i,t,auto=false,repeat=false,limit=null){
  const d=g.sea;
  if(t===3)i=d.floor%6;
  if(!isles[i]||![0,1,2,3,4].includes(t)||d.battle||gate(g,i,t))return {msg:'Check dungeon requirements'};
+ const plan=repeat&&t<3?(limit||patrol()):null;
+ if(plan&&(!patrol(plan.mode,plan.target)||!Number.isInteger(plan.done)||plan.done<0||plan.done>=plan.target))return {msg:'Choose a patrol goal from 1 to 999'};
+ if(plan?.mode==='level'&&(plannedRuns(g,i,t,plan)<1||plannedRuns(g,i,t,plan)>999))return {msg:'Choose a higher level within 999 clears'};
  if(!consume(g,g.settlements[0],ration(i,t)))return {msg:'Check entry supplies and reserves'};
  const p=stats(g);
  d.lastIsle=i;d.auto=!!auto;
- const b=d.battle={i,t,floor:t===4?d.isles[i].hunts:d.floor,room:0,turn:0,focus:Math.min(3,p.focus+(d.amulet===1?1:0)),hp:p.hp,clock:0,repeat:!!repeat&&t<3,last:'Read the enemy intent. Strike for focus. Guard heavy blows.'};
+ const b=d.battle={i,t,floor:t===4?d.isles[i].hunts:d.floor,room:0,turn:0,focus:Math.min(3,p.focus+(d.amulet===1?1:0)),hp:p.hp,clock:0,repeat:!!plan,plan:plan?{...plan}:null,last:'Read the enemy intent. Strike for focus. Guard heavy blows.'};
  b.foe=enemy(b).hp;
 }
 function retreat(g){
@@ -2594,7 +2657,7 @@ function end(g,b){
  const d=g.sea,z=d.isles[b.i],relic=z.relic;
  if(b.t===4){
   z.hunts++;d.sigils+=6;
-  const hrs=Math.min(6,(72*hr-d.shift)/hr);
+  const hrs=Math.min(6,(guild.maxShift(g)-d.shift)/hr);
   d.shift+=hrs*hr;
   d.log=trials[affix(b)][0]+' bounty won · +6 sigils · +'+hrs.toFixed(1)+' hours of shifts';
   d.battle=null;return;
@@ -2608,7 +2671,12 @@ function end(g,b){
  d.sigils+=add;
  d.log=(b.t===3?'Tower '+d.floor:isles[b.i].dungeon+' · '+hard[b.t])+' cleared · +'+add+(add===1?' sigil':' sigils')+(!relic&&z.relic?' · Found '+isles[b.i].relic:'');
  d.battle=null;
- if(b.repeat&&start(g,b.i,b.t,true,true))d.log+=' · Patrol ended, check supplies';
+ if(b.repeat){
+  const plan=b.plan;
+  plan.done=plan.mode==='level'?rank(g):plan.done+(plan.mode==='wins'?1:add);
+  if(plan.done>=plan.target)d.log+=' · Patrol complete · '+(plan.mode==='level'?'Level '+plan.done:plan.done+' '+plan.mode);
+  else if(start(g,b.i,b.t,true,true,plan))d.log+=' · Patrol ended, check supplies';
+ }
 }
 function act(g,move){
  const d=g.sea,b=d.battle;
@@ -2646,8 +2714,8 @@ function choose(g){
  if(b.foe<=stats(g).atk&&(e.intent!==2||b.foe<=stats(g).atk*.35))return 'hit';
  return e.intent===1||e.intent===2?'guard':'hit';
 }
-function wonder(g){
- const d=g.sea,i=Math.floor(d.stage/4),j=d.stage%4,z=isles[i];
+function wonder(g,index=g.sea.stage){
+ const d=g.sea,i=Math.floor(index/4),j=index%4,z=isles[i];
  if(!z)return null;
  const [a,b,c,k]=z.goods,x=token(i,0),y=token(i,1);
  const cost=[{[x]:1200,[a]:600,stone:3000},{[y]:850,[b]:450,brick:3600},{[x]:2000,[y]:1200,[c]:500,nails:4000},{[y]:1750,[k]:220,scope:120}][j];
@@ -2664,6 +2732,7 @@ function contribute(g){
  }
  if(Object.entries(w.cost).every(([k,n])=>n===d.donated[k])){
   d.works={left:w.total};d.donated={};
+  if(d.hall.until<=d.stage+1)d.hall.until=0;
   return {msg:w.name+' · Work started'};
  }
  return {msg:moved?'Delivered '+moved+' materials':'Check stock and reserves'};
@@ -2683,7 +2752,7 @@ function rushPlan(g,id){
  const [name,cost]=consignments[d.orders%len];
  const left=id==='wonder'?d.works?.left:(d.paced&&site?site.limit-site.done:0);
  if(!left)return null;
- return {name,cost,left,skip:Math.min(3*hr,left),price:Math.ceil(Math.min(3,left/hr)*(craftRank(g)>=20?1:2))};
+ return {name,cost,left,skip:Math.min(3*hr,left),price:Math.ceil(Math.min(3,left/hr)*(craftRank(g)>=20?1:2)*(guild.chosen(g,'borin',1)?.5:1))};
 }
 function rush(g,id){
  const d=g.sea,p=rushPlan(g,id);
@@ -2694,6 +2763,7 @@ function rush(g,id){
   if(d.works.left<1e-6)finishWonder(g);
  }else{
   d.sites[id].done+=p.skip;
+  if(id==='crown')guild.milestone(g);
   if(siteReady(g,id))m12.contribute(g,g.settlements[0],id);
  }
  return {msg:p.name+' · Extra work delivered'};
@@ -2703,13 +2773,20 @@ function finishWonder(g){
 }
 function tick(g,dt){
  const d=g.sea;
+ const h=d.hall;
+ if(h.permits<5){
+  const next=Math.min(guild.maxPermits(g),h.permits+dt/(6*hr));
+  h.permits=Math.ceil(next)-next<1e-9?Math.ceil(next):next;
+ }
  let active=0;
- const build=worth(g,dt);
+ const base=guild.rate(g),build=guild.worth(g,dt,base);
+
  if(d.paced)for(const id in d.sites){
   const v=d.sites[id];
   if(v.done>=v.limit)continue;
   const n=Math.min(build,v.limit-v.done);
   d.work+=n;v.done+=n;active=Math.max(active,n);
+  if(id==='crown'&&h.castle<5)guild.milestone(g);
   if(siteReady(g,id)){m12.contribute(g,g.settlements[0],id)}
  }
  if(d.works){
@@ -2719,7 +2796,11 @@ function tick(g,dt){
    finishWonder(g);
   }
  }
- if(active)d.shift=Math.max(0,d.shift-active/1.5);
+ if(active){
+  const elapsed=active===build?dt:guild.eta(g,active,base);
+  d.shift=Math.max(0,d.shift-elapsed);
+  h.credit=Math.max(0,h.credit-elapsed);
+ }
  if(d.auto&&d.battle){
   let left=dt;
   while(d.battle&&left>1e-8){
@@ -2731,11 +2812,11 @@ function tick(g,dt){
 }
 function restore(g,old){
  const d=g.sea=fresh(old?.paced===true);
- if(!old)return;
+ if(!old){guild.milestone(g);return;}
  const number=(x,max=1e12)=>Number.isFinite(x)?Math.max(0,Math.min(x,max)):0;
  const n=(x,max)=>Math.floor(number(x,max));
  for(const k of ['rankXp','sigils','floor','orders'])d[k]=n(old[k]);
- d.work=number(old.work);d.stage=n(old.stage,24);d.shift=number(old.shift,72*hr);
+ d.work=number(old.work);d.stage=n(old.stage,24);
  d.gear=d.gear.map((_,i)=>n(old.gear?.[i],7));
  for(const [i,z] of d.isles.entries()){
   const o=old.isles?.[i];if(!o||!link(g,i))continue;
@@ -2753,10 +2834,17 @@ function restore(g,old){
   if(old.works?.left>0&&Number.isFinite(old.works.left))d.works={left:number(old.works.left,w.total)};
   else for(const [k,v] of Object.entries(w.cost))d.donated[k]=n(old.donated?.[k],v);
  }
+ guild.load(g,old.hall);
+ d.shift=number(old.shift,guild.maxShift(g));
  d.auto=old.auto===true;d.lastIsle=n(old.lastIsle,5);
  const b=old.battle;
  if(b&&Number.isInteger(b.i)&&isles[b.i]&&[0,1,2,3,4].includes(b.t)&&!gate(g,b.i,b.t)&&b.hp>0&&b.foe>0){
   d.battle={i:b.i,t:b.t,floor:b.t===4?d.isles[b.i].hunts:d.floor,room:n(b.room,4),turn:n(b.turn,79),hp:n(b.hp,stats(g).hp),foe:n(b.foe),clock:number(b.clock,3),focus:n(b.focus,3),repeat:b.repeat===true&&b.t<3,last:'Battle resumed'};
+  if(d.battle.repeat){
+   const plan=patrol(b.plan?.mode,b.plan?.target)||patrol();
+   plan.done=n(b.plan?.done,plan.target-1);
+   d.battle.plan=plan;
+  }
  }
  d.log=typeof old.log==='string'?old.log.slice(0,200):'';
 }
@@ -2771,7 +2859,171 @@ function badges(g){
  ['Bounty hunter',d.isles.reduce((n,z)=>n+z.hunts,0),30],['Grand mason',Math.floor(life.brick),150000],['The six wonders',d.stage,24]
  ];
 }
-return {trials,affix,station,workshop,rushPlan,rush,isles,goods,fresh,register,siteReady,phase,pace,kit,boost,eta,routeHours,craftRank,rank,stats,token,won,wins,hard,districts,prizes,gear,tiers,campCost,upgrade,request,supply,forgeCost,forge,select,ration,enemy,gate,start,retreat,act,choose,wonder,contribute,tick,restore,badges,bonus};
+return {plannedRuns,patrol,trials,affix,station,workshop,rushPlan,rush,isles,goods,fresh,register,siteReady,phase,pace,kit,boost,eta,routeHours,craftRank,rank,stats,token,won,wins,hard,districts,prizes,gear,tiers,campCost,upgrade,request,supply,forgeCost,forge,select,ration,enemy,gate,start,retreat,act,choose,wonder,contribute,tick,restore,badges,bonus};
+})();
+// The hall shares the game clock and the island inventory. All hours below are
+// real elapsed hours. Earned construction time is stored in seconds.
+const guild=(()=>{
+const H=3600;
+const {open,PHASES}=m3;
+const town=g=>g.settlements[0];
+function fresh(){
+ return {permits:2,credit:0,fulfilled:[0,0,0,0],chapters:[0,0,0,0,0,0],mills:[false,false,false,false,false,false],
+   castle:0,claimed:0,until:0};
+}
+const perks=[
+ ['Builders’ yard','Keep up to five contracts ready instead of three.'],
+ ['Guardhouse','Store 96 hours of shifts instead of 72.'],
+ ['Signal towers','Request overseas contracts using island exports.'],
+ ['Royal keep','Each new contract awards 30 extra minutes of work.'],
+ ['Coronation','Issue royal decrees and schedule wonder deliveries.']
+];
+const perksByPath={
+ finn:['Use 25% less wood on contracts.','Earn 15 extra minutes per contract.'],
+ mira:['Use half the fish on contracts and shifts.','Every shift you supply lasts 14 hours.'],
+ borin:['Use 25% less stone, clay and metal on contracts.','Specialist crews cost half the usual sigils, rounded up.']
+};
+const chosen=(g,k,n)=>town(g).workers.some(w=>w.key===k&&w.path===n);
+const shiftHours=g=>chosen(g,'mira',1)?14:12;
+const maxShift=g=>(g.sea.hall.castle>=2?96:72)*H;
+const maxPermits=g=>g.sea.hall.castle>=1?5:3;
+const maxCredit=48*H;
+function milestone(g){
+ const h=g.sea.hall;
+ // Switching from classic supply accounting to timed building cannot revoke a district.
+ h.castle=Math.max(h.castle,sea.phase(g,'crown'));
+}
+function claim(g){
+ const h=g.sea.hall,n=h.castle-h.claimed;
+ if(!n)return;
+ h.claimed=h.castle;g.sea.sigils+=n*5;
+ return {msg:'Castle rewards · +'+(n*5)+' sigils'};
+}
+function rate(g){
+ let extra=0;
+ for(const w of town(g).workers)if(w.path===0||w.path===1)extra+=3;
+ for(const z of g.sea.isles)if(z.lv&&z.task!=='off')extra+=2;
+ return 1+extra/100;
+}
+// Shifts and contracts run concurrently only while at least one site works.
+// Invert the same piecewise-linear function for the HUD and for partial steps.
+function worth(g,dt,base=rate(g)){
+ return dt*base+Math.min(dt,g.sea.shift)*.5+Math.min(dt,g.sea.hall.credit);
+}
+function eta(g,n,base=rate(g)){
+ if(n<=0)return 0;
+ const a=g.sea.shift,b=g.sea.hall.credit,first=Math.min(a,b),last=Math.max(a,b);
+ if(n<=first*(base+1.5))return n/(base+1.5);
+ n-=first*(base+1.5);
+ const next=base+(a>b?.5:1);
+ return first+Math.min(last-first,n/next)+Math.max(0,n-(last-first)*next)/base;
+}
+const boards=[
+ [['Dock repairs',{pine:110,stone:65}],['Wagon wheels',{plank:65,stone:35}],['Flood barriers',{clay:90,pine:95}]],
+ [['Harbour supper',{trout:75,turnip:40}],['Mill provisions',{bread:60,turnip:80}],['Hot meals',{cooked_trout:60,bread:30}]],
+ [['Winch chains',{copper_bar:65,nails:180}],['Hoist frames',{iron_bar:45,plank:80}],['Beacon lamps',{glass:85,charcoal:50}]]
+];
+function offers(g){
+ if(!open(g,'pinewood'))return [];
+ const h=g.sea.hall;
+ const count=open(g,'borin')?3:open(g,'mira')?2:1;
+ const result=[];
+ for(let i=0;i<4;i++){
+  const n=h.fulfilled[i];
+  let title,cost;
+  if(i===3){
+   if(h.castle<3)continue;
+   const ports=g.sea.isles.map((z,j)=>z.lv?j:-1).filter(j=>j>=0);
+   if(!ports.length)continue;
+   const j=ports[n%ports.length];
+   title=sea.isles[j].name+' cargo';cost={[sea.token(j,1)]:55,[sea.token(j,0)]:100};
+  }else{
+   if(i===2&&!open(g,'borin'))continue;
+   [title,cost]=boards[i][n%count];
+   cost={...cost};
+   for(const k of Object.keys(cost)){
+    const factor=(['pine','plank'].includes(k)&&chosen(g,'finn',0))||
+     (['stone','clay','copper_bar','iron_bar'].includes(k)&&chosen(g,'borin',0))?.75:
+     ['trout','cooked_trout'].includes(k)&&chosen(g,'mira',0)?.5:1;
+    cost[k]=Math.ceil(cost[k]*count*factor);
+   }
+  }
+  const time=H*([1,1,1.5,2][i]+(chosen(g,'finn',1)?.25:0)+(h.castle>=4?.5:0));
+  result.push({i,title,cost,time,stamp:[n,count,...Object.values(cost),time,Object.keys(cost)[0]].join('-')});
+ }
+ return result;
+}
+function sign(g,i,stamp){
+ const h=g.sea.hall,o=offers(g).find(x=>x.i===i);
+ if(!o||stamp!==o.stamp||h.permits<1||h.credit+o.time>maxCredit)return {msg:'Check the current contract and available space'};
+ if(!m11.consume(g,town(g),o.cost))return {msg:'Check stock and reserves'};
+ h.fulfilled[i]++;h.permits--;h.credit+=o.time;
+ return {msg:o.title+' · +'+o.time/60+' minutes of work'};
+}
+// The second delivery opens a parallel production line. Nothing is taken
+// automatically until the player switches this specific partner on.
+const tales=[
+ ['The last ferry','A broken ferry drifts between the thorn banks. Finn can rig a line if you bring the timber.','The ferryman is safe. Give him a new cable and he will carry lumber to the mill.','Ferry planks','plank',{reed:80,pine:150},{cord:90,nails:150}],
+ ['The bell below','Mira hears three bells beneath the quay. Lower a weighted net to find their source.','A diving bell surfaces with a hungry fishing crew. Seal their boat and send them home.','Smokehouse','cooked_trout',{coral:100,thread:60},{lacquer:80,cloth:65}],
+ ['The mason’s song','The kiln has gone cold. Borin finds a loose flue beating like a drum.','A new lining will let the masons fire a second batch for the mainland.','Brick kiln','brick',{basalt:150,clay:180},{plate:90,charcoal:110}],
+ ['Frost on the loom','A wool caravan is stranded by a frozen inlet. Send blankets before the tide turns.','The weavers can stay through winter if their looms have a warm roof.','Winter loom','cloth',{tuft:120,wool:120},{felt:100,beam:70}],
+ ['The map that faded','The tide has washed away half the charts. Bind fresh copies before the moon rises.','The ink keeps running. The archivist has a recipe for a waterproof cover.','Bindery','leather',{bark:180,leather:90},{folio:90,resin:120}],
+ ['The fallen lens','A meteor shattered the summit telescope. Gather the fragments for the glassblower.','Fit a new mount and the light will guide merchant ships across all six straits.','Glasshouse','glass',{meteor:160,glass:160},{alloy:85,scope:30}]
+];
+function story(g,i){
+ const n=g.sea.hall.chapters[i],z=g.sea.isles[i];
+ const [title,first,last,name,job,a,b]=tales[i];
+ const lock=!z.lv?'Build a camp':n===1&&!z.contracts?'Send a shipping order':n===1&&!z.wins[1]?'Win Veteran':'';
+ return {n,title,text:n?last:first,name,job,cost:n?b:a,lock};
+}
+function write(g,i,n){
+ if(!tales[i]||!Number.isInteger(n)||n<0||n>1)return;
+ const t=story(g,i),h=g.sea.hall;
+ if(t.n!==n||t.lock||!m11.consume(g,town(g),t.cost))return {msg:'Check story requirements and reserves'};
+ h.chapters[i]++;g.sea.sigils+=n?8:4;
+ return {msg:n?t.name+' unlocked · +8 sigils':t.title+' · +4 sigils'};
+}
+function mill(g,i){
+ const h=g.sea.hall;
+ if(h.chapters[i]!==2)return;
+ const a=m7.ACTIVITIES[tales[i][4]];
+ if(!h.mills[i]&&!m1.unlocked(g,town(g),a))return {msg:'Unlock the recipe in Skills first'};
+ h.mills[i]=!h.mills[i];
+}
+function millPower(g,i,power){
+ const a=m7.ACTIVITIES[tales[i][4]];
+ if(m1.unlocked(g,town(g),a))power[a.index]+=a.time*g.sea.isles[i].lv*12/H/a.outs[0][1];
+}
+// The limit is an exclusive stage number. A work already under construction
+// is paid for and is never counted again in a newly authorised schedule.
+const firstStage=g=>g.sea.stage+Number(!!g.sea.works);
+function schedule(g,count){
+ if(!g.realm.king||![0,1,4,24].includes(count)||count&&firstStage(g)>=24)return;
+ const h=g.sea.hall;
+ h.until=count?Math.min(24,firstStage(g)+count):0;
+ return {msg:count?'Automatic deliveries scheduled':'Automatic deliveries stopped'};
+}
+function supply(g){
+ const d=g.sea,h=d.hall;
+ if(!h.until||d.works||!g.realm.king)return;
+ if(d.stage<h.until)sea.contribute(g);
+ if(firstStage(g)>=h.until)h.until=0;
+}
+function load(g,old){
+ const h=g.sea.hall;
+ const clamp=(n,max)=>Number.isFinite(n)?Math.min(max,Math.max(0,n)):0;
+ const integer=(n,max)=>Math.floor(clamp(n,max));
+ milestone(g);
+ if(!old)return;
+ h.castle=Math.max(h.castle,integer(old.castle,5));
+ h.claimed=integer(old.claimed,h.castle);
+ h.permits=clamp(old.permits,maxPermits(g));h.credit=clamp(old.credit,maxCredit);
+ h.fulfilled=h.fulfilled.map((_,i)=>integer(old.fulfilled?.[i],1e9));
+ h.chapters=h.chapters.map((_,i)=>g.sea.isles[i].lv?integer(old.chapters?.[i],2):0);
+ h.mills=h.mills.map((_,i)=>h.chapters[i]===2&&old.mills?.[i]===true);
+ if(g.realm.king&&old.until>firstStage(g))h.until=integer(old.until,24);
+}
+return {fresh,perks,perksByPath,chosen,shiftHours,maxShift,maxPermits,maxCredit,milestone,claim,rate,worth,eta,offers,sign,tales,story,write,mill,millPower,firstStage,schedule,supply,load};
 })();
 const m19 = (() => {
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -3193,15 +3445,116 @@ function gateway(g){
  const line=battle?sea.enemy(battle).name+' · Room '+(battle.room+1)+'/5':!open(g,'finn')?'Repair Finn’s cabin to start':!sea.wins(g)?'Take 6 pine logs to the Bramble crypt':d.works?sea.wonder(g).name+' · '+duration(sea.eta(g,d.works.left)):sea.wins(g)+' clears · '+d.sigils+' sigils · '+d.stage+'/24 works';
  return b('seas|'+(battle?'battle':d.works?'works':'chart'),uiIcon('ship')+'<span><b>Shattered Sea</b><small>'+line+'</small></span><i>›</i>','wildtab crossing');
 }
+function hallLink(g){
+ if(!open(g,'finn'))return '';
+ const h=g.sea.hall;
+ const msg=h.castle>h.claimed?'Collect '+(h.castle-h.claimed)*5+' castle sigils':!open(g,'pinewood')?'Contracts open across the timber bridge':Math.floor(h.permits)+' permits · '+h.chapters.reduce((a,n)=>a+n,0)+'/12 island tales';
+ return b('hall|desk',uiIcon('crown')+'<span><b>Guild Hall</b><small>'+msg+'</small></span><i>›</i>','wildtab hallLink');
+}
+function hall(g,s,ui){
+ const h=g.sea.hall,k=ui.hall;
+ return `<div class="head"><h1 class="grow">Guild Hall</h1>${b('tab|projects','Projects')}</div>
+ <div class="ranks">${[['desk','Contracts'],['keep','Castle'],['tales','Island tales']].map(([id,label])=>b('hall|'+id,label+(id==='keep'&&h.castle>h.claimed?' ◆':''),k===id?'chosen':'')).join('')}</div>
+ <div class="hall" data-key="hall-${k}">${k==='keep'?castleView(g):k==='tales'?talesView(g,s,ui):desk(g,s,ui)}</div>`;
+}
+function nextDistrict(g,n){
+ const site=g.sea.sites.crown,total=sea.routeHours('crown')*3600/PHASES.crown.length;
+ const next=(n+1)*total;
+ const note=!open(g,'ancient')?'Build the ocean ship to begin the castle.':!g.sea.paced?'Complete the next delivery to unlock this district.':
+  !site||site.limit<next-1e-5?'Finish supplying this phase to fund the district.':duration(sea.eta(g,next-site.done))+' until this district opens.';
+ return `<div class="nextDistrict"><small>UP NEXT · ${guild.perks[n][0]}</small><b>${PHASES.crown[n][0]}</b>${bar(Math.max(0,(site?.done||0)/total-n))}<small>${note}</small></div>`;
+}
+function castleView(g){
+ const h=g.sea.hall,n=h.castle;
+ return `<div class="seaPair"><section class="project keepsake">${worksite('crown',n,5)}
+ <small class="eyebrow">GREENVALE · ${n} / 5</small><h2>${n?guild.perks[n-1][0]:'The royal castle'}</h2>${bar(n/5)}
+ <p>Each completed district unlocks a permanent benefit and five sigils.</p>
+ ${n<5?nextDistrict(g,n):''}
+ ${n>h.claimed?b('district','Collect '+5*(n-h.claimed)+' sigils','main'):''}
+ ${n<5?b('tab|projects','Open construction plan','link gold'):b('seas|works','Plan a wonder','link gold')}</section>
+ <section class="project">${guild.perks.map(([title,text],i)=>`<div class="district"><b class="${i<n?'pos':i===n?'gold':''}">${i<n?'✓ ':i+1+' · '}${title}</b><small>${PHASES.crown[i][0]} · ${i<n?'Complete':i===n?'Up next':'Locked'}</small><p>${text}</p></div>`).join('')}</section></div>`;
+}
+function desk(g,s,ui){
+ const d=g.sea,h=d.hall,max=guild.maxPermits(g),n=Math.floor(h.permits);
+ const offers=guild.offers(g),total=h.fulfilled.reduce((a,b)=>a+b,0);
+ const crew=s.workers.filter(w=>w.path!=null).length,ports=d.isles.filter(z=>z.task!=='off').length;
+ const active=!!d.works||d.paced&&Object.values(d.sites).some(v=>v.limit>v.done);
+ return `<section class="guildHero">
+ <div><small class="eyebrow">BUILDERS’ GUILD · ${total} FULFILLED</small><h2>${n} / ${max} permits</h2>
+ ${bar(h.permits/max)}<small>${n===max?'Permit rack full':'Next in '+duration((1-h.permits+n)*21600)} · One every 6h</small></div>
+ <div class="medal">${uiIcon('crown')}<b>${Math.round(100*guild.rate(g))}%</b><small>Base pace</small></div></section>
+ <section class="project">
+ <div class="seaRow"><b>Bonus work</b><b class="gold">${duration(h.credit)} / 48h</b></div>
+ <p>Each contract costs one permit and the listed goods. Your extra crew adds 100% speed at every funded site. ${active?'Building now.':'Bonus time is saved until a site is ready.'}</p>
+ <details><summary>Construction speed · ${Math.round(100*guild.rate(g))+(d.shift>0?50:0)+(h.credit>0?100:0)}%</summary>
+ <p>Each specialist adds 3% and each staffed island workshop adds 2%. Shifts add 50% for ${guild.shiftHours(g)}h. Bonuses add up, including while offline. Classic mode only times wonders.</p>
+ <div class="tools wrap">${b('tab|workers',crew+' specialists ›') }${b('seas|chart',ports+' workshops ›') }</div></details>
+ ${h.castle>h.claimed?b('hall|keep','Castle rewards available ›','link gold'):''}</section>
+ ${!offers.length?'<p class="seaNote">Finish the timber bridge to bring the first contracts to Greenvale.</p>':
+ `<div class="projectlist">${offers.map(o=>{
+   const full=h.credit+o.time>guild.maxCredit,cmd='sign|'+o.i+'|'+o.stamp;
+   return `<section class="project tender" data-key="${cmd}"><small class="eyebrow">${['YARD','KITCHEN','FOUNDRY','OVERSEAS'][o.i]} · +${duration(o.time)}</small>
+   <h2>${o.title}</h2>${stock(s,o.cost)}
+   ${b(cmd,full?'Bonus storage full':!n?'Waiting for permit':ui.confirm===cmd?'Confirm delivery':'Fulfil contract','main',!n||full||!canSpend(s,o.cost))}</section>`
+ }).join('')}</div><small>Available / required after reserves. Contract sizes grow at Mira’s boat and Borin’s mine. Each delivery refreshes its own offer.</small>`}`;
+}
+function tale(g,s,ui,i){
+ const z=sea.isles[i],v=g.sea.isles[i],t=guild.story(g,i),h=g.sea.hall,on=h.mills[i],a=ACTIVITIES[t.job],cmd='tale|'+i+'|'+t.n;
+ const amount=v.lv*12,reason=m1.unlockReason(g,s,a);
+ const why=runtime(s).why[t.job];
+ return `<section class="project saga" data-key="saga-${i}-${t.n}">
+ <div class="painting">${horizon(z,-1,v.lv)}<div><small>${z.name.toUpperCase()} · ${t.n} / 2</small><h2>${t.title}</h2></div></div>
+ ${t.n<2?`<p>${t.text}</p>
+ <small class="gold">${t.n?'Final delivery · +8 sigils and '+t.name:'First delivery · +4 sigils'} </small>
+ ${stock(s,t.cost)}
+ ${t.lock?'<small>'+t.lock+' to continue.</small>':b(cmd,ui.confirm===cmd?'Confirm delivery':'Deliver supplies','main',!canSpend(s,t.cost))}`:
+ `<h2>${t.name}</h2><p>${['The ferry runs again. Finn’s boards arrive on every tide.','The rescued crew has lit the fires on the quay.','The old flue sings again every time a brick is fired.','The weavers now send a bolt from each winter loom.','The first waterproof chart is bound for the capital.','The beacon lights the way home for all six islands.'][i]}</p>
+ <small class="eyebrow">PARTNER WORKSHOP · ${on?'ON':'OFF'}</small>
+ <p>Runs alongside the island task. At full speed each hour, convert ${a.ins.map(([k,n])=>n*amount/a.outs[0][1]+' '+ITEMS[k].name.toLowerCase()).join(' and ')} into ${amount} ${ITEMS[t.job].name.toLowerCase()}.</p>
+ <small>Uses shared stock, limits and reserves. Each outpost level adds 12 goods per hour.</small>
+ ${on&&(why?.lack||why?.full)?'<small class="gold">'+(why.lack?'Short of ':'At limit · ')+ITEMS[why.lack||why.full].name+'</small>':''}
+ ${reason?b('item|'+t.job,'Unlock recipe ›','link gold'):b('mill|'+i,on?'Stop workshop':'Start workshop',on?'':'main')}`}
+ <div class="seaRow">${b('seas|isle|'+i,z.name+' ›','link gold') }${b('item|'+t.job,ITEMS[t.job].name,'link')}</div>
+ </section>`;
+}
+function talesView(g,s,ui){
+ const h=g.sea.hall;
+ return `<div class="seaIntro"><h2>Six ports, six promises</h2><p>Help each island twice to open a second workshop. The first job needs a camp. The second needs one shipping order and a Veteran victory. Tap a material for its recipe.</p></div>
+ <div class="projectlist">${sea.isles.map((_,i)=>(i+ui.firstPort)%6).map(i=>tale(g,s,ui,i)).join('')}</div>`;
+}
+function patrolBox(g,s,ui,i,t){
+ const mode=ui.patrolMode||'wins',n=ui.patrolCount??10,plan=sea.patrol(mode,n),cost=sea.ration(i,t);
+ const runs=sea.plannedRuns(g,i,t,plan),valid=plan&&runs>0&&runs<=999;
+ const key=['patrol',i,t,mode,n].join('|');
+ return `<details data-key="patrol-${i}-${t}" class="patrol"><summary>Repeat patrol</summary>
+ <p>Choose wins, new sigils or a combat level. Your watch finishes the last run before stopping.</p>
+ <div class="ranks">${['wins','sigils','level'].map(m=>b('patrolMode|'+m,m==='wins'?'Wins':m==='level'?'Level':'Sigils',m===mode?'chosen':'')).join('')}</div>
+ <label>${mode==='level'?'Level · now '+sea.rank(g):'Target · 1–999'} <input type="number" id="patrolTarget" min="1" max="999" step="1" inputmode="numeric" data-draft value="${Number.isInteger(n)?n:''}"></label>
+ ${valid?`<small>${runs} planned ${runs===1?'clear':'clears'} · ${Object.entries(cost).map(([k,q])=>q*runs+' '+ITEMS[k].name.toLowerCase()).join(', ')} in total. Each run pays on entry. Stops on defeat or shortage. Reserves apply.</small>`:'<small class="neg">'+(mode==='level'?'Choose a higher level within 999 clears.':'Enter a whole number from 1 to 999.')+'</small>'}
+ ${b('battleStart|'+i+'|'+t+'|2',ui.confirm===key?'Confirm patrol':'Start patrol','main',!valid||!canSpend(s,cost))}</details>`;
+}
+function scheduleBox(g,s,ui){
+ const d=g.sea,h=d.hall,from=guild.firstStage(g),next=sea.wonder(g,d.stage+1);
+ if(!g.realm.king)return '';
+ const remaining=24-from;
+ const preview=next?`<details class="orders" data-key="ahead${d.stage}"><summary>Prepare next · ${next.name}</summary><p>${next.z.wonder} · Stage ${next.j+1}/4 · ${duration(next.total)} base</p><small>${next.lock||'Requirements unlocked'} · Available / total cost</small>${stock(s,next.cost)}</details>`:'';
+ if(!remaining)return preview;
+ const auto=h.until>from;
+ return `<section class="project dispatchBox"><small class="eyebrow">AUTOMATIC DELIVERIES</small>
+ <h3>${auto?'Through stage '+h.until+' of 24':'Plan ahead'}</h3>
+ <p>${auto?'Funding '+(h.until-from)+' more stages. Locked stages wait for you.':'Choose how many unfunded stages to supply, starting with stage '+(from+1)+'.'} Deliveries spend unreserved goods as they arrive, even offline. Delivered materials stay on site.</p>
+ ${auto?b('schedule|0','Stop deliveries'):`<div class="ranks">${[1,4,24].filter((n,i)=>i===0||n===4&&remaining>4||n===24&&remaining>1).map(n=>b('schedule|'+n,ui.confirm==='schedule|'+n+'|'+from?'Confirm':n===24?'All '+remaining:n===1?'1 stage':'4 stages')).join('')}</div>`}
+ ${preview}</section>`;
+}
 function rushBox(g,s,id,ui){
  const d=g.sea,kit=sea.kit(g),p=sea.rushPlan(g,id);
- return `<details class="orders" data-key="rush-${id}"><summary>Speed up · ${duration(d.shift)} of shifts stored</summary>
- <p>Extra shifts add 50% speed to all active construction for 12 working hours. Stock up to 72 hours. Idle sites use no shifts.</p>
- ${stock(s,kit)}${b('seaShift','Supply a shift','',d.shift>60*3600||!canSpend(s,kit))}
+ return `<div class="seaRow"><small>Building pace · ${Math.round(100*guild.rate(g))+(d.hall.credit>0?100:0)+(d.shift>0?50:0)}%</small>${b('hall|desk','Contracts ›','link gold')}</div><details class="orders" data-key="rush-${id}"><summary>Speed up · ${duration(d.shift)} of shifts stored</summary>
+ <p>Extra shifts add 50% speed to all active construction for ${guild.shiftHours(g)} working hours. Stock up to ${guild.maxShift(g)/3600} hours. Idle sites use no shifts.</p>
+ ${stock(s,kit)}${b('seaShift','Supply a shift','',d.shift+guild.shiftHours(g)*3600>guild.maxShift(g)||!canSpend(s,kit))}
  ${p?`<hr><b class="gold">${p.name} · ${p.price} sigils</b><p>Send a specialist crew for ${duration(p.skip)} of immediate work here. You have ${d.sigils} sigils.</p>${stock(s,p.cost)}${b('seaRush|'+id,'Send crew','',d.sigils<p.price||!canSpend(s,p.cost))}`:''}
- <small>Earn sigils in dungeons or by shipping goods. Keep meals in stock by disabling eating on the item.</small></details>`;
+ <small>Earn sigils in dungeons or by shipping goods. To save meals, turn off “Companions may eat this” on the item.</small></details>`;
 }
-function guild(g,s,id){
+function workClock(g,s,id){
  const total=sea.routeHours(id)*3600;
  if(!g.sea.paced||!total)return '';
  const {done=0,limit=0}=g.sea.sites[id]||{};
@@ -3245,7 +3598,8 @@ function manage(g,s,i){
  const blocked=a.ins.find(([k])=>s.stock[k]<=(s.rules[k]?.reserve||0)+1e-8);
  const full=s.stock[t.id]>=Math.min(capacity(s),s.rules[t.id]?.max??Infinity)-1e-8;
  return `<hr><h3>Local workshop</h3>
- <small>Choose one task. Each level gives 12 raw or 6 refined goods per hour. Uses stock, reserves and limits, including offline. No party slot needed.</small>
+ <small>Assigning a task also adds 2% to construction, even while the workshop waits. Each level gives 12 raw or 6 refined goods per hour. Uses stock, reserves and limits, including offline. No party slot needed.</small>
+ ${b('hall|tales|'+i,(g.sea.hall.chapters[i]===2?guild.tales[i][3]+(g.sea.hall.mills[i]?' · On':' · Off'):'Island tale · '+g.sea.hall.chapters[i]+'/2')+' ›','link gold')}
  <div class="ranks">${['off','gather','refine'].map((key,j)=>b('station|'+i+'|'+key,['Off','Gather','Refine'][j],key===task?'chosen':'',!!j&&!unlocked(g,s,ACTIVITIES[sea.token(i,j-1)]))).join('')}</div>
  ${task==='off'?'<small>Unlock local recipes in Skills to start.</small>':`<strong class="${full||blocked?'neg':'pos'}">${full?'Full · '+ITEMS[t.id].name:blocked?'Waiting for '+ITEMS[blocked[0]].name:ITEMS[t.id].name+' · +'+rate+'/h'}</strong>
  <small>${a.ins.length?'Uses per hour · '+a.ins.map(([k,n])=>n*rate/t.qty+' '+ITEMS[k].name).join(', '):'No ingredients needed'}</small>`}`;
@@ -3253,7 +3607,7 @@ function manage(g,s,i){
 function bounty(g,s,i){
  const n=g.sea.isles[i].hunts,a=sea.trials[(i+n)%6];
  return `<details><summary>Bounty ${n+1} · ${a[0]}</summary><p>${a[1]}</p>
- <small>Earn 6 sigils and up to 6 hours of guild shifts (72h storage). A different rule follows each win. Threat rises every three wins.</small>
+ <small>Earn 6 sigils and up to 6 hours of guild shifts (${guild.maxShift(g)/3600}h storage). A different rule follows each win. Threat rises every three wins.</small>
  ${stock(s,sea.ration(i,4))}${enter(g,s,i,4)}</details>`;
 }
 function isle(g,s,ui){
@@ -3264,9 +3618,9 @@ function isle(g,s,ui){
  if(!open(g,z.gate))return go+`<section class="project"><p>${z.story}</p>${b('tab|projects','First · '+ROUTES[z.gate][0],'main')}</section>`;
  return `${go}<div class="seaPair"><section class="project"><small class="eyebrow">DUNGEON · 5 ROOMS</small><h2>${z.dungeon}</h2><p>${z.story}</p>
  <div class="ranks">${sea.hard.map((k,j)=>b('threat|'+j,k+(w.wins[j]?' ✓':''),t===j?'chosen':'')).join('')}</div>
- <div class="seaRow"><strong class="gold">+${1+t*2} ${t?'sigils':'sigil'}</strong><small>${w.wins[t]} clears</small></div>
+ <div class="seaRow"><strong class="gold">+${1+t*2} ${t?'sigils':'sigil'}</strong><small>${w.wins[t]} ${w.wins[t]===1?'clear':'clears'}</small></div>
  ${lock?'<p class="quiet">'+lock+' to enter.</p>':stock(s,sea.ration(i,t))+enter(g,s,i,t)}
- ${w.wins[t]&&!lock&&!d.battle?`<details><summary>Repeat patrol</summary><p>Spends the same supplies on every run until you lose, run out or stop. Respects reserves.</p>${b('battleStart|'+i+'|'+t+'|2',ui.confirm==='patrol'?'Confirm repeat':'Start repeating','',!canSpend(s,sea.ration(i,t)))}</details>`:''}
+ ${w.wins[t]&&!lock&&!d.battle?patrolBox(g,s,ui,i,t):''}
  ${w.wins[1]?bounty(g,s,i):'<small>Win Veteran to unlock rotating bounties.</small>'}
  <div class="seaRelic">${itemIcon('gem')}<div><b>${z.relic}</b><small>${w.relic?'Collected · '+sea.prizes[i]:'16% chance · Guaranteed on your fourth Watch win or first Veteran win.'}</small></div></div>
  ${w.relic?b('seas|gear','View loadout','link gold'):''}</section>
@@ -3294,7 +3648,7 @@ function fight(g,s){
  ${b('punch|heal','Heal<small>'+free(s,'potion')+' left · +45%</small>','',sea.affix(v)===2||!free(s,'potion')||v.hp>=p.hp||d.auto)}
  </div>
  <div class="seaRow">${b('autofight',d.auto?'Take control':'Auto fight','link gold') }${v.repeat?b('endpatrol','Stop repeat','link gold'):''}${b('withdraw','Retreat','link')}</div>
- <small>${d.auto?'Auto · One turn every 3s. '+(v.repeat?'Repeats until supplies run out or you lose.':'Stops after this run.'):'Guard heavy blows. Ward deflects strikes. Burst deals triple damage at full focus. Healing costs one potion and no turn.'}</small></div></div>`;
+ <small>${d.auto?'Auto · One turn every 3s. '+(v.repeat?v.plan.mode==='level'?'Level '+sea.rank(g)+' / '+v.plan.target:v.plan.done+' / '+v.plan.target+' '+v.plan.mode:'Stops after this run.'):'Guard heavy blows. Ward deflects strikes. Burst deals triple damage at full focus. Healing costs one potion and no turn.'}</small></div></div>`;
 }
 function loadout(g,s){
  const d=g.sea,p=sea.stats(g),l=sea.rank(g),locked=!!d.battle;
@@ -3310,7 +3664,7 @@ function loadout(g,s){
  <section class="project"><h2>Relics</h2><p>Equip one at a time. Win dungeons to find them.</p>
  ${sea.isles.map((z,i)=>b('seaRelic|'+i,itemIcon('gem')+'<span>'+z.relic+'<small>'+(!d.isles[i].relic?z.dungeon:sea.prizes[i])+'</small></span>'+(d.amulet===i?'✓':d.isles[i].relic?'Equip':'Locked'),'relic '+(d.amulet===i?'chosen':''),locked||!d.isles[i].relic)).join('')}</section>`;
 }
-function wonders(g,s){
+function wonders(g,s,ui){
  const d=g.sea,w=sea.wonder(g);
  const overview=`<section class="project"><small class="eyebrow">ROYAL WORKS · ${d.stage} / 24</small><h2>${d.stage===24?'Keeper of the Shattered Sea':'Six wonders'}</h2>${bar(d.stage/24)}
  <p>Each finished wonder adds 2.5% to all work speeds. All six give 15%. Your islands and supplies stay yours.</p>
@@ -3322,8 +3676,9 @@ function wonders(g,s){
  ${d.works?bar(1-d.works.left/w.total)+'<b class="pos">'+duration(sea.eta(g,d.works.left))+' of construction left</b>'+rushBox(g,s,'wonder'):`
  ${w.lock?b(g.realm.king?'seas|isle|'+w.i:'tab|projects',w.lock+' ›','gold'):''}
  <p>Available / still needed · Partial deliveries are saved. The guild starts as soon as the last item arrives.</p>${stock(s,cost)}
+ ${Object.keys(cost).some(k=>ITEMS[k].food&&!s.rules[k]?.noEat)?'<p class="gold">Your party can eat these supplies. Tap the food above and turn off “Companions may eat this” to save it for construction.</p>':''}
  ${b('pledge','Deliver available supplies','main',!!w.lock||!Object.keys(cost).some(k=>free(s,k)))}`}
- </section>${overview}</div>`;
+ </section><div>${scheduleBox(g,s,ui)}${overview}</div></div>`;
 }
 function honours(g){
  const rows=sea.badges(g);
@@ -3415,8 +3770,9 @@ function companion(g,s,w){
  ${task?`<h3>${task[0]} · +12% speed</h3>${stock(s,task[1])}${b('improve|'+k,'Upgrade home','main',!canSpend(s,task[1]))}`:'<p class="pos">Fully upgraded · +24% speed</p>'}
  <p class="${lv>=5?'pos':'quiet'}">Lv. 5 · +10% speed in each skill that reaches 5</p>
  <p class="${lv>=10?'pos':'quiet'}">Lv. 10 · Eat 15% less. Each gathering skill at 10 has a 10% chance of double yield.</p>
- <p>Lv. 20 · Choose a specialty for +35% speed. Switch freely.</p>
+ <p>Lv. 20 · Each specialist adds 3% construction speed and works 35% faster in their specialty. Switch freely.</p>
  <div class="tools wrap">${PATHS[k].map(([name,label],i)=>b('specialize|'+k+'|'+i,name+' · '+label,w.path===i?'main':'',lv<20)).join('')}</div>
+ ${PATHS[k].map(([name],i)=>'<p class="'+(w.path===i?'gold':'quiet')+'"><b>'+name+'</b> · '+guild.perksByPath[k][i]+'</p>').join('')}
  <p class="${lv>=30?'pos':'quiet'}">Lv. 30 · ${master.name} in ${SKILLS[master.skill].name}</p></details></div>`;
 }
 function voyages(g,s){
@@ -3490,10 +3846,10 @@ function project(g,s,id){
  return `<section class="project site" data-key="site${id}">
  ${worksite(id,built,p.total)}
  <div class="head"><small class="eyebrow">${normal(id)} · ${done?'Complete':ready?'Available':'Locked'}</small>${id!=='crown'?b('route|'+id,uiIcon('map')+' Map','link'):''}</div>
- <h2>${title}</h2>${bar(count/total)}
+ <h2>${title}</h2>${id==='crown'&&ready?b('hall|keep','Castle districts · '+g.sea.hall.castle+'/5 ›','link gold'):''}${bar(count/total)}
  <div class="head"><small>${num(count)} / ${num(total)} delivered</small><strong>${Math.floor(count*100/total)}%</strong></div>
  ${done?'<p class="pos">✓ '+(id==='crown'?'Royal decrees unlocked':'Connected to Greenvale')+'</p>':`
- ${ready?guild(g,s,id):''}
+ ${ready?workClock(g,s,id):''}
  ${p.i===p.total?'<p class="pos">All materials delivered. The guild will finish automatically.</p>':`<h3>Supply phase ${p.i+1} / ${p.total} · ${p.name}</h3>
  ${ready?phaseTrack(id,p,rows):''}
  ${rows.map(({k,q,used,n,missing,eta})=>`<div class="head projectpart">${b('item|'+k,itemIcon(k)+ITEMS[k].name,'link')}<small class="pos">${n?'+'+num(n):''}</small><div class="needs"><b>${num(used)}/${num(q)}</b>${missing?'<small>'+num(missing)+' short'+(eta?' · ~'+eta:'')+'</small>':''}</div></div>`).join('')}
@@ -3573,12 +3929,12 @@ function doseButton(g,s,id){
 function projectBoard(g,s){
  const ids=Object.keys(ROUTES),rank=id=>open(g,id)?2:open(g,ROUTES[id][1])?0:1;
  return `<div class="head"><h1>Island projects</h1><small>${ids.filter(id=>open(g,id)).length} / ${ids.length} complete</small></div>
- ${trailSummary(g,s)}${chronLink(g,s)}<p class="quiet">${g.sea.paced?'Guild construction continues offline. Prepay later phases while the crew builds.':'Classic construction finishes when funded.'} Deliveries respect reserves. Green amounts are available now. Times assume current net production. Auto delivery checks one project every 5 seconds.</p>
+ ${hallLink(g)}${trailSummary(g,s)}${chronLink(g,s)}<p class="quiet">${g.sea.paced?'Guild construction continues offline. Prepay later phases while the crew builds.':'Classic construction finishes when funded.'} Deliveries respect reserves. Green amounts are available now. Times assume current net production. Auto delivery checks one project every 5 seconds.</p>
  ${g.realm.auto?b('auto|'+g.realm.auto,'Auto · '+ROUTES[g.realm.auto][0]+' · Stop','chosen'):''}
  <div class="projectlist">${ids.sort((a,b)=>rank(a)-rank(b)).map(id=>project(g,s,id)).join('')}</div>`;
 }
 
-return { mode, waters, gateway, chronicle, wild, trailSummary, brewStatus, doseButton, town, shortcuts, court, museum, planner, companion, voyages, project, projectBoard };
+return { hall, hallLink, mode, waters, gateway, chronicle, wild, trailSummary, brewStatus, doseButton, town, shortcuts, court, museum, planner, companion, voyages, project, projectBoard };
 })();
 const m25 = (() => {
 const { esc } = m19;
@@ -3698,7 +4054,7 @@ function overview(state, s, ui) {
   const moving = ITEM_IDS.map((i) => [i, rates(state, s, i)]).filter(([, r]) => r.made > 0.5 || r.used > 0.5 )
     .sort((x, y) => (y[1].made + y[1].used) * ITEMS[y[0]].value - (x[1].made + x[1].used) * ITEMS[x[0]].value);
   const shown = ui.allRates ? moving : moving.slice(0, 8);
-  return `<div class="newsbar">${state.guideOff||finished(state)?btn('handbook','Handbook',{cls:'link'}):''}<button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${guide(state,s,ui)}${kingdom.shortcuts(state,s)}${open(state,'finn')?kingdom.gateway(state):''}${kingdom.trailSummary(state,s)}${kingdom.brewStatus(state)}${outlook(state,s)}${kingdom.court(state)}
+  return `<div class="newsbar">${state.guideOff||finished(state)?btn('handbook','Handbook',{cls:'link'}):''}<button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${guide(state,s,ui)}${kingdom.shortcuts(state,s)}${open(state,'finn')?kingdom.gateway(state):''}${open(state,'pinewood')?kingdom.hallLink(state):''}${kingdom.trailSummary(state,s)}${kingdom.brewStatus(state)}${outlook(state,s)}${kingdom.court(state)}
 <div class="cols"><section>
 <h2>Companions</h2>
 <div class="residents">${PARTY.map(h=>{
@@ -3719,6 +4075,8 @@ function report(r) {
 <p>${r.levels.map(([k,a,b])=>SKILLS[k].name+' rose from '+a+' to '+b+'.').join(' ')}</p>
 ${(r.journal||[]).map(x=>`<p class="pos">${x}</p>`).join('')}
 ${r.alerts.map(x=>`<p class="neg">${x}</p>`).join('')}
+${r.bottlenecks?.length?`<details><summary>Job delays · ${r.bottlenecks.length}</summary><p>Estimated from offline checks. Jobs can overlap. A full item only counts when it limits an assigned job.</p>
+${r.bottlenecks.map(x=>`<p><b>${x.name==='Hero'?'You':PARTY.find(p=>p.id===x.name)?.name||'Party'} · ${ACTIVITIES[x.job].name}</b><br>${x.kind==='room'?'Stock limit':'Short of'} · ${ITEMS[x.k].name} · ~${duration(x.seconds)}</p>`).join('')}</details>`:''}
 <details><summary>Production · ${r.rows.length} items</summary><table><thead><tr><th>Goods</th><th>Made</th><th>Used</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td>${ITEMS[x.id].name}</td>${x.values.map(v=>`<td>${fmt(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></details>
 <p class="cost">${items.map(([i, q]) => `<span class="${q < 0 ? 'short' : ''}">${itemIcon(i)}${q > 0 ? '+' : ''}${fmt(q)}<span class="sr"> ${ITEMS[i].name}</span></span>`).join('') || 'Stores are unchanged.'}</p></section>`;
 }
@@ -3940,7 +4298,7 @@ ${ui.exportCode ? `<label for="excode">Your save code</label><textarea id="excod
 <details><summary>Daily backups on this device</summary><p>First save on each of the last seven play days (UTC). Export your current island before restoring.</p><div class="tools wrap">${(ui.days||[]).map(d=>btn('daily|'+d,d)).join('')}</div></details>
 <label for="imcode">Bring back a save</label><textarea id="imcode" rows="3" placeholder="Paste a save code here" data-draft></textarea><div class="tools wrap">${btn('import', ui.confirm === 'import' ? 'Tap again to replace this game' : 'Load this code')}<label class="file">Load from a file<input type="file" id="imfile" accept=".txt,text/plain" data-set="imfile"></label></div>
 <h2>So far</h2><dl><dt>Played</dt><dd>${duration(state.time)}</dd><dt>Goods made</dt><dd>${fmt(Object.values(L.made).reduce((a, b) => a + b, 0))}</dd></dl>
-<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms · ELEMPI Games · 0.8.1 · Kingdom Handbook.</p></section></div>`;
+<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms · ELEMPI Games · 0.9.0 · Guild Hall.</p></section></div>`;
 }
 
 // Lessons observe normal game actions. Only discovery flags are saved.
@@ -4097,7 +4455,7 @@ function advice(g,s){
  return '';
 }
 function guide(g,s,ui){
- if(g.guideOff||ui.manual||ui.book||ui.wild||(ui.trip&&ui.tab==='world')||ui.tab==='inventory'||ui.tab==='skills'&&ui.queueOpen)return '';
+ if(g.guideOff||ui.manual||ui.hall||ui.book||ui.wild||(ui.trip&&ui.tab==='world')||ui.tab==='inventory'||ui.tab==='skills'&&ui.queueOpen)return '';
  const i=lessons.findIndex(([id])=>!g.goals['learn_'+id]);
  const overview=ui.tab==='settlement'&&ui.sub.settlement==='overview';
  if(ui.water){
@@ -4121,10 +4479,12 @@ function handbook(g,s,ui){
  ['Tools and companions','Forge tools from bars and handles. Pick a person in Character and equip a matching tool. Party can automatically equip spares for active jobs. Improve homes and choose specialties in Party. Gems fit into separate sockets.','tab|workers','Party'],
  ['Stock and production','Settlement shows hourly output, consumption and net change. The warehouse limit applies separately to each item. Open an item to trace its ingredients. Reserve protects stock from processing and deliveries. Make up to pauses production at your chosen limit.','tab|inventory','Inventory'],
  ['Buildings and projects','Upgrade buildings to unlock recipes. Deliver project supplies in phase order. Auto delivery sends surplus to one project until complete. Build the bridge for Pinewood, repair the boat for Mira and clear the rockfall for Borin.','tab|projects','Projects'],
+ ['Guild Hall','After the bridge, spend a permit and supplies to earn bonus work. One permit refills every six hours. Extra builders run during funded construction, even offline. Claim sigils as each district of the castle rises.','hall|desk','Guild Hall'],
+ ['Partner workshops','Staff each outpost for 2% faster construction. Complete both deliveries in its island tale to open a second workshop. Turn it on separately. Both lines respect your stock rules.','hall|tales','Island tales'],
  ['Construction and shifts','Guild construction starts at Mira’s boat. Work continues offline up to the amount funded. Supply extra shifts for 50% faster work or spend sigils and supplies on specialist crews. Switch pace in Character. Classic completes home projects on delivery. Wonders always take time.','tab|character','Character'],
  ['Exploration and stories','Look in Projects for Wild Trails and Island Chronicles. Complete chapters and send expeditions for rewards. Find relics for the Settlement museum. A single active potion benefits the whole party.','book','Island Chronicles'],
- ['Combat and relics','Restore Finn’s cabin to open Shattered Sea. Entry supplies pay for five rooms. Use Guard against heavy blows, build focus and spend it on Burst. Auto acts every three seconds without using potions. Repeat patrol spends supplies each run. Upgrade Gear between fights and select one relic.','seas|chart','Islands'],
- ['Outposts and wonders','Clear a dungeon to unlock local goods. Build a camp and choose Gather or Refine. Workshops share inventory. Ship goods for sigils, beat Veteran to open bounties and prepare for Mythic. After the castle, build six wonders and challenge the Undertow.','seas|works','Wonders'],
+ ['Combat and relics','Restore Finn’s cabin to open Shattered Sea. Entry supplies pay for five rooms. Use Guard against heavy blows, build focus and spend it on Burst. Auto acts every three seconds without using potions. Repeat patrol spends supplies each run. Choose 1–999 wins or new sigils, or a target combat level within 999 clears. Old repeating saves default to ten more wins. Upgrade Gear between fights and select one relic.','seas|chart','Islands'],
+ ['Outposts and wonders','Clear a dungeon to unlock local goods. Build a camp and choose Gather or Refine. Workshops share inventory. Ship goods for sigils, beat Veteran to open bounties and prepare for Mythic. After the castle, build six wonders and challenge the Undertow. Schedule deliveries for one or more stages. Only unreserved goods are spent. A locked stage waits for its requirements.','seas|works','Wonders'],
  ['Offline play and saves','Up to 14 days of work are calculated on return. Jobs still need materials and space. Manual combat waits for you. Saves stay in this browser on this device. Export a code or file in Character before changing devices or clearing browser data.','tab|character','Save options']
  ];
  const section=(title,body)=>'<details class="milestones"><summary>'+title+'</summary>'+body+'</details>';
@@ -4195,7 +4555,7 @@ function world(g,s,ui){
  <div class="mapinfo">${kingdom.project(g,s,id)}<section class="project"><h2>${caption(id)}</h2><p>${REGIONS[id]?.about||PARTY.find(h=>h.id===id).story}</p>
  ${next.filter(k=>k!=='crown').map(k=>btn('route|'+k,ROUTES[k][0])).join('')}${btn('voyages','View expeditions')}</section></div>`;
 }
-function projects(g,s,ui){return ui.book?kingdom.chronicle(g,s,ui):ui.wild?kingdom.wild(g,s,ui):kingdom.projectBoard(g,s)}
+function projects(g,s,ui){return ui.hall?kingdom.hall(g,s,ui):ui.book?kingdom.chronicle(g,s,ui):ui.wild?kingdom.wild(g,s,ui):kingdom.projectBoard(g,s)}
 
 function gearSheet(g,s,id,confirm){
  const it=ITEMS[id],slot=it.tool||id;
@@ -4261,7 +4621,7 @@ const me = Math.random().toString(36).slice(2);
 function openStorage() {
   try { const k = 'elempi-kingdoms.test'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; } catch { return null; }
 }
-function use(next) { ui.manual=false;ui.review=null; ui.water=null;ui.book=null;ui.wild=false;state = next; ui.findCount=Object.keys(state.realm.finds).length; ui.trip=false;ui.queueOpen=false;ui.route=null;ui.planner="hero"; s = state.settlements[0]; settle(state, s);  levels = levelsNow(); }
+function use(next) { ui.manual=false;ui.review=null; ui.hall=null;ui.water=null;ui.book=null;ui.wild=false;state = next; ui.findCount=Object.keys(state.realm.finds).length; ui.trip=false;ui.queueOpen=false;ui.route=null;ui.planner="hero"; s = state.settlements[0]; settle(state, s);  levels = levelsNow(); }
 const levelsNow = () => Object.fromEntries(SKILL_IDS.map((k) => [k, levelOf(state.player.xp[k])]));
 
 function start(hot) {
@@ -4379,7 +4739,7 @@ function showToast() {
 }
 
 // Commands ---------------------------------------------------------------
-const goTo = (tab, sub) => { ui.manual=false;ui.review=null; ui.water=null;ui.book=null;ui.wild=false; if(tab!=='world')ui.original=false; if (ui.tab !== tab) scrollTo(0, 0); ui.tab = tab; if (sub) ui.sub[tab] = sub; ui.sheet = null; };
+const goTo = (tab, sub) => { ui.manual=false;ui.review=null; ui.hall=null;ui.water=null;ui.book=null;ui.wild=false; if(tab!=='world')ui.original=false; if (ui.tab !== tab) scrollTo(0, 0); ui.tab = tab; if (sub) ui.sub[tab] = sub; ui.sheet = null; };
 const twice = (key) => { if (ui.confirm === key) { ui.confirm = null; return true; } ui.confirm = key; setTimeout(() => { if (ui.confirm === key) ui.confirm = null; }, 4000); return false; };
 function adopt(code) {
   let next;
@@ -4388,6 +4748,21 @@ function adopt(code) {
   return { ok: true, msg: 'Save loaded' };
 }
 const COMMANDS = {
+  hall:(page,i)=>{goTo('projects');ui.hall=page;ui.firstPort=Number(i)||0;scrollTo(0,0)},
+  district:()=>guild.claim(state),
+  sign:(i,stamp)=>twice('sign|'+i+'|'+stamp)?guild.sign(state,+i,stamp):undefined,
+  tale:(i,n)=>twice('tale|'+i+'|'+n)?guild.write(state,+i,+n):undefined,
+  mill:i=>guild.mill(state,+i),
+  schedule:n=>{
+   if(+n&&!twice('schedule|'+n+'|'+guild.firstStage(state)))return;
+   return guild.schedule(state,+n);
+  },
+  patrolMode:m=>{
+   ui.patrolMode=m;ui.confirm=null;
+   if(m==='level')ui.patrolCount=sea.rank(state)+1;
+   else ui.patrolCount=10;
+   $('patrolTarget').value=ui.patrolCount;
+  },
   station:(i,key)=>sea.station(state,+i,key),
   seas:(key,index)=>{
     const target=index==null?(state.sea.battle?.i??state.sea.lastIsle):+index;
@@ -4396,8 +4771,13 @@ const COMMANDS = {
   },
   threat:t=>{ui.difficulty=+t},
   battleStart:(i,t,mode)=>{
-   if(mode==='2'&&!twice('patrol'))return {msg:'Repeat spends supplies each run. Tap again to confirm.'};
-   const r=sea.start(state,+i,+t,mode!=='0',mode==='2');
+   let plan=null;
+   if(mode==='2'){
+    plan=sea.patrol(ui.patrolMode||'wins',Number($('patrolTarget')?.value));
+    if(!plan)return {msg:'Enter a whole number from 1 to 999'};
+    if(!twice(['patrol',i,t,plan.mode,plan.target].join('|')))return;
+   }
+   const r=sea.start(state,+i,+t,mode!=='0',mode==='2',plan);
    if(state.sea.battle){ui.water='battle';scrollTo(0,0)}
    return r;
   },
@@ -4540,10 +4920,14 @@ async function handle(table, el, attr) {
   const startedWorkshop=name==='station'&&!state.goals.learn_local;
   view.track(state,s);
   if(startedWorkshop&&state.goals.learn_local&&!state.guideOff&&view.finished(state))toast('Tutorial complete · Your island workshop runs offline');
-  if(['oneAxe','seas','station','punch','autofight','endpatrol','withdraw','seaForge','seaUpgrade','seaShip','seaRelic','seaShift','seaRush','seaMode','pledge','battleStart','page','adjust','finishTrail','drink','cabin','sail','collect','auto','deliver','decree','enqueue','stock','forever','improve','specialize','drop','build','wjob','wear','do'].includes(name))save();
+  if(['district','sign','tale','mill','schedule','oneAxe','station','punch','autofight','endpatrol','withdraw','seaForge','seaUpgrade','seaShip','seaRelic','seaShift','seaRush','seaMode','pledge','battleStart','page','adjust','finishTrail','drink','cabin','sail','collect','auto','deliver','decree','enqueue','stock','forever','improve','specialize','drop','build','wjob','wear','do'].includes(name))save();
   render();
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) handle(COMMANDS, b, 'data-do'); });
+document.addEventListener('input',e=>{
+ if(e.target.id!=='patrolTarget')return;
+ ui.patrolCount=e.target.valueAsNumber;ui.confirm=null;render();
+});
 document.addEventListener('change', (e) => { const f = e.target.closest('[data-set]'); if (f) { f.blur?.(); handle(FIELDS, f, 'data-set'); } });
 
 ui.canDownload=true;start();
@@ -4553,15 +4937,17 @@ return {  };
 })();
 </script>
 <dialog id="bulletin" aria-label="Island news"><form class="cap" method="dialog"><b>Elempi Kingdoms</b><button>Close</button></form><div class="dispatch">
-<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.8.1</span><h2>Island news</h2></div>
+<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.9.0</span><h2>Island news</h2></div>
 <section><span>FIRST PLAYTEST</span>
 <h3>Can you bring Finn home?</h3>
 <p>Gather 55 pine logs and 20 stone. Open Projects to repair Finn’s cabin, then put him to work in Party. Try fishing while he cuts timber.</p>
 <p>What took the longest to figure out? Tell us where you got stuck, or what you built on your second visit.</p>
-<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.8.1%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
+<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.9.0%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
 <div role="status" class="sharing"></div>
 <small>Opens your email app. No save data is attached. You can also write to contact@elempigames.com.</small></section>
 <section><span>RELEASE NOTES</span><h3>What’s new</h3>
+<p><strong>0.9.0 · Guild Hall</strong><br>Visit Projects → Guild Hall to fulfil contracts, collect five castle rewards and help six ports open partner workshops. Specializations and island tasks now speed up construction. Schedule automatic wonder deliveries and preview the next stage.</p>
+<p>Stop a patrol after a set number of wins, sigils or a target combat level. Existing repeat patrols finish after up to ten more wins. Your progress carries over.</p>
 <p><strong>0.8.1 · Kingdom Handbook</strong><br>Learn with Finn, Borin and Mira in 17 optional steps, from your first pine logs to an island workshop. Open Handbook in Settlement or Character to replay lessons, trace recipes or resume a hidden guide. Existing progress counts.</p>
 <p><strong>0.8.0 · Shattered Sea</strong><br>After repairing Finn’s cabin, open World → Shattered Sea. Send the watch into six dungeons, command battles or run auto patrols, build outposts and craft Astral tools. After the coronation, raise six wonders in 24 stages and climb the Undertow.</p>
 <p>New adventures use guild construction from Mira’s boat onward. Fund later phases early, supply extra shifts or use sigils to call specialist crews. Earlier saves keep Classic construction. You can change pace in Character without losing deliveries.</p>
