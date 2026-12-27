@@ -84,7 +84,7 @@ function goal(){
 function staff(){return '<section>'+s.people.slice(0,s.stage<2?1:2).map((p,i)=>{
  const t=p.task,v=status(s,i)
  return '<div class="line"><div class="actor"><small>'+nameOf(i)+'</small><strong>'+(t<0?'Idle':title(t))+'</strong><span>'+(v.why&&t>=0?v.why:t<0?(i?'“Show me the axe.”':'Pick a job to begin.'):'Lv. '+level(p.xp[t])+' · '+v.seconds.toFixed(1)+'s per batch')+'</span></div>'+btn('work:'+i,t<0?'Choose job':'Change',t<0?'primary':'')+(t>=0?btn('stop:'+i,'Stop'):'')+'</div>'+bar(p.progress,'p'+i)
- }).join('')+(s.stage<2?'<span>Bert joins after chapter 2.</span>':'<span>Bert · '+(s.meal>0?Math.ceil(s.meal/60)+' min fed':s.stock.Turnips||s.stock.Stew?'Food ready':'Hungry · half speed')+' · 1 turnip lasts 5 min, 1 stew lasts 20 min of work.</span>')+'</section>'}
+ }).join('')+(s.stage<2?'<span>Bert joins after chapter 2.</span>':'<span>Bert · '+(s.meal>0?Math.ceil(s.meal/60)+' min fed':s.stock.Turnips||s.stock.Stew?'Food ready':'Hungry · half speed')+' · 1 turnip lasts 5 min, 1 stew lasts 20 min of work.</span>'+(unionSigned(s)?'<p class="compact '+(unionBoost(s)?'ok':'hint')+'">'+(unionBoost(s)?'Union agreement · +25% Bert work speed. “Smells like motivation.”':'Union agreement · Cook stew yourself to give Bert +25% work speed.')+'</p>':''))+'</section>'}
 function work(){
  return '<section class="jobs"><div class="row"><h3>Assign work</h3>'+[0,1].filter(i=>!i||s.stage>=2).map(i=>btn('actor:'+i,nameOf(i),actor===i?'selected':'')).join('')+'</div><p class="hint">Jobs repeat offline. Changing jobs resets the current batch.</p>'+jobs.map((j,t)=>{
  const [k,,sec,q,c,gate,joke]=j

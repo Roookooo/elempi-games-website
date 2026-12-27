@@ -23,7 +23,7 @@ const chapters=[
 ['The toll bridge','His Lordship charges a penny to cross the brook. I shall build a free bridge. Bert has asked about the cost of the sign.',{Rope:28,Planks:100,Iron:12,Seals:5},'Cross the brook'],
 ['The soup kitchen','Our first customer asked for the soup of the day. Bert pointed to the calendar. It said turnip every day.',{Stew:60,Stone:140,Planks:90,Seals:10},'Feed the village'],
 ['The crooked mill','Bert says the mill leans to the left. So does the hill. I consider the matter settled.',{Bricks:180,Rope:80,Iron:45,Seals:20},'Build the mill'],
-['The union of Bert','Bert has formed a union. The vote was unanimous. He wants Sundays off and a flag twice the size of mine.',{Cloth:100,Bricks:220,Stew:120,Seals:36},'Sign the agreement'],
+['The union of Bert','Bert has formed a union. The vote was unanimous. “Whenever you cook, I work a quarter faster,” he says. “I timed myself trying to get out of the kitchen.” Sign the agreement to give Bert +25% work speed while you cook stew.',{Cloth:100,Bricks:220,Stew:120,Seals:36},'Sign the agreement'],
 ['The great escape','Lord Pomp now owns both banks. Fortunately his father taught him that the sea ends at the horizon.',{Nails:540,Planks:750,Cloth:180,Rope:240,Seals:60},'Launch the Turnip'],
 ['An island of our own','We found an uninhabited island. The tax office is open Tuesdays.',{Tools:90,Bricks:540,Stew:480,Seals:100},'Evict the bailiff'],
 ['A modest little house','Two bedrooms, a pantry and four defensive towers. Bert has started calling me Your Modesty.',{Bricks:1500,Tools:180,Cloth:500,Nails:900,Seals:180},'Raise the keep'],
@@ -54,11 +54,16 @@ function upgrade(s,i){
  if(i===2)s.weapon++;else s.people[i].gear++
  return true
 }
+const stewJob = jobs.findIndex(([product]) => product === 'Stew')
+const unionSigned = s => s.stage > chapters.findIndex(([title]) => title === 'The union of Bert')
+function unionBoost(s){
+ return unionSigned(s) && s.people[0].task === stewJob && can(s, jobs[stewJob][4])
+}
 function status(s,i){
  const p=s.people[i],t=p.task,j=jobs[t]
  if(!j)return {why:'Idle'}
  const missing=Object.keys(j[4]).find(k=>s.stock[k]<j[4][k])
- const speed=(1+Math.min(1,(level(p.xp[t])-1)*.04))*(1+.35*(t===fight?s.weapon:p.gear))*(i&&s.meal<=0?.5:1)
+ const speed=(1+Math.min(1,(level(p.xp[t])-1)*.04))*(1+.35*(t===fight?s.weapon:p.gear))*(i&&s.meal<=0?.5:1)*(i&&unionBoost(s)?1.25:1)
  return {why:missing?'Needs '+missing.toLowerCase():'',seconds:j[2]*(t===fight?1+(s.stage-2)*.22:1)/speed}
 }
 // Resolve the next completion or meal boundary. Recheck shared ingredients before payment.
