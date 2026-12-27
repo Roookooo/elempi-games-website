@@ -63,20 +63,7 @@ footer{opacity:.82;font-size:12px}
 .jobs .job .job-info{background:#1c1b27;border-radius:9px;padding:6px 10px;margin-top:8px}
 .jobs .hint{margin:8px 0}
 #note{font-size:15px}
-.bert-face{display:block;width:52px;aspect-ratio:1;flex:none;border-radius:50%;background:#523c3e url(bert.svg) 0 0/200% 200%;box-shadow:0 0 0 1px #8e6850}
-.mood-1{background-position:100% 0}
-.mood-2{background-position:0 100%}
-.mood-3{background-position:100% 100%}
-#note:has(.bert-face){display:flex;align-items:center;gap:12px}
-#note .bert-face{width:62px}
-body:has(#note .bert-face) #loot-feed{bottom:calc(145px + env(safe-area-inset-bottom))}
-@media(max-width:395px){
- .bert-face{width:39px}
- .actor{min-width:0}
- .line:has(.bert-face){flex-wrap:wrap}
- .line:has(.bert-face) button{padding:9px}
-}
 </style>
 <header><h1>Peasant<br><em>No More</em></h1><strong></strong></header>
-<main id="game"></main><footer>0.3 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
+<main id="game"></main><footer>0.3.1 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
 <script src="engine.js"></script><script src="art.js"></script><script src="play.js"></script></html>

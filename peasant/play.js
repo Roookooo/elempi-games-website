@@ -1,40 +1,24 @@
 const root=document.querySelector('#game'),key='peasant-no-more-1'
 let s=fresh(),tab='Home',actor=0,focus=-1,timer,dirty='',storageOK=true
-function portrait(mood=0){
- return '<span class="bert-face mood-'+mood+'" aria-hidden="true"></span>'
-}
-function bertMood(){
- const bert=s.people[1]
- if(s.horse==='summons'||s.horse==='court')return 2
- if(bert.task>=0&&(!s.meal||status(s,1).why))return 3
- return unionBoost(s)||bert.task<0?1:0
-}
-function note(text,mood){
+function note(text){
  const box=document.querySelector('#note')
  clearTimeout(timer)
- box.textContent=''
- if(!text)return
- if(text.startsWith('Bert · ')){
-  box.innerHTML=portrait(mood??bertMood())
-  const message=document.createElement('div')
-  message.textContent=text
-  box.append(message)
- }else box.textContent=text
- timer=setTimeout(()=>box.textContent='',6000)
+ box.textContent=text
+ if(text)timer=setTimeout(()=>box.textContent='',6000)
 }
 const asides=[
- [0,'I sharpened the axe. The tree has requested a second opinion.'],
- [1,'Do you remember when our plan was to do less work?'],
- [3,'I’ve been thinking about lunch. It’s been very productive.'],
- [0,'When I said I wanted a little place of my own, I meant indoors.'],
- [2,'You know that stone you threw at Pomp? I think I just quarried its father.'],
- [1,'The machine does the thinking, you make the decisions, and I still have to chop the bloody wood?'],
- [0,'I took the afternoon off in my head. Lovely weather.'],
- [3,'Two words I never want to hear together again. “Quick favour.”'],
- [1,'I’ve just been voted employee of the month. A close thing, apparently.'],
- [0,'I’m writing a book about all this. You’re going to want a different name.'],
- [2,'Did that turnip just wink at me?'],
- [3,'If anybody asks, I’m on my way to something important.']
+ 'I sharpened the axe. The tree has requested a second opinion.',
+ 'Do you remember when our plan was to do less work?',
+ 'I’ve been thinking about lunch. It’s been very productive.',
+ 'When I said I wanted a little place of my own, I meant indoors.',
+ 'You know that stone you threw at Pomp? I think I just quarried its father.',
+ 'The machine does the thinking, you make the decisions, and I still have to chop the bloody wood?',
+ 'I took the afternoon off in my head. Lovely weather.',
+ 'Two words I never want to hear together again. “Quick favour.”',
+ 'I’ve just been voted employee of the month. A close thing, apparently.',
+ 'I’m writing a book about all this. You’re going to want a different name.',
+ 'Did that turnip just wink at me?',
+ 'If anybody asks, I’m on my way to something important.'
 ]
 let nextAside=Date.now()+90000
 let lastAside=-1
@@ -43,9 +27,9 @@ function overhear(){
  if(document.querySelector('#note').textContent)return
  nextAside=Date.now()+120000+Math.random()*120000
  const options=asides.filter((line,i)=>i!==lastAside&&(i!==5||s.people[1].task===0))
- const [mood,line]=options[Math.floor(Math.random()*options.length)]
- lastAside=asides.findIndex(entry=>entry[1]===line)
- note('Bert · “'+line+'”',mood)
+ const line=options[Math.floor(Math.random()*options.length)]
+ lastAside=asides.indexOf(line)
+ note('Bert · “'+line+'”')
 }
 const backupKey = key + '-backup'
 let lastSaved = null
@@ -82,28 +66,14 @@ function save(){
  }
 }
 const lootFeed = document.querySelector('#loot-feed')
-const lootEntries = new Map()
 function showLoot(item, quantity){
- let entry = lootEntries.get(item)
- if (!entry){
-  if (lootEntries.size >= 4){
-   const [oldestItem, oldest] = lootEntries.entries().next().value
-   clearTimeout(oldest.timer)
-   oldest.node.remove()
-   lootEntries.delete(oldestItem)
-  }
-  entry = {node: document.createElement('div'), quantity: 0}
-  lootEntries.set(item, entry)
-  lootFeed.append(entry.node)
- }
- entry.quantity += quantity
- entry.node.innerHTML = icon(item)
- entry.node.append('+' + entry.quantity + ' ' + item.toLowerCase())
- clearTimeout(entry.timer)
- entry.timer = setTimeout(() => {
-  entry.node.remove()
-  lootEntries.delete(item)
- }, 1800)
+ // A batch always gets its own popup, even when both workers finish together.
+ const node=document.createElement('div')
+ node.innerHTML=icon(item)
+ node.append('+'+quantity+' '+item.toLowerCase())
+ if(lootFeed.childElementCount>=4)lootFeed.firstElementChild.remove()
+ lootFeed.append(node)
+ setTimeout(()=>node.remove(),1800)
 }
 function tick(){
  let completedBatch = false
@@ -254,7 +224,7 @@ function staff(){
   const job=task<0?'Idle':title(task)
   const change=tab==='Home'?btn('work:'+index,task<0?'Choose job':'Change',task<0?'primary':''):''
   const stop=task>=0?btn('stop:'+index,'Stop'):''
-  return '<div class="line">'+(index?portrait(bertMood()):'')+'<div class="actor"><small>'+nameOf(index)+'</small><strong>'+job+'</strong>'+
+  return '<div class="line"><div class="actor"><small>'+nameOf(index)+'</small><strong>'+job+'</strong>'+
    (task<0?'':'<span>'+speed+'</span>')+'</div>'+change+stop+'</div>'+bar(person.progress,'p'+index)
  }).join('')
  let food=''
@@ -427,13 +397,13 @@ root.onclick=e=>{
  }
  if(a==='event'&&chooseEvent(s,Number(eventId),i)){
   const [,reward,reply]=incidents[Number(eventId)][i+2]
-  note(reply?'Bert · “'+reply+'”':'Received '+ingredients(reward),Number(eventId)===cartEvent?2:1)
+  note(reply?'Bert · “'+reply+'”':'Received '+ingredients(reward))
  }
  if(a==='wearer')wearer=i
  if(a==='wear'){
   const recipient=s.owners[i]===wearer?-1:wearer
   if(wear(s,i,recipient)&&recipient===1){
-   note('Bert · “'+bertOutfitReplies[trophies[i].slot]+'”',1)
+   note('Bert · “'+bertOutfitReplies[trophies[i].slot]+'”')
   }
  }
  if(a==='hunt'){
