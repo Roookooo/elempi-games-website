@@ -62,7 +62,7 @@ function status(s,i){
  return {why:missing?'Needs '+missing.toLowerCase():'',seconds:j[2]*(t===fight?1+(s.stage-2)*.22:1)/speed}
 }
 // Resolve the next completion or meal boundary. Recheck shared ingredients before payment.
-function advance(s,dt){
+function advance(s,dt,onLoot){
  while(dt>1e-7){
  const work=s.people.map((p,i)=>status(s,i))
  const hungry=!work[1].why
@@ -77,7 +77,12 @@ function advance(s,dt){
  if(v.why)return
  const p=s.people[i],j=jobs[p.task]
  p.progress=Math.min(1,p.progress+step/v.seconds)
- if(p.progress>=1-1e-9&&pay(s,j[4])){s.stock[j[0]]+=j[3];p.xp[p.task]++;p.progress=0}
+ if(p.progress>=1-1e-9&&pay(s,j[4])){
+  s.stock[j[0]]+=j[3]
+  p.xp[p.task]++
+  p.progress=0
+  onLoot?.(j[0],j[3])
+ }
  })
  dt-=step
  }

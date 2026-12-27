@@ -3,13 +3,36 @@ let s=fresh(),tab='Home',actor=0,focus=-1,timer,dirty='',storageOK=true
 function note(t){document.querySelector('#note').textContent=t;clearTimeout(timer);timer=setTimeout(()=>document.querySelector('#note').textContent='',6000)}
 try{let raw=localStorage.getItem(key);if(raw)s=restore(raw)}catch{storageOK=false;note('Save unreadable. Export a copy of your new game before leaving.')}
 function save(){try{if(storageOK)localStorage.setItem(key,JSON.stringify(s))}catch{storageOK=false;note('Storage unavailable. Use Bag to export.')}}
+const lootFeed = document.querySelector('#loot-feed')
+const lootEntries = new Map()
+function showLoot(item, quantity){
+ let entry = lootEntries.get(item)
+ if (!entry){
+  if (lootEntries.size >= 4){
+   const [oldestItem, oldest] = lootEntries.entries().next().value
+   clearTimeout(oldest.timer)
+   oldest.node.remove()
+   lootEntries.delete(oldestItem)
+  }
+  entry = {node: document.createElement('div'), quantity: 0}
+  lootEntries.set(item, entry)
+  lootFeed.append(entry.node)
+ }
+ entry.quantity += quantity
+ entry.node.textContent = '+' + entry.quantity + ' ' + item.toLowerCase()
+ clearTimeout(entry.timer)
+ entry.timer = setTimeout(() => {
+  entry.node.remove()
+  lootEntries.delete(item)
+ }, 1800)
+}
 function tick(){
  const now=Date.now(),dt=Math.max(0,(now-s.at)/1000)
  if(dt>60){
  const before={...s.stock};advance(s,Math.min(dt,86400))
  const plus=Object.keys(before).filter(k=>s.stock[k]>before[k]).map(k=>'+'+(s.stock[k]-before[k])+' '+k)
  if(plus.length)note('While away · '+plus.join(', ')+(dt>86400?' · 24h limit':''))
- }else advance(s,dt)
+ }else advance(s,dt,document.hidden ? undefined : showLoot)
  s.at=now
 }
 const btn=(a,t,c='',off=false)=>'<button data-a="'+a+'" class="'+c+'" '+(off?'disabled':'')+'>'+t+'</button>'
