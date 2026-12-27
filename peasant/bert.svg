@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Bert on duty, off duty, in court and overdue for lunch</title>
+  <defs>
+    <linearGradient id="cheek" x2=".18" y2="1">
+      <stop stop-color="#ffe4ae"/><stop offset="1" stop-color="#ee9463"/>
+    </linearGradient>
+    <linearGradient id="cap" x2=".8" y2="1">
+      <stop stop-color="#9ab590"/><stop offset="1" stop-color="#325b54"/>
+    </linearGradient>
+    <linearGradient id="hair" x2=".2" y2="1">
+      <stop stop-color="#c96633"/><stop offset="1" stop-color="#67322a"/>
+    </linearGradient>
+    <g id="bert" stroke="#43212a" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="64" cy="64" r="63" stroke="none" fill="#624047"/>
+      <circle cx="64" cy="60" r="52" stroke="none" fill="#eea854"/>
+      <path d="M17 128Q15 108 49 101L80 99Q109 103 111 128" fill="url(#cap)"/>
+      <path d="M34 105L49 125 64 114 87 126 95 104" fill="#fff1c1"/>
+      <path d="M27 58C15 45 4 60 14 75Q18 81 27 79M99 54C111 42 122 60 111 72L101 77" fill="#ec875e"/>
+      <path d="M22 51L17 76 25 73Q25 102 44 107L43 113 58 112 69 119 73 113Q104 112 104 76L109 78 103 42 91 23 36 22Z" fill="url(#hair)"/>
+      <path d="M32 40Q28 54 32 65C25 81 37 88 51 84Q66 76 83 82C99 86 103 75 96 63L93 36Z" fill="url(#cheek)" stroke-width="2.2"/>
+      <path d="M26 56L41 38 38 48 61 38 56 48 78 36Q88 34 99 55L98 30 47 23 24 31Z" fill="url(#hair)"/>
+      <path d="M22 37Q8 33 12 23C17 10 54 -4 73 5Q90 7 100 30Q87 26 22 37Z" fill="url(#cap)"/>
+      <path d="M21 34Q56 19 98 25Q106 28 102 39Q68 31 22 48Q15 44 21 34Z" fill="#588272"/>
+      <path d="M24 37Q56 24 96 29M32 18Q44 11 57 11" fill="none" stroke="#b3c58a" stroke-width="3"/>
+      <path d="M76 25L75 35M82 25L81 35" stroke="#f1ca77" stroke-width="2"/>
+      <path d="M35 88L39 95M46 96L51 103M86 96L84 101M94 88L91 94" stroke="#da7f41" fill="none"/>
+      <g fill="#e36b52" stroke="none" opacity=".65">
+        <ellipse cx="41" cy="74" rx="8" ry="5"/><ellipse cx="89" cy="71" rx="8" ry="5"/>
+      </g>
+    </g>
+    <g id="nose">
+      <path d="M60 63Q60 69 55 72C51 82 75 83 75 74Q75 67 67 67" stroke="#813e33" stroke-width="2.5" stroke-linecap="round" fill="#ec8455"/>
+      <path d="M61 71Q63 69 67 71" fill="none" stroke="#ffda9d" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="eyes" fill="#36212a">
+      <ellipse cx="48" cy="63" rx="3.6" ry="5.6"/><ellipse cx="82" cy="61" rx="3.6" ry="5.6"/>
+    </g>
+  </defs>
+  <g stroke-linecap="round" stroke="#38202b" fill="none">
+    <g>
+      <use href="#bert"/><use href="#eyes"/>
+      <path d="M38 54Q46 48 54 52M75 50Q82 46 90 50" stroke-width="5"/>
+      <use href="#nose"/>
+      <path d="M53 88Q67 96 80 84" stroke-width="4"/>
+    </g>
+    <g transform="translate(128)">
+      <use href="#bert"/>
+      <path d="M37 53Q46 45 53 50M74 49Q84 43 92 48" stroke-width="5"/>
+      <path d="M41 66Q46 55 53 63M76 62Q82 52 89 62" stroke-width="4"/>
+      <use href="#nose"/>
+      <path d="M47 85Q65 89 84 82C81 105 53 106 47 85Z" fill="#341d28" stroke-width="3"/>
+      <path d="M51 87Q64 90 80 85L77 91 66 93 64 90 63 93 54 92Z" stroke="none" fill="#fff2bf"/>
+    </g>
+    <g transform="translate(0 128)">
+      <use href="#bert"/>
+      <path d="M36 51Q45 41 54 46M73 44Q84 38 92 46" stroke-width="5"/>
+      <g fill="#fffae2" stroke-width="2.2"><circle cx="47" cy="63" r="10"/><circle cx="83" cy="61" r="10"/></g>
+      <use href="#eyes"/><use href="#nose"/>
+      <ellipse cx="66" cy="93" rx="7" ry="9" fill="#3c202b" stroke-width="3"/>
+      <path d="M103 35Q97 44 98 48C99 56 110 52 108 46Z" fill="#a5dee1" stroke-width="2"/>
+    </g>
+    <g transform="translate(128 128)">
+      <use href="#bert"/><use href="#eyes"/>
+      <path d="M39 54L55 59M74 57L91 50" stroke-width="6"/>
+      <path d="M39 63H53M76 61H90" stroke-width="3"/>
+      <use href="#nose"/>
+      <path d="M52 93Q62 85 81 91" stroke-width="4"/>
+    </g>
+  </g>
+</svg>

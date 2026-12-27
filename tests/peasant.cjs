@@ -27,7 +27,7 @@ const copy=restore(JSON.stringify(s))
 advance(s,3600)
 for(let i=0;i<3600;i++)advance(copy,1)
 assert.deepEqual(copy.stock,s.stock)
-console.log('11 projects, shared inputs, job restrictions, save and offline OK')
+console.log(chapters.length-1,'projects, shared inputs, job restrictions, save and offline OK')
 
 const adventure=Function(engine+';return {combatStats,chooseEvent,extraState,wear,targetEnemy,status}')()
 const legacy=fresh()
@@ -72,3 +72,104 @@ adventure.targetEnemy(end,0)
 advance(end,60)
 assert.equal(end.owners[0],-1)
 console.log('Legacy saves, events, equipment, recovery and 24 hours of combat OK')
+
+const {incidents,cartEvent,horseCase,foes,trophies,dropRate,opponent}=Function(engine+';return {incidents,cartEvent,horseCase,foes,trophies,dropRate,opponent}')()
+const reload=state=>restore(JSON.stringify(state))
+const oldGame=fresh()
+oldGame.stage=11
+oldGame.wins=Array(10).fill(5)
+oldGame.owners=Array(10).fill(-1)
+oldGame.owners[0]=1
+oldGame.target=9
+for(const key of ['seen','horse','decisions','talks','longBreak','ending'])delete oldGame[key]
+const resumed=reload(oldGame)
+assert.equal(resumed.stage,11)
+assert.equal(resumed.wins.length,foes.length)
+assert.deepEqual(resumed.wins.slice(0,10),oldGame.wins)
+assert.deepEqual(resumed.owners.slice(0,10),oldGame.owners)
+assert(resumed.owners.slice(10).every(id=>id===-2))
+assert.equal(opponent(resumed),9)
+assert.equal(resumed.horse,'none')
+
+const cart=fresh()
+cart.stage=2
+cart.event=0
+assert(adventure.chooseEvent(cart,0,1))
+assign(cart,0,0)
+advance(cart,1320)
+assert.equal(cart.event,cartEvent)
+assert(adventure.chooseEvent(cart,cartEvent,1))
+assert.equal(cart.stock.Planks,12)
+advance(cart,120)
+assert.equal(cart.event,horseCase)
+const trial=reload(cart)
+cart.stock.Planks=11
+assert(!adventure.chooseEvent(cart,horseCase,0))
+assert.equal(cart.stock.Planks,11)
+assert.equal(cart.event,horseCase)
+cart.stock.Planks++
+assert(adventure.chooseEvent(cart,horseCase,0))
+assert.equal(cart.stock.Planks,0)
+assert.equal(reload(cart).horse,'returned')
+assert(adventure.chooseEvent(trial,horseCase,1))
+advance(trial,120)
+assert.equal(trial.event,horseCase+1)
+assert(adventure.chooseEvent(trial,trial.event,0))
+assert.equal(trial.stock.Seals,6)
+assert.equal(reload(trial).horse,'dismissed')
+assert.equal(trial.stock.Planks,12)
+
+// All events must be reachable without repeats, with a working reward for either choice.
+const news=fresh()
+news.stage=chapters.length-1
+assign(news,0,0)
+for(let i=0;i<incidents.length;i++){
+ advance(news,1320)
+ const id=news.event
+ assert(id>=0&&!news.seen.includes(id))
+ for(const option of [0,1]){
+  const branch=reload(news)
+  assert(adventure.chooseEvent(branch,id,option))
+  assert(!adventure.chooseEvent(branch,id,option))
+  assert.deepEqual(Object.keys(branch.stock),Object.keys(news.stock))
+  assert.deepEqual(reload(branch),branch)
+ }
+ assert(adventure.chooseEvent(news,id,1))
+}
+assert.equal(news.seen.length,incidents.length)
+assert.equal(news.horse,'hired')
+console.log(incidents.length,'events, cart, horse lawsuit and continued 0.2 saves OK')
+
+const winner=fresh()
+winner.stage=chapters.length-2
+Object.assign(winner.stock,chapters[winner.stage][2])
+assert(!build(winner,3))
+for(const choice of [1,2]){
+ const vote=reload(winner)
+ const finalBattle=opponent(vote)
+ assert(build(vote,choice))
+ assert.equal(reload(vote).ending,choice)
+ assert.equal(opponent(vote),finalBattle)
+ assert(!build(vote))
+}
+assert.equal(foes.length,trophies.length)
+winner.weapon=2
+winner.people[0].xp[fight]=6000
+assign(winner,0,fight)
+for(let id=0;id<foes.length;id++){
+ adventure.targetEnemy(winner,id)
+ assert.equal(opponent(winner),id)
+ const {guarantee}=dropRate(id)
+ let found=0
+ advance(winner,2000,(name,n)=>{
+  if(name===trophies[id].name){
+   assert(winner.wins[id]<=guarantee)
+   found+=n
+  }
+ })
+ assert.equal(found,1)
+ assert.equal(winner.owners[id],-1)
+ assert.equal(adventure.wear(winner,id,1),trophies[id].effect==='work')
+ assert.deepEqual(reload(winner),winner)
+}
+console.log('Both endings and all',foes.length,'opponents and equipment drops OK')

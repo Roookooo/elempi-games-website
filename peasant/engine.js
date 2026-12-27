@@ -28,7 +28,14 @@ const chapters=[
 ['An island of our own','We found an uninhabited island. The tax office is open Tuesdays.',{Tools:90,Bricks:540,Stew:480,Seals:100},'Evict the bailiff'],
 ['A modest little house','Two bedrooms, a pantry and four defensive towers. Bert has started calling me Your Modesty.',{Bricks:1500,Tools:180,Cloth:500,Nails:900,Seals:180},'Raise the keep'],
 ['The last lord','Pomp has come to collect back rent. Bert opens the gate, hands him an axe and points at the forest.',{Tools:350,Stew:1500,Planks:2400,Seals:360},'Abolish lordship'],
-['Peasant no more','“Nobody works for a lord ever again!” I declare. Bert applauds. “Excellent. Your turn to do the washing up.”',{},'']
+['The morning after','“Nobody works for a lord ever again!” I declare. Bert applauds. “Excellent. Your turn to do the washing up.” Under the dishes I find a crown. It fits. This is how it starts.',{Stew:160,Planks:240,Seals:80},'Hold a public breakfast'],
+['The accidental king','I stood on a chair to ask who wanted toast. Everyone raised a hand. The town clerk has recorded a unanimous election. Bert wants to see the breakfast manifesto.',{Cloth:220,Bricks:480,Tools:52,Seals:128},'Open the palace doors'],
+['The ministry of small things','The new minister insists every spoon must have a permit. Bert lays a fork on the table. The minister goes pale. “That’s four knives in a coat.”',{Nails:720,Iron:240,Planks:480,Seals:144},'Free the cutlery'],
+['Bert’s revolution','A stone comes through my window. Wrapped around it is my old resignation, signed by Bert. He has crossed out “Lord Pomp” and written my name in very neat letters.',{Stone:800,Cloth:320,Stew:540,Seals:160},'Meet the picket line'],
+['The shortest strike','Bert refuses to do a minute of unpaid overtime. He has, however, spent six hours making a banner. We agree to build a meeting hall with two equally squeaky chairs.',{Bricks:900,Tools:120,Planks:840,Seals:200},'Give Bert a vote'],
+['The return of the rent','Lord Pomp has bought the ground under our meeting hall. Bert suggests a little light relocation. At dawn the whole village picks up the hall and walks down the road.',{Rope:400,Tools:180,Stew:820,Seals:280},'Move the village'],
+['The last shift','The royal goose has eaten the new constitution. Bert salvages the only surviving sentence. “Everyone gets a turn.” We have one final decision to make.',{Cloth:460,Iron:340,Planks:1200,Seals:380},'Call the final vote'],
+['Two keys','We melt down the crown and make two keys to the front door. Bert holds his up to the light. “I’ve been here for years. You could have told me it opened.”',{},'']
 ]
 const foes=['The tax goose','Sir Loin','The toll troll','Baron von Broth','A mounted accountant','The royal tailor','Admiral Flotsam','The bailiff','Sir Charge','Lord Pomp']
 const kits=[
@@ -47,6 +54,30 @@ const trophies = [
  {name:'Overtime blade', slot:'Weapon', rarity:'Legendary', bonus:15, effect:'attack'},
  {name:'Pomp’s ridiculous crown', slot:'Head', rarity:'Legendary', bonus:30, effect:'work'}
 ]
+// The first ten slots are the original opponents. Keep their IDs stable for saves.
+const challengers = [
+ ['The toast counter',12,'Butterproof boots','Feet',34,'work',4,50],
+ ['Minister of spoons',13,'Fork of state','Weapon',20,'attack',3,65],
+ ['The picket knight',14,'Woolly barricade','Body',6,'defence',3,70],
+ ['Sir Veyor',15,'Ring of flexitime','Ring',36,'work',2,90],
+ ['The ground landlord',16,'Eviction slippers','Feet',45,'work',2,100],
+ ['The constitutional goose',17,'Second-hand halo','Head',52,'work',1,140],
+ ['An angry chicken',2,'Eggshell cap','Head',14,'work',5,45],
+ ['Drunk knight',4,'Questionable sword','Weapon',6,'attack',5,45],
+ ['The tax collector',7,'Pocket of missing taxes','Body',26,'work',3,75]
+]
+const originalCount=foes.length
+for(const [enemy,stage,name,slot,bonus,effect,chance,guarantee] of challengers){
+ foes.push(enemy)
+ trophies.push({name,slot,bonus,effect,stage,chance,guarantee,rarity:chance<3?'Legendary':chance<5?'Epic':'Rare'})
+}
+const enemyStage=id=>trophies[id].stage??id+2
+const availableEnemy=(s,id)=>Number.isInteger(id)&&id>=0&&id<foes.length&&enemyStage(id)<=s.stage
+function dropRate(id){
+ const item=trophies[id]
+ return {chance:item.chance??35,guarantee:item.guarantee??3}
+}
+
 const incidents = [
  ['A suspiciously productive Monday','Bert has finished tomorrow’s work. He requests yesterday off.',['Give him yesterday',{Planks:10}],['Ask for last Friday too',{Stone:18}]],
  ['A letter from the king','The king sends his warmest regards. A small cart follows, loaded with his coldest leftovers.',['Keep the leftovers',{Turnips:24}],['Dismantle the cart',{Planks:12},'Excellent. Now we have twelve planks and a very confused horse.']],
@@ -55,9 +86,93 @@ const incidents = [
  ['The village fair','Bert wins the prize for best scarecrow. He was waiting for a lift.',['Take the trophy',{Iron:4}],['Take the hay cart',{Logs:26}]],
  ['An honest day’s theft','A bandit tries to rob you. After a tour of the hut he starts a collection.',['Accept the timber',{Logs:24}],['Accept the ore',{Ore:14}]]
 ]
+// Append only. The six original events retain their save IDs.
+// Extra field after the choices is the earliest settlement stage.
+const villageNews = [
+ ['A royal pardon','You have been pardoned for a crime you have yet to commit. Bert has a few suggestions.',['Frame it',{Planks:8}],['Pardon a friend',{Seals:2}]],
+ ['The scarecrow resigns','It left a note. “Even the crows get a lunch break.”',['Offer a lunch break',{Turnips:14}],['Salvage the legs',{Logs:10}]],
+ ['No vacancy','A hedgehog has moved into your left boot. It has already changed the locks.',['Collect rent',{Ore:8}],['Build it a porch',{Planks:12}]],
+ ['A very short siege','Three boys lay siege to the hut. Their mother calls them in for tea.',['Collect ammunition',{Stone:24}],['Keep the ladder',{Logs:18}]],
+ ['The lost property office','Bert finds a sack marked “Lost Property”. Inside is a smaller sack marked “Found”.',['Open it',{Iron:4}],['Claim both sacks',{Turnips:20}]],
+ ['Public works','A surveyor paints a road straight through your bed. You have until morning to move or become a roundabout.',['Take the detour',{Logs:16}],['Charge a toll',{Seals:3}]],
+ ['The quietest bell','A monk asks you to mend the abbey bell. Bert removes the clapper. The monks sleep until Thursday.',['Take the clapper',{Iron:5}],['Accept breakfast',{Turnips:25}]],
+ ['A hole in the market','Bert sells holes. Customers collect them by digging in your quarry.',['Sell large holes',{Stone:30}],['Sell deep holes',{Ore:12}]],
+ ['Second breakfast','A travelling cook says breakfast is the most important meal of the day. Bert asks how many we can fit in.',['Stay for thirds',{Turnips:24}],['Take the table',{Planks:12}]],
+ ['The royal portrait','The artist has painted the king a foot taller. He needs someone to hold the extra foot.',['Pose for him',{Seals:2}],['Lend a stool',{Logs:16}]],
+ ['A firm handshake','You buy a handshake from a blacksmith. Neither of you can let go until he finds the key.',['Keep the cuffs',{Iron:5}],['Borrow the key',{Ore:10}]],
+ ['Weather permitting','A wizard sells you a fine day in a jar. Bert opens it in the cellar. The potatoes look lovely.',['Harvest the cellar',{Turnips:22}],['Sell the sunshine',{Seals:2}]],
+ ['The king’s stool','A tiny throne arrives by mistake. The cat has already annexed the windowsill.',['Recognise the cat',{Seals:3}],['Stage a coup',{Planks:16}]],
+ ['A clean getaway','Bert has invented a broom with a seat. The witch next door wants a demonstration.',['Sell the patent',{Iron:4}],['Recall the prototype',{Logs:20}]],
+ ['A grain of truth','A fortune teller says your future involves backbreaking labour. Bert wants to know if she does refunds.',['Ask about retirement',{Seals:2}],['Take the crystal ball',{Stone:26}]],
+ ['The grand opening','Bert cuts the ribbon on the new gate. It was holding the gate up.',['Untie the ribbon',{Rope:8}],['Sweep up the gate',{Planks:15}],3],
+ ['A fine line','The duke wants a border. Bert lays a rope across the meadow and asks which half gets the cow.',['Move the border',{Rope:10}],['Keep the cow’s half',{Flax:24}],3],
+ ['The marriage knot','A nervous groom asks Bert to tie the knot. The bride and groom can now walk only sideways.',['Untie them',{Rope:9}],['Teach a dance',{Seals:4}],3],
+ ['Bridge inspection','The inspector jumps on the bridge until a plank breaks. “Good catch,” he says from the brook.',['Bill the inspector',{Iron:6}],['Take his measuring line',{Rope:8}],3],
+ ['The missing sheep','A shepherd counts to forty and falls asleep. Bert gets to thirty-nine and sends a search party.',['Search the meadow',{Flax:25}],['Check the fence',{Logs:32}],3],
+ ['A slippery witness','A trout has seen the entire robbery. The judge grants it immunity from frying.',['Offer protection',{Fish:14}],['Ask the cook instead',{Stew:9}],4],
+ ['Season to taste','The new cook reads “a pinch of salt” as “a prince of salt”. The prince arrives with luggage.',['Keep his hamper',{Stew:12}],['Take his trunks',{Planks:24}],4],
+ ['Soup of the night','Bert stirs the cauldron so fast it develops tides. Two small boats have asked for moorings.',['Dredge the bottom',{Fish:20}],['Open a harbour',{Rope:14}],4],
+ ['A polite pirate','A pirate requests permission to board the bridge. Bert hands him a plank and points to the gap.',['Take his rigging',{Rope:12}],['Take his anchor',{Iron:8}],4],
+ ['The singing well','The well sings every evening. Bert lowers a bucket and pulls up a very damp tenor.',['Sell tickets',{Seals:5}],['Keep the bucket',{Iron:6}],4],
+ ['The dinner bell','Guests arrive an hour early. The bell has been ringing ever since Bert tied it to a goat.',['Catch the goat',{Rope:12}],['Serve the guests',{Stew:16}],4],
+ ['The brick oracle','A mason can read the future in a brick. He predicts a wall.',['Demand proof',{Bricks:24}],['Take a second opinion',{Stone:48}],5],
+ ['A heated debate','The council spends all winter discussing where to put the fireplace. The minutes burn beautifully.',['Save the fireplace',{Bricks:30}],['Keep the benches',{Planks:34}],5],
+ ['A moving experience','A hermit asks for help moving his house six inches to the left. The view is apparently much better.',['Lift together',{Stone:56}],['Use rollers',{Logs:52}],5],
+ ['A proper chimney','The chimney sweep climbs in on Monday and comes out on Wednesday with a forwarding address.',['Collect the rent',{Bricks:26}],['Rent him a ladder',{Rope:16}],5],
+ ['The crooked competition','The mill wins a prize for leaning. A jealous tower demands a rematch.',['Accept the plaque',{Iron:10}],['Accept the pedestal',{Bricks:32}],6],
+ ['Royal laundry','The king sends his washing. Every sock has its own tiny crown.',['Keep the odd socks',{Cloth:12}],['Melt spare crowns',{Iron:12}],6],
+ ['A very long scarf','Bert knits a scarf for winter. A passing cart is still unravelling it three villages away.',['Follow the cart',{Flax:60}],['Stop knitting',{Cloth:15}],6],
+ ['The union picnic','Bert invites the entire union. He eats both lunches in his capacity as chairman and treasurer.',['Pack a third lunch',{Stew:22}],['Fold the blankets',{Cloth:12}],6],
+ ['An early retirement','The village tailor promises Bert a suit he can retire in. He puts it on immediately.',['Buy it back',{Cloth:16}],['Negotiate',{Seals:8}],6],
+ ['The first nail','The shipwright hammers a ceremonial nail into the hull. The launch committee hears a small trickle.',['Plug the hole',{Planks:60}],['Collect spare nails',{Nails:72}],7],
+ ['Full steam ahead','Bert has fitted the ship with a kettle. At present it makes one cup per nautical mile.',['Boil dinner',{Stew:30}],['Strip the engine',{Iron:16}],7],
+ ['The ship’s cat','The cat has caught a rat, two ropes and the captain. Only the captain has lodged a complaint.',['Free the captain',{Rope:24}],['Promote the cat',{Fish:50}],7],
+ ['A favourable wind','The sails fill. The ship surges forward. The pier comes with us.',['Keep the pier',{Planks:80}],['Cut the sails',{Cloth:20}],7],
+ ['Message in a bottle','It reads “Please bring back the bottle.” There is a second, smaller bottle for your reply.',['Post a reply',{Seals:10}],['Check the beach',{Nails:90}],7],
+ ['A map of the island','Bert draws a map at actual size. We are still unfolding the north coast.',['Fold it into tents',{Cloth:28}],['Mark the mines',{Ore:65}],8],
+ ['The island ferry','The ferryman charges by the foot. The centipede behind us quietly leaves the queue.',['Offer a lift',{Tools:6}],['Rent the ferry',{Planks:85}],8],
+ ['Pirate pension fund','The pirates bury a little treasure every month. Today they need help remembering the month.',['Dig for treasure',{Iron:22}],['Keep the shovels',{Tools:8}],8],
+ ['The tourist board','The island’s first visitor complains there are too many tourists. Bert offers him a mirror.',['Sell souvenirs',{Seals:14}],['Close the beach',{Stone:120}],8],
+ ['The architect’s fee','The architect charges by the tower. His sketch of the privy has six.',['Keep one tower',{Bricks:80}],['Hire a carpenter',{Tools:9}],9],
+ ['Drawbridge lessons','The guards practise raising the drawbridge. Bert practises swimming.',['Shorten the ropes',{Rope:42}],['Dry his coat',{Cloth:36}],9],
+ ['The royal bed','A courtier hides a pea beneath twenty mattresses. Bert sleeps through the entire investigation.',['Sell the beds',{Planks:120}],['Keep the linen',{Cloth:40}],10],
+ ['A knight to remember','A knight has been standing to attention since dawn. His armour has rusted shut.',['Call the smith',{Tools:12}],['Fetch a tin opener',{Iron:28}],10],
+ ['The wrong coronation','The crown rolls under a bench. A dog emerges to thunderous applause.',['Bend the knee',{Seals:24}],['Feed the sovereign',{Stew:84}],11],
+ ['The last decree','Your decree abolishing decrees has been rejected. Apparently you have already abolished them.',['Recycle the seals',{Seals:30}],['Burn the lectern',{Logs:180}],11]
+]
+incidents.push(...villageNews)
+const cartEvent=1
+const horseCase=incidents.length
+incidents.push(
+ ['A familiar horse','He appears to remember you. He has brought a lawyer. Exhibit A is a drawing of a cart with twelve suspiciously familiar planks.',
+  ['Return the planks',{Planks:-12},'He wants us to put it back together. I was afraid of that.'],
+  ['Defend yourself',{},'I’ve called the wheel as a witness. It keeps going round in circles.']],
+ ['The Crown v. You','The horse takes the stand. The clerk asks if he saw you dismantle the cart. “Neigh.” The lawyer puts his head in his hands.',
+  ['Accept the verdict',{Seals:6},'Case dismissed. The judge would like a ride home.'],
+  ['Hire him for a day',{Logs:24},'He wants Sundays off. I like him.']]
+)
+function nextIncident(s){
+ if(s.horse==='summons')return horseCase
+ if(s.horse==='court')return horseCase+1
+ // Bring the king’s cart early, then favour unseen encounters in every unlocked region.
+ if(s.horse==='none'&&s.previousEvent!==cartEvent&&s.decisions===1)return cartEvent
+ const available=[]
+ for(let id=0;id<horseCase;id++){
+  if(id===s.previousEvent || (id===cartEvent&&s.horse!=='none'))continue
+  if((incidents[id][4]||2)<=s.stage)available.push(id)
+ }
+ const unseen=available.filter(id=>!s.seen.includes(id))
+ const pool=unseen.length?unseen:available
+ return pool[Math.floor(randomRoll(s)*pool.length)]
+}
+function eventCost(reward){
+ return Object.fromEntries(Object.entries(reward).filter(([,n])=>n<0).map(([k,n])=>[k,-n]))
+}
+
 function extraState(){
  return {
   seed:Math.floor(Math.random()*4294967296),
+  seen:[], horse:"none", decisions:0, talks:0, longBreak:false, ending:0,
   eventIn:120, event:-1, previousEvent:-1,
   owners:trophies.map(()=>-2), wins:trophies.map(()=>0),
   target:-1, wounds:0, damage:0, resting:false
@@ -70,10 +185,16 @@ function randomRoll(s){
 function chooseEvent(s,id,option){
  if(s.event!==id || id<0 || ![0,1].includes(option))return false
  const reward=incidents[id][option+2][1]
+ if(!can(s,eventCost(reward)))return false
+ if(id===cartEvent&&option===1)s.horse='summons'
+ if(id===horseCase)s.horse=option===0?'returned':'court'
+ if(id===horseCase+1)s.horse=option===0?'dismissed':'hired'
+ if(!s.seen.includes(id))s.seen.push(id)
+ s.decisions++
  for(const [item,count] of Object.entries(reward))s.stock[item]+=count
  s.previousEvent=id
  s.event=-1
- s.eventIn=720+Math.floor(randomRoll(s)*600)
+ s.eventIn=['summons','court'].includes(s.horse)?120:720+Math.floor(randomRoll(s)*600)
  return true
 }
 function wear(s,id,person){
@@ -89,10 +210,11 @@ function wear(s,id,person){
 function bonus(s,person,effect){
  return trophies.reduce((sum,item,index)=>sum+(s.owners[index]===person&&item.effect===effect?item.bonus:0),0)
 }
-const latestEnemy=s=>Math.max(0,s.stage-2)
+// The epilogue keeps the last story fight. Optional enemies are manual picks.
+const latestEnemy=s=>Math.max(0,Math.min(s.stage,chapters.length-2)-2)
 const opponent=s=>s.target<0?latestEnemy(s):s.target
 function targetEnemy(s,id){
- if(!Number.isInteger(id)||id< -1||id>latestEnemy(s)||s.stage<2)return
+ if(!Number.isInteger(id)||id< -1||(id!==-1&&!availableEnemy(s,id))||s.stage<2)return
  const old=opponent(s)
  s.target=id
  if(old!==opponent(s)){
@@ -102,11 +224,11 @@ function targetEnemy(s,id){
 }
 function combatStats(s){
  const rank=level(s.people[0].xp[fight])
- const foe=opponent(s)
+ const foe=enemyStage(opponent(s))-2
  return {
-  health:50+Math.min(50,rank*2), enemyHealth:30+foe*12,
+  health:50+Math.min(50,rank*2), enemyHealth:30+Math.min(foe,9)*12+Math.max(0,foe-9)*6,
   attack:7+3*s.weapon+Math.min(20,rank)+bonus(s,0,'attack'),
-  incoming:Math.max(1,5+foe-bonus(s,0,'defence')),
+  incoming:Math.max(1,5+Math.min(foe,11)-bonus(s,0,'defence')),
   seals:1+Math.floor(foe/3)
  }
 }
@@ -134,7 +256,8 @@ function strike(s,onLoot){
  s.stock.Seals+=stats.seals
  s.people[0].xp[fight]++
  onLoot?.('Seals',stats.seals)
- if(s.owners[id]===-2&&(s.wins[id]>=3||randomRoll(s)<0.35)){
+ const {chance,guarantee}=dropRate(id)
+ if(s.owners[id]===-2&&(s.wins[id]>=guarantee||randomRoll(s)<chance/100)){
   s.owners[id]=-1
   onLoot?.(trophies[id].name,1)
  }
@@ -144,9 +267,14 @@ function validateExtra(s){
  const validList=list=>Array.isArray(list)&&list.length===trophies.length
  if(!range(s.seed,0,4294967295)||!Number.isFinite(s.eventIn)||s.eventIn<0||s.eventIn>1320||
     ![s.event,s.previousEvent].every(id=>range(id,-1,incidents.length-1))||
-    !range(s.target,-1,latestEnemy(s))||!range(s.wounds,0,120)||!range(s.damage,0,140)||
+    (s.target!==-1&&!availableEnemy(s,s.target))||!range(s.wounds,0,120)||!range(s.damage,0,174)||
     typeof s.resting!=='boolean'||!validList(s.wins)||!s.wins.every(n=>range(n,0,1e12))||
     !validList(s.owners)||!s.owners.every((id,i)=>range(id,-2,1)&&(id!==1||trophies[i].effect==='work')))throw Error('Invalid adventure')
+ if(!Array.isArray(s.seen)||s.seen.length>incidents.length||new Set(s.seen).size!==s.seen.length||
+    !s.seen.every(id=>range(id,0,incidents.length-1))||
+    !['none','summons','court','returned','dismissed','hired'].includes(s.horse)||
+    !range(s.talks,0,1e12)||!range(s.decisions,0,1e12)||typeof s.longBreak!=='boolean'||
+    !range(s.ending,0,2))throw Error('Invalid journal')
  const slots=new Set()
  s.owners.forEach((owner,i)=>{
   if(owner<0)return
@@ -165,9 +293,12 @@ function assign(s,i,t){
  if(!s.people[i]||i&&s.stage<2||t!==-1&&(!jobs[t]||jobs[t][5]>s.stage||i&&t===fight))return false
  let p=s.people[i];if(p.task!==t){p.task=t;p.progress=0}return true
 }
-function build(s){
+function build(s,choice=1){
+ const lastVote=s.stage===chapters.length-2
+ if(lastVote&&![1,2].includes(choice))return false
  if(s.stage>=chapters.length-1||!pay(s,chapters[s.stage][2]))return false
  const old=opponent(s)
+ if(lastVote)s.ending=choice
  s.stage++
  if(opponent(s)!==old)s.damage=0
  return true
@@ -209,8 +340,7 @@ function advance(s,dt,onLoot){
   step=Math.min(step,s.eventIn)
   s.eventIn-=step
   if(s.eventIn<1e-8){
-   const choices=incidents.map((_,id)=>id).filter(id=>id!==s.previousEvent)
-   s.event=choices[Math.floor(randomRoll(s)*choices.length)]
+   s.event=nextIncident(s)
    s.eventIn=0
   }
  }
@@ -238,6 +368,11 @@ function restore(raw){
  const s={...extraState(),...JSON.parse(raw)}
  const num=n=>Number.isSafeInteger(n)&&n>=0&&n<1e12
  if(s.version!==1||!Number.isSafeInteger(s.at)||!num(s.stage)||!chapters[s.stage]||!num(s.weapon)||s.weapon>2||!Number.isFinite(s.meal)||s.meal<0||s.meal>1200||!jobs.every(([k])=>num(s.stock[k]))||!Array.isArray(s.people)||s.people.length!==2||!s.people.every((p,i)=>num(p.gear)&&p.gear<=2&&Number.isFinite(p.progress)&&p.progress>=0&&p.progress<=1&&Array.isArray(p.xp)&&p.xp.length===jobs.length&&p.xp.every(num)&&Number.isInteger(p.task)&&(p.task===-1||assign(s,i,p.task))))throw Error('Invalid save')
+ // Pre-0.3 saves have the original ten combat records.
+ if(Array.isArray(s.wins)&&Array.isArray(s.owners)&&s.wins.length===originalCount&&s.owners.length===originalCount){
+  s.wins.push(...challengers.map(()=>0))
+  s.owners.push(...challengers.map(()=>-2))
+ }
  validateExtra(s)
  return s
 }

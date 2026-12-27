@@ -1,6 +1,52 @@
 const root=document.querySelector('#game'),key='peasant-no-more-1'
 let s=fresh(),tab='Home',actor=0,focus=-1,timer,dirty='',storageOK=true
-function note(t){document.querySelector('#note').textContent=t;clearTimeout(timer);timer=setTimeout(()=>document.querySelector('#note').textContent='',6000)}
+function portrait(mood=0){
+ return '<span class="bert-face mood-'+mood+'" aria-hidden="true"></span>'
+}
+function bertMood(){
+ const bert=s.people[1]
+ if(s.horse==='summons'||s.horse==='court')return 2
+ if(bert.task>=0&&(!s.meal||status(s,1).why))return 3
+ return unionBoost(s)||bert.task<0?1:0
+}
+function note(text,mood){
+ const box=document.querySelector('#note')
+ clearTimeout(timer)
+ box.textContent=''
+ if(!text)return
+ if(text.startsWith('Bert · ')){
+  box.innerHTML=portrait(mood??bertMood())
+  const message=document.createElement('div')
+  message.textContent=text
+  box.append(message)
+ }else box.textContent=text
+ timer=setTimeout(()=>box.textContent='',6000)
+}
+const asides=[
+ [0,'I sharpened the axe. The tree has requested a second opinion.'],
+ [1,'Do you remember when our plan was to do less work?'],
+ [3,'I’ve been thinking about lunch. It’s been very productive.'],
+ [0,'When I said I wanted a little place of my own, I meant indoors.'],
+ [2,'You know that stone you threw at Pomp? I think I just quarried its father.'],
+ [1,'The machine does the thinking, you make the decisions, and I still have to chop the bloody wood?'],
+ [0,'I took the afternoon off in my head. Lovely weather.'],
+ [3,'Two words I never want to hear together again. “Quick favour.”'],
+ [1,'I’ve just been voted employee of the month. A close thing, apparently.'],
+ [0,'I’m writing a book about all this. You’re going to want a different name.'],
+ [2,'Did that turnip just wink at me?'],
+ [3,'If anybody asks, I’m on my way to something important.']
+]
+let nextAside=Date.now()+90000
+let lastAside=-1
+function overhear(){
+ if(document.hidden||s.stage<2||tab!=='Home'||Date.now()<nextAside)return
+ if(document.querySelector('#note').textContent)return
+ nextAside=Date.now()+120000+Math.random()*120000
+ const options=asides.filter((line,i)=>i!==lastAside&&(i!==5||s.people[1].task===0))
+ const [mood,line]=options[Math.floor(Math.random()*options.length)]
+ lastAside=asides.findIndex(entry=>entry[1]===line)
+ note('Bert · “'+line+'”',mood)
+}
 const backupKey = key + '-backup'
 let lastSaved = null
 try {
@@ -63,6 +109,7 @@ function tick(){
  let completedBatch = false
  const previousEvent=s.event
  const now=Date.now(),dt=Math.max(0,(now-s.at)/1000)
+ if(dt>=86400)s.longBreak=true
  if(dt>60){
  const oldItems=s.owners.slice()
  const before={...s.stock};advance(s,Math.min(dt,86400))
@@ -82,13 +129,63 @@ const bar=(r,i='')=>'<i><u id="'+i+'" style="transform:scaleX('+Math.min(1,r)+')
 const nameOf=i=>i?'Bert':'You'
 const ingredients=c=>Object.entries(c).map(([k,n])=>n+' '+k.toLowerCase()).join(' + ')
 const title=t=>t===fight?'Fight · '+foes[opponent(s)]:jobs[t][1]
+function chapterAt(index){
+ if(index===chapters.length-1&&s.ending===2){
+  return ['The chairman','Bert takes the crown, saws off the points and screws it to a stool. “There,” he says. “At last I’m sitting on the board.” My first assignment is to chop twelve logs.',{},'']
+ }
+ return chapters[index]
+}
+function buildButton(label,ready){
+ if(s.stage===chapters.length-2){
+  return '<div class="choices">'+btn('build:1','Share the keys','',!ready)+btn('build:2','Elect Bert','',!ready)+'</div>'
+ }
+ if(!label)return '<b class="ok">Free at last. Keep playing as long as you like.</b>'
+ return btn('build',label,'primary wide',!ready)
+}
+const awards=[
+ ['Self-employed','Build your first hut',()=>s.stage,1],
+ ['Meet the New Boss','Hire Bert',()=>s.stage,2],
+ ['Fowl Play','Beat the tax goose',()=>s.wins[0],1],
+ ['Absolutely Not Feudalism','Raise the keep',()=>s.stage,10],
+ ['HR Department','Talk to Bert 100 times',()=>s.talks,100],
+ ['Turnip Millionaire','Grow a million turnips between you',()=>s.people.reduce((sum,p)=>sum+p.xp[2]*jobs[2][3],0),1000000],
+ ['Touch Grass','Return after 24 hours away',()=>Number(s.longBreak),1],
+ ['Stable Relationship','Settle the horse’s claim',()=>Number(['returned','dismissed','hired'].includes(s.horse)),1],
+ ['Town Gossip','Resolve 20 different events',()=>s.seen.length,20],
+ ['Overqualified','Reach level 10 in any job',()=>level(Math.max(...s.people.flatMap(p=>p.xp))),10],
+ ['Armed and Peasanted','Collect 10 different pieces of gear',()=>s.owners.filter(owner=>owner!==-2).length,10],
+ ['The Poultry Double','Beat both geese and the chicken',()=>[0,15,16].filter(i=>s.wins[i]>0).length,3],
+ ['One in a Hundred','Find the Second-hand halo',()=>Number(s.owners[15]!==-2),1],
+ ['Everybody Gets a Turn','Decide who runs the village',()=>Number(s.ending>0),1]
+]
+let storyPage=0
+function story(){
+ const unlocked=awards.filter(([,,progress,goal])=>progress()>=goal).length
+ const menu=subnav(['Chapters','Awards · '+unlocked+'/'+awards.length],'journal',storyPage)
+ if(storyPage===1){
+  const cards=awards.map(([name,task,progress,goal])=>{
+   const count=Math.min(progress(),goal)
+   const done=count===goal
+   const score=done?'✓':count.toLocaleString('en-US')+' / '+goal.toLocaleString('en-US')
+   return '<div class="job"><div class="row"><b>'+name+'</b><small class="'+(done?'ok':'')+'">'+score+'</small></div><span>'+task+'</span></div>'
+  })
+  return menu+'<section>'+cards.join('')+'</section>'
+ }
+ return menu+Array.from({length:s.stage+1},(_,i)=>{
+  const index=s.stage-i
+  const [name,story]=chapterAt(index)
+  const label=index===chapters.length-1?'Epilogue':'Chapter '+(index+1)
+  return '<article><small>'+label+'</small><h2>'+name+'</h2><p>'+story+'</p></article>'
+ }).join('')
+}
+
 function goal(){
- const [name,story,c,label]=chapters[s.stage]
- return '<article><div class="row"><small>'+(label?'Chapter '+(s.stage+1)+' / 11':'Epilogue')+'</small></div><h2>'+name+'</h2><p>'+story+'</p>'+Object.entries(c).map(([k,n])=>'<div class="'+(s.stock[k]>=n?'ok':'')+'"><div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+(s.stock[k]>=n?'✓ ':'')+s.stock[k]+' / '+n+'</b></div>'+bar(s.stock[k]/n)+'</div>').join('')+(label?btn('build',label,'primary wide',!can(s,c)):'<b class="ok">Free at last. Keep playing as long as you like.</b>')+'</article>'
+ const [name,story,c,label]=chapterAt(s.stage)
+ return '<article><div class="row"><small>'+(label?'Chapter '+(s.stage+1)+' / '+(chapters.length-1):'Epilogue')+'</small></div><h2>'+name+'</h2><p>'+story+'</p>'+Object.entries(c).map(([k,n])=>'<div class="'+(s.stock[k]>=n?'ok':'')+'"><div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+(s.stock[k]>=n?'✓ ':'')+s.stock[k]+' / '+n+'</b></div>'+bar(s.stock[k]/n)+'</div>').join('')+buildButton(label,can(s,c))+'</article>'
 }
 const bertJobs = {
  Logs: 'You started a rebellion and somehow I still owe someone firewood.',
- Stone: 'Good news. The quarry has offered me a seat. Bad news. It is the entire seat.',
+ Stone: 'I found a perfectly good chair in the quarry. You want me to hit it with a pickaxe.',
  Turnips: 'I planted a second row in case the first row starts a union.',
  Planks: 'I made a plank. It has already been promoted to management.',
  Ore: 'If I find gold, we found iron. Understood?',
@@ -112,7 +209,14 @@ const bertChapters = {
  8: 'I christen this ship The Turnip. May it float better than the stew.',
  9: 'Uninhabited, you said. Then who has been sending the bills?',
  10: 'A modest keep. I can tell by how far I have to walk to sweep it.',
- 11: 'Lordship abolished. Dishes remain. I counted.'
+ 11: 'Lordship abolished. Dishes remain. I counted.',
+ 12: 'You waved a piece of toast and we got a monarchy. Do not touch the jam.',
+ 13: 'I’ve hidden the spoons. He’ll have to eat his soup with a warrant.',
+ 14: 'I kept the stone. I thought it might come in handy.',
+ 15: 'I spent all morning organising a day off. It’s nearly evening.',
+ 16: 'We’re moving the village? I’ll take the sign.',
+ 17: 'If I win the vote, your first duty will be to look busy.',
+ 18: 'An entire revolution, and we’ve still got the same washing up.'
 }
 const bertSmallTalk = [
  'I thought being my own man meant fewer people saying “Bert”.',
@@ -121,6 +225,7 @@ const bertSmallTalk = [
 ]
 let bertTopic = '', bertLineIndex = 0
 function talkToBert(){
+ s.talks++
  const worker = s.people[1]
  const job = jobs[worker.task]?.[0]
  const issue = status(s,1).why
@@ -149,7 +254,7 @@ function staff(){
   const job=task<0?'Idle':title(task)
   const change=tab==='Home'?btn('work:'+index,task<0?'Choose job':'Change',task<0?'primary':''):''
   const stop=task>=0?btn('stop:'+index,'Stop'):''
-  return '<div class="line"><div class="actor"><small>'+nameOf(index)+'</small><strong>'+job+'</strong>'+
+  return '<div class="line">'+(index?portrait(bertMood()):'')+'<div class="actor"><small>'+nameOf(index)+'</small><strong>'+job+'</strong>'+
    (task<0?'':'<span>'+speed+'</span>')+'</div>'+change+stop+'</div>'+bar(person.progress,'p'+index)
  }).join('')
  let food=''
@@ -165,16 +270,21 @@ function staff(){
 }
 const homes=['Runaway camp','Thatched hut','Turnip farm','Mill village','Island fort','Pomp’s old keep']
 function paintHome(){
- const index=[0,1,1,2,2,2,3,3,4,4,5,5][s.stage]
+ const index=[0,1,1,2,2,2,3,3,4,4][s.stage]??5
  const header=document.querySelector('header')
  header.style.backgroundPosition='center, '+(index%2*100)+'% '+(Math.floor(index/2)*50)+'%'
  header.querySelector('strong').textContent=homes[index]
 }
 function eventCard(){
  if(s.event===-1)return ''
- const [heading,text,...choices]=incidents[s.event]
- const options=choices.map(([label,reward],index)=>
-  btn('event:'+index+':'+s.event,label+'<span>+'+ingredients(reward)+'</span>')).join('')
+ const [heading,text,first,second]=incidents[s.event]
+ const options=[first,second].map(([label,reward],index)=>{
+  const amounts=Object.entries(reward).map(([key,count])=>(count>0?'+':'')+count+' '+key.toLowerCase())
+  const cost=eventCost(reward)
+  const missing=Object.entries(cost).filter(([key,n])=>s.stock[key]<n)
+  const rewardLabel=missing.length?missing.map(([key,n])=>s.stock[key]+' / '+n+' '+key.toLowerCase()).join(' · '):amounts.length?amounts.join(' · '):'Go to court'
+  return btn('event:'+index+':'+s.event,label+'<span>'+rewardLabel+'</span>','',!can(s,cost))
+ }).join('')
  return '<article class="incident"><small>Meanwhile at home</small><h3>'+heading+'</h3><p>'+text+'</p><div class="choices">'+options+'</div></article>'
 }
 function skillInfo(person,task){
@@ -194,10 +304,11 @@ function combatPanel(){
  const id=opponent(s)
  const stats=combatStats(s)
  const running=s.people[0].task===fight
- const options=foes.slice(0,latestEnemy(s)+1).map((enemy,index)=>
+ const options=foes.map((enemy,index)=>!availableEnemy(s,index)?'':
   '<option value="'+index+'" '+(index===s.target?'selected':'')+'>'+enemy+'</option>').join('')
  const hp=(name,amount,max)=>'<div class="line"><span>'+name+'</span><b>'+Math.max(0,amount)+' / '+max+' HP</b></div>'+bar(Math.max(0,amount)/max)
- const prize=s.owners[id]===-2?'35% chance · guaranteed by win 3':'Collected'
+ const {chance,guarantee}=dropRate(id)
+ const prize=s.owners[id]===-2?chance+'% chance · guaranteed by win '+guarantee:'Collected'
  return '<div class="job duel" id="j'+fight+'"><div class="line"><h3>'+icon('Weapon')+'Auto battle</h3>'+
  btn('start:'+fight,running?'Fighting':'Start',running?'':'primary',running)+'</div>'+
  '<select aria-label="Opponent" id="opponent"><option value="-1">Follow story · '+foes[latestEnemy(s)]+'</option>'+options+'</select>'+
@@ -241,7 +352,8 @@ function armory(){
   const name=id>=0?trophies[id].name:slot==='Weapon'?kits[1][s.weapon]:'Empty'
   return '<div>'+icon(slot)+slot+'<strong>'+name+'</strong></div>'
  }).join('')
- const items=trophies.slice(0,latestEnemy(s)+1).map((item,id)=>{
+ const items=trophies.map((item,id)=>{
+  if(!availableEnemy(s,id))return ''
   const holder=s.owners[id]
   if(wearer&&item.effect!=='work')return ''
   const worn=holder===wearer
@@ -282,12 +394,12 @@ function updatePanel(current, next){
  }
 }
 function render(force=false){
- const sig=JSON.stringify([s.stage,s.stock,s.weapon,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.people.map(p=>[p.task,p.gear,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
+ const sig=JSON.stringify([s.stage,s.stock,s.weapon,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.longBreak,s.people.map(p=>[p.task,p.gear,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
  if(!force&&sig===dirty)return
  dirty=sig
  document.querySelector('header').hidden=tab!=='Home'
  if(tab==='Home')paintHome()
- const html='<nav>'+['Home','Work','Bag','Story'].map(t=>btn('tab:'+t,t+(t==='Home'&&s.event>=0?' ◆':''),t===tab?'selected':'')).join('')+'</nav>'+(tab==='Home'?goal()+eventCard()+staff()+(s.stage===0?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?work():tab==='Bag'?bag():chapters.slice(0,s.stage+1).reverse().map(([n,p],i)=>'<article><small>Chapter '+(s.stage+1-i)+'</small><h2>'+n+'</h2><p>'+p+'</p></article>').join(''))
+ const html='<nav>'+['Home','Work','Bag','Story'].map(t=>btn('tab:'+t,t+(t==='Home'&&s.event>=0?' ◆':''),t===tab?'selected':'')).join('')+'</nav>'+(tab==='Home'?goal()+eventCard()+staff()+(s.stage===0?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?work():tab==='Bag'?bag():story())
  const temp=document.createElement('main');temp.innerHTML=html
  for(let i=0;i<temp.children.length;i++){
  const a=root.children[i],b=temp.children[i]
@@ -301,6 +413,7 @@ root.onclick=e=>{
  tick()
  const [a,k,eventId]=el.dataset.a.split(':'),i=Number(k)
  if(a==='tab')tab=k
+ if(a==='journal')storyPage=i
  if(a==='details')expandedJob=expandedJob===i?-1:i
  if(a==='bag')bagPage=bagPages[i]
  if(a==='outfit'){
@@ -308,19 +421,19 @@ root.onclick=e=>{
   bagPage='Outfit'
   wearer=0
  }
- if(a==='build'&&build(s)){
-  const reply=bertChapters[s.stage]
+ if(a==='build'&&build(s,i||1)){
+  const reply=s.ending===2?'As chairman, I declare a small sit-down.':s.ending===1?'I’ve got a key. Now I need trousers with pockets.':bertChapters[s.stage]
   note(reply?'Bert · “'+reply+'”':'Chapter complete · '+chapters[s.stage][0])
  }
  if(a==='event'&&chooseEvent(s,Number(eventId),i)){
   const [,reward,reply]=incidents[Number(eventId)][i+2]
-  note(reply?'Bert · “'+reply+'”':'Received '+ingredients(reward))
+  note(reply?'Bert · “'+reply+'”':'Received '+ingredients(reward),Number(eventId)===cartEvent?2:1)
  }
  if(a==='wearer')wearer=i
  if(a==='wear'){
   const recipient=s.owners[i]===wearer?-1:wearer
   if(wear(s,i,recipient)&&recipient===1){
-   note('Bert · “'+bertOutfitReplies[trophies[i].slot]+'”')
+   note('Bert · “'+bertOutfitReplies[trophies[i].slot]+'”',1)
   }
  }
  if(a==='hunt'){
@@ -357,10 +470,10 @@ root.onchange=async e=>{
   return
  }
  const file=e.target.files[0];if(!file)return
- try{const copy=restore(await file.text());if(confirm('Replace this Peasant No More save?')){s=copy;actor=0;wearer=0;bagPage='Stores';expandedJob=-1;tab='Home';lastSaved=localStorage.getItem(key);storageOK=true;tick();save();render(true)}}catch{note('Invalid save. Your game is unchanged.')}
+ try{const copy=restore(await file.text());if(confirm('Replace this Peasant No More save?')){s=copy;actor=0;wearer=0;bagPage='Stores';storyPage=0;expandedJob=-1;tab='Home';lastSaved=localStorage.getItem(key);storageOK=true;tick();save();render(true)}}catch{note('Invalid save. Your game is unchanged.')}
 }
 tick();render();save()
-setInterval(()=>{tick();render()},250)
+setInterval(()=>{tick();render();overhear()},250)
 setInterval(save,5000)
 function flush(){tick();save()}
 document.addEventListener('visibilitychange',flush);window.addEventListener('pagehide',flush)
