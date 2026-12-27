@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#191822"><title>Peasant No More</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="touch.png"><link rel="icon" href="192.png">
 <style>
-*{box-sizing:border-box}body{margin:0 auto;background:#15151e;color:#fff4db;font:16px/1.45 system-ui;max-width:760px;padding-bottom:50px}header{aspect-ratio:760/240;display:flex;justify-content:center;flex-direction:column;padding-left:5%;border-bottom:2px solid #edb45e}h1,h2,h3{font-family:Georgia,serif;margin:0;line-height:1.12}h1{font-size:clamp(29px,7.5vw,58px);letter-spacing:-.04em;text-shadow:0 3px #371e21}em,small,b.gold{color:#ffcb77}small{font:bold 11px system-ui;letter-spacing:.13em;text-transform:uppercase}main,footer{margin:14px}article,section{background:#242431;border-radius:14px;border:1px solid #3e3b4a;margin:12px 0;padding:16px}article{background:linear-gradient(125deg,#372931,#272432);border-color:#705044}h2{font-size:26px;margin:6px 0}h3{font-size:21px}p{margin:8px 0 13px;color:#dfd3cb}button,.file{cursor:pointer;color:inherit;font:600 14px system-ui;background:#383748;border:0;border-radius:9px;padding:11px 13px;min-height:43px}button:hover,.file:hover{filter:brightness(1.16)}button:active{transform:translateY(1px)}.primary,.selected{background:#ffc36a;color:#301c1c}button:disabled{opacity:.52;cursor:default}.row,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:8px}.row{flex-wrap:wrap}nav{position:sticky;top:0;background:#15151e;z-index:2;padding:7px 0}nav button{flex:1;padding:10px 4px}span,.hint,footer{font-size:14px;color:#bfbccc}i{display:block;height:6px;border-radius:6px;background:#12121d;overflow:hidden;margin:7px 0 10px}i u{display:block;background:linear-gradient(90deg,#d47b44,#ffd67c);height:100%;transform-origin:left;border-radius:6px}.ok{color:#9edcb3}.ok u{background:#87d5ad}.wide{width:100%}.link{background:none;color:#ffd18b;text-align:left;padding:4px 0}.job{padding:12px 0;border-bottom:1px solid #3e3a47}.job:last-child{border:0}.job span{display:block}.focus{outline:2px solid #dfa65d;outline-offset:3px}summary{cursor:pointer;padding:9px 0}footer{margin-top:24px;text-align:center}footer img{width:144px;display:block;margin:auto}#note{background:#382f36;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:min(92%,520px);border:1px solid #ffcc78;border-radius:10px;padding:12px;z-index:3;box-shadow:0 8px 24px #0007}#note:empty{display:none}.jobs{scroll-margin:64px}article .line button{min-height:32px}.compact{margin:4px 0}.actor{flex:1}.actor strong{display:block}details p{font-size:15px}a{color:#fec778}
+*{box-sizing:border-box}body{margin:0 auto;background:#15151e;color:#fff4db;font:16px/1.45 system-ui;max-width:760px;padding-bottom:50px}header{aspect-ratio:760/240;display:flex;justify-content:center;flex-direction:column;padding-left:5%;border-bottom:2px solid #edb45e}h1,h2,h3{font-family:Georgia,serif;margin:0;line-height:1.12}h1{font-size:clamp(29px,7.5vw,58px);letter-spacing:-.04em;text-shadow:0 3px #371e21}em,small,b.gold{color:#ffcb77}small{font:bold 11px system-ui;letter-spacing:.13em;text-transform:uppercase}main,footer{margin:14px}article,section{background:#242431;border-radius:14px;border:1px solid #3e3b4a;margin:12px 0;padding:16px}article{background:linear-gradient(125deg,#372931,#272432);border-color:#705044}h2{font-size:26px;margin:6px 0}h3{font-size:21px}p{margin:8px 0 13px;color:#dfd3cb}button,.file{cursor:pointer;color:inherit;font:600 14px system-ui;background:#383748;border:0;border-radius:9px;padding:11px 13px;min-height:43px}button:hover,.file:hover{filter:brightness(1.16)}button:active{transform:translateY(1px)}.primary,.selected{background:#ffc36a;color:#301c1c}button:disabled{opacity:.52;cursor:default}.row,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:8px}.row{flex-wrap:wrap}nav{background:#15151e;padding:7px 0}nav button{flex:1;padding:10px 4px}span,.hint,footer{font-size:14px;color:#bfbccc}i{display:block;height:6px;border-radius:6px;background:#12121d;overflow:hidden;margin:7px 0 10px}i u{display:block;background:linear-gradient(90deg,#d47b44,#ffd67c);height:100%;transform-origin:left;border-radius:6px}.ok{color:#9edcb3}.ok u{background:#87d5ad}.wide{width:100%}.link{background:none;color:#ffd18b;text-align:left;padding:4px 0}.job{padding:12px 0;border-bottom:1px solid #3e3a47}.job:last-child{border:0}.job span{display:block}.focus{outline:2px solid #dfa65d;outline-offset:3px}summary{cursor:pointer;padding:9px 0}footer{margin-top:24px;text-align:center}footer img{width:144px;display:block;margin:auto}#note{background:#382f36;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:min(92%,520px);border:1px solid #ffcc78;border-radius:10px;padding:12px;z-index:3;box-shadow:0 8px 24px #0007}#note:empty{display:none}.jobs{scroll-margin:64px}article .line button{min-height:32px}.compact{margin:4px 0}.actor{flex:1}.actor strong{display:block}details p{font-size:15px}a{color:#fec778}
 #loot-feed{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);z-index:3;display:grid;justify-items:center;gap:6px;pointer-events:none}
 #loot-feed div{background:#242431;border:1px solid #705044;border-radius:9px;color:#ffda8b;font-size:14px;font-weight:700;padding:6px 12px;box-shadow:0 3px 12px #0006;animation:loot-in .15s ease-out}
 body:has(#note:not(:empty)) #loot-feed{bottom:calc(100px + env(safe-area-inset-bottom))}
@@ -87,10 +87,12 @@ footer{opacity:.82;font-size:12px}
 .jobs .job .line>.job-actions,.job-actions{display:flex;flex:0 0 auto;align-items:center;gap:4px}
 .jobs .job-actions button{padding:9px 10px}
 .jobs .job-actions .link{margin:0}
-.orders{border-block:1px solid #494554;padding:9px 0;margin:10px 0}
-.orders .line{padding:5px 0}
-.orders span{display:block}
-.orders .line b{font-size:14px}
+ .pinned{position:sticky;top:0;z-index:2;background:#15151e;padding-bottom:4px}
+.pinned .subnav{margin:0}
+.order-status{color:#ffcb77}
+.boss{color:#ffd185;font-size:14px}
+.quip{font-style:italic;font-size:14px}
+.job,.duel{scroll-margin-top:122px}
 .choices button.selected{background:#ffc36a;color:#301c1c}
 .choices button.selected span{color:#513513}
 .meal{font-size:14px}
@@ -117,6 +119,7 @@ footer{opacity:.82;font-size:12px}
 .machines .job b{font-size:17px}
 .machines .job .ok{color:#96dbb4}
 .machines i u{transition:transform .25s linear}
+.duel .line>b{white-space:nowrap}
 </style>
 <header><h1>Peasant<br><em>No More</em></h1><strong></strong></header>
 <main id="game"></main>
@@ -127,7 +130,7 @@ footer{opacity:.82;font-size:12px}
 <dialog id="stop-box" class="game-box" aria-labelledby="stop-title" aria-describedby="stop-info">
  <h3 id="stop-title"></h3>
  <p></p><span id="stop-info"></span>
- <div class="line"><button data-close autofocus>Keep working</button><button data-clear>Stop all</button></div>
+ <div class="line"><button data-close autofocus>Keep working</button><button data-clear>Switch</button></div>
 </dialog>
 <dialog id="order-box" aria-labelledby="order-title">
  <form>
@@ -137,9 +140,9 @@ footer{opacity:.82;font-size:12px}
   <div class="line"><button type="button" data-count="1">1</button><button type="button" data-count="5">5</button><button type="button" data-count="10">10</button><button type="button" data-count="25">25</button><button type="button" data-count="100">100</button></div>
   <output for="batch-count"></output>
   <p class="hint"></p>
-  <div class="line"><button type="button" data-cancel="true">Cancel</button><button type="submit" id="ordinary" class="primary">Add to queue</button></div>
+  <div class="line"><button type="button" data-cancel="true">Cancel</button><button type="submit" id="ordinary" class="primary">Craft</button></div>
   <div id="recipe-path"></div>
   <button type="submit" id="craft" class="wide" hidden>Craft All</button>
  </form>
-</dialog><footer>0.4.1 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
+</dialog><footer>0.5.0 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
 <script src="engine.js"></script><script src="art.js"></script><script src="play.js"></script></html>

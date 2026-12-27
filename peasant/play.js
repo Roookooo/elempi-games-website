@@ -75,7 +75,19 @@ function showLoot(item, quantity){
  lootFeed.append(node)
  setTimeout(()=>node.remove(),1800)
 }
+const defeatLines=[
+ 'Have you considered a career in gardening?',
+ 'I’ve marked the spot where you nearly won.',
+ 'Good news. The floor broke your fall.',
+ 'Shall I put the kettle on or fetch the shovel?'
+]
+let nextDefeat=0
+let lastDefeat=0
 function tick(){
+ const wasResting=s.resting
+ const previousRanks=s.ranks.slice()
+ const boss=opponent(s)
+ const firstBoss=bosses[boss]&&!s.wins[boss]
  let completedBatch = false
  const previousEvent=s.event
  const now=Date.now(),dt=Math.max(0,(now-s.at)/1000)
@@ -86,19 +98,32 @@ function tick(){
  const plus=Object.keys(before).filter(k=>s.stock[k]>before[k]).map(k=>'+'+(s.stock[k]-before[k])+' '+k)
  const loot=trophies.filter((_,id)=>oldItems[id]===-2&&s.owners[id]!==-2)
  plus.push(...loot.map(item=>item.name))
+ if(firstBoss&&s.wins[boss])plus.push(bosses[boss].join(' · '))
+ s.ranks.forEach((rank,id)=>{
+  if(rank>previousRanks[id])plus.push(trophies[id].name+' +'+rank)
+ })
  if(plus.length)note('While away · '+plus.join(', ')+(dt>86400?' · 24h limit':''))
  }else advance(s,dt,(item, quantity)=>{
   completedBatch = true
   if (!document.hidden) showLoot(item, quantity)
  })
+ if(firstBoss&&s.wins[boss]&&dt<=60)note('Boss defeated · '+bosses[boss].join(' · '))
+ else if(!wasResting&&s.resting&&dt<=60&&now-lastDefeat>90000&&!document.hidden){
+  lastDefeat=now
+  note('Bert · “'+defeatLines[nextDefeat++%defeatLines.length]+'”')
+ }
  s.at=now
  if (completedBatch || dt>60 || s.event!==previousEvent) save()
 }
 const btn=(a,t,c='',off=false)=>'<button data-a="'+a+'" class="'+c+'" '+(off?'disabled':'')+'>'+t+'</button>'
 const bar=(r,i='')=>'<i><u id="'+i+'" style="transform:scaleX('+Math.min(1,r)+')"></u></i>'
 const nameOf=i=>i?'Bert':'You'
-const ingredients=c=>Object.entries(c).map(([k,n])=>n+' '+k.toLowerCase()).join(' + ')
-const title=t=>t===fight?'Fight · '+foes[opponent(s)]:jobs[t][1]
+function amountText(key,n){
+ const label=key.toLowerCase()
+ return n+' '+(n===1&&label.endsWith('s')?label.slice(0,-1):label)
+}
+const ingredients=c=>Object.entries(c).map(([k,n])=>amountText(k,n)).join(' + ')
+const title=t=>t===fight?'Fight · '+enemyName(s):jobs[t][1]
 function chapterAt(index){
  if(index===chapters.length-1&&s.ending===2){
   return ['The chairman','Bert takes the crown, saws off the points and screws it to a stool. “There,” he says. “At last I’m sitting on the board.” My first assignment is to chop twelve logs.',{},'']
@@ -307,7 +332,7 @@ const orderBox=document.querySelector('#order-box')
 let pendingOrder=null
 function orderAmount(task,count){
  const [key,,,qty]=jobs[task]
- return task===fight?count+(count===1?' win':' wins'):count*qty+' '+key.toLowerCase()
+ return task===fight?count+(count===1?' win':' wins'):amountText(key,count*qty)
 }
 function previewOrder(){
  const field=orderBox.querySelector('input')
@@ -333,7 +358,9 @@ function editOrder(task){
  const p=s.people[actor]
  orderBox.querySelector('h3').textContent=nameOf(actor)+' · '+jobs[task][1]
  orderBox.querySelector('label').textContent=task===fight?'Wins against the selected opponent':'Batches · '+jobs[task][3]+' per batch'
- orderBox.querySelector('.hint').textContent=p.queue.length?'Added to the end of the queue.':p.task===task?'Includes the batch in progress.':p.task>=0&&!status(s,actor).why?'Finishes the current batch first.':'Add to queue waits for missing supplies.'
+ const action=task===fight?'Fight':Object.keys(jobs[task][4]).length?'Craft':'Gather'
+ orderBox.querySelector('#ordinary').textContent=action
+ orderBox.querySelector('.hint').textContent=p.queue.length?'Replaces the current order.':p.task===task?'Includes the current batch.':'Stops at the selected amount.'
  orderBox.querySelector('input').value=1
  previewOrder()
  orderBox.showModal()
@@ -353,28 +380,27 @@ if(orderBox){
   const n=orderBox.querySelector('input').valueAsNumber
   tick()
   const p=s.people[who]
-  const started=p.task!==task&&!p.queue.length
+  const started=p.task!==task
   const auto=e.submitter?.id==='craft'
-  if(!enqueue(s,who,task,n,auto))return
+  if(!startJob(s,who,task,n,auto))return
   orderBox.close()
   if(who&&started)bertProtest(jobs[p.task][0])
-  else note(nameOf(who)+' · Queued '+orderAmount(task,n))
+  else note(nameOf(who)+' · Started '+orderAmount(task,n))
   save()
   render(true)
  }
 }
 function jobButtons(task,running){
- const queued=s.people[actor].queue.length
- return '<div class="job-actions">'+(queued?'':btn('start:'+task,running?(task===fight?'Fighting':'Working'):'Start',running?'':'primary',running))+
-  btn('queue:'+task,'+ Queue',queued?'primary':'link')+'</div>'
+ const repeat=running&&!s.people[actor].queue.length
+ const amount=task===fight?'Wins':Object.keys(jobs[task][4]).length?'Craft':'Amount'
+ return '<div class="job-actions">'+btn('start:'+task,repeat?'Running':'Start',repeat?'':'primary',repeat)+
+  btn('amount:'+task,amount,'link')+'</div>'
 }
-let displayedOrders=[]
-function orderList(person){
- displayedOrders=person.queue.slice()
- if(!displayedOrders.length)return ''
- return '<div class="orders"><small>Queue · '+displayedOrders.length+'</small>'+displayedOrders.map(({task,left,auto},i)=>
-  '<div class="line"><div><b>'+(i?i+1+'. ':'Now · ')+jobs[task][1]+(auto?' · Craft All':'')+'</b><span>'+orderAmount(task,left)+' left</span></div>'+
-  btn('remove:'+i,i?'Remove':'Skip','link')+'</div>').join('')+'<span>Stops when finished. Craft All gathers missing ingredients. Ordinary orders wait for supplies.</span></div>'
+function orderStatus(person){
+ const order=person.queue[0]
+ if(!order)return ''
+ const legacy=person.queue.length>1?' · '+(person.queue.length-1)+' more from previous save':''
+ return '<span class="order-status">'+(order.auto?'Craft All · ':'')+orderAmount(order.task,order.left)+' left'+legacy+'</span>'
 }
 function foodPanel(){
  const next=nextFood(s)
@@ -400,7 +426,7 @@ function staff(){
   const speed=info.why||'Lv. '+level(person.xp[task])+' · '+info.seconds.toFixed(1)+unit
   const job=task<0?'Idle':title(task)+(tab==='Home'&&person.queue.length?' · '+orderAmount(person.queue[0].task,person.queue[0].left)+' left':'')
   const change=tab==='Home'?btn('work:'+index,task<0?'Choose job':'Change',task<0?'primary':''):''
-  const stop=task>=0?btn('stop:'+index,person.queue.length?'Stop all':'Stop'):''
+  const stop=task>=0?btn('stop:'+index,'Stop'):''
   return '<div class="line"><div class="actor"><small>'+nameOf(index)+'</small><strong>'+job+'</strong>'+
    (task<0?'':'<span>'+speed+'</span>')+'</div>'+change+stop+'</div>'+bar(person.progress,'p'+index)
  }).join('')
@@ -411,7 +437,7 @@ function staff(){
   if(unionBoost(s))food+='<p class="compact ok">+25% speed · “Smells like motivation.”</p>'
   else if(unionSigned(s)&&tab==='Work')food+='<p class="hint">Cook stew yourself for +25% Bert speed.</p>'
  }
- return '<section>'+cards+(tab==='Work'?orderList(s.people[actor]):'')+food+'</section>'
+ return '<section>'+cards+(tab==='Work'?orderStatus(s.people[actor]):'')+food+'</section>'
 }
 const homes=['Runaway camp','Thatched hut','Turnip farm','Mill village','Island fort','Pomp’s old keep']
 function paintHome(){
@@ -448,18 +474,20 @@ function nextJobs(){
 const opponents=document.querySelector('#opponents')
 const stopBox=document.querySelector('#stop-box')
 const opponentList=opponents.querySelector('.opponent-list')
+function gearName(id){
+ return trophies[id].name+(s.ranks[id]?' +'+s.ranks[id]:'')
+}
 function dropLabel(id){
- if(s.owners[id]!==-2)return '✓ Owned'
- const {chance,guarantee}=dropRate(id)
- return s.wins[id]+1>=guarantee?'100%':chance+'%'
+ if(s.ranks[id]===5)return 'Max +5'
+ return (s.owners[id]===-2?'':'↑ ')+lootChance(s,id)+'%'
 }
 function opponentRow(id){
  const follow=id===-1
  const enemy=follow?latestEnemy(s):id
  const item=trophies[enemy]
  const reward=dropLabel(enemy)
- const name=follow?'Follow story':foes[enemy]
- const detail=follow?foes[enemy]:item.name
+ const name=follow?'Follow story':(bosses[enemy]?'Boss · ':'')+foes[enemy]
+ const detail=follow?foes[enemy]:gearName(enemy)
  return '<button data-enemy="'+id+'" aria-pressed="'+(s.target===id)+'">'+
   icon(follow?'Weapon':item.slot)+'<strong>'+name+'<span>'+detail+'</span></strong>'+
   (follow?'':'<span class="drop">'+reward+'</span>')+'</button>'
@@ -483,33 +511,30 @@ opponentList.onclick=e=>{
  document.querySelector('#opponent')?.focus({preventScroll:true})
 }
 
-let stopping=null
-function describeQueue(){
- const person=s.people[stopping]
- const count=person.queue.length
- if(!count){
-  stopBox.close()
+let switching=null
+function requestStart(task){
+ const person=s.people[actor]
+ if(person.queue.length){
+  switching={who:actor,task}
+  stopBox.querySelector('h3').textContent='Switch to '+jobs[task][1].toLowerCase()+'?'
+  stopBox.querySelector('p').textContent=nameOf(actor)+' · '+orderAmount(person.queue[0].task,person.queue[0].left)+' left'
+  stopBox.querySelector('span').textContent='Starts continuous work and cancels outstanding orders. Finished items stay in storage.'
+  stopBox.showModal()
   return
  }
- const first=person.queue[0]
- stopBox.querySelector('p').textContent=jobs[first.task][1]+' · '+orderAmount(first.task,first.left)+' left'
- stopBox.querySelector('span').textContent='This clears '+count+(count===1?' order':' orders')+' and ends the current batch. Finished items stay in storage.'
+ beginContinuous(actor,task)
 }
-function askStop(who){
- stopping=who
- stopBox.querySelector('h3').textContent=who?'Stop Bert’s queue?':'Stop your queue?'
- describeQueue()
- stopBox.showModal()
+function beginContinuous(who,task){
+ if(!startJob(s,who,task))return
+ if(who)bertProtest(jobs[task][0])
+ else note('Started · '+title(task))
 }
 stopBox.querySelector('[data-clear]').onclick=()=>{
  tick()
- const who=stopping
  stopBox.close()
- if(!s.people[who].queue.length)return
- assign(s,who,-1)
+ beginContinuous(switching.who,switching.task)
  save()
  render(true)
- note(who?'Bert · “I’ve cleared my schedule. I may need a lie-down.”':'Your queue is clear.')
 }
 for(const modal of [opponents,stopBox]){
  modal.querySelector('[data-close]').onclick=()=>modal.close()
@@ -525,16 +550,21 @@ function combatPanel(){
  const stats=combatStats(s)
  const running=s.people[0].task===fight
  const hp=(name,amount,max)=>'<div class="line"><span>'+name+'</span><b>'+Math.max(0,amount)+' / '+max+' HP</b></div>'+bar(Math.max(0,amount)/max)
- const {chance,guarantee}=dropRate(id)
- const prize=s.owners[id]===-2?chance+'% chance · guaranteed by win '+guarantee:'Collected'
+ const [resource,qty,joke]=battleLoot[id]
+ const rare=s.rare>=0
+ const boss=bosses[id]
+ const reward=boss&&!rare?'<p class="boss">'+(s.wins[id]?'✓ ':'First win · ')+boss.join(' · ')+'</p>':''
+ const prize=s.ranks[id]===5?'Max +5':s.owners[id]===-2?lootChance(s,id)+'% · guaranteed by win '+dropRate(id).guarantee:lootChance(s,id)+'% to upgrade to +'+(s.ranks[id]+1)
  return '<div class="job duel" id="j'+fight+'"><div class="line"><h3>'+icon('Weapon')+'Auto battle</h3>'+
  jobButtons(fight,running)+'</div>'+
  '<button id="opponent" aria-haspopup="dialog" data-a="opponents">'+(s.target===-1?'Follow story · ':'')+foes[id]+'</button>'+
+ (rare?'<small>Rare visitor · 4× loot · 2× drop chance</small>':boss?'<small>Area boss</small>':'')+
+ '<p class="quip">'+(rare?rareFoes[s.rare][1]:joke)+'</p>'+reward+
  hp('You · '+stats.attack+' attack',stats.health-s.wounds,stats.health)+
- hp(foes[id]+' · '+stats.incoming+' damage',stats.enemyHealth-s.damage,stats.enemyHealth)+
- '<span>'+(s.resting?'Resting · heal before retrying. ':'')+'Win +'+stats.seals+' seals · '+s.wins[id]+' wins · '+s.stock.Seals+' seals stored</span>'+
- '<button class="link" data-a="outfit">'+icon(trophies[id].slot)+trophies[id].name+' ›</button><span>'+prize+'</span>'+
- skillInfo(s.people[0],fight)+'<span>You strike first. Victory heals you. Defeat grants 2 XP and a 12s rest before retrying. Switching foes resets their HP.</span></div>'
+ hp(enemyName(s)+' · '+stats.incoming+' damage',stats.enemyHealth-s.damage,stats.enemyHealth)+
+ '<span>'+(s.resting?'Resting · heal before retrying. ':'')+'Win +'+stats.seals+' seals · '+amountText(resource,(rare?4:1)*qty)+' · '+s.wins[id]+' wins · '+s.stock.Seals+' seals stored</span>'+
+ '<button class="link" data-a="outfit">'+icon(trophies[id].slot)+gearName(id)+' ›</button><span>'+prize+'</span>'+
+ skillInfo(s.people[0],fight)+'<span>You strike first. Victory heals you. Defeat grants 2 XP and a 12s rest before retrying. Rare visitors have a 5% chance after ordinary wins. Switching foes resets their HP.</span></div>'
 }
 let expandedJob=-1
 let bagPage='Stores'
@@ -548,7 +578,11 @@ const buildingJokes=[
  'I’ve been replaced by a hole. I’d like the record to show it took a very large hole.',
  'It makes twelve planks in minutes. Please keep this from the horse.',
  'The nets are working. I’ll stay by the river in case they have questions.',
- 'I’ve given the furnace my old apron. It’s already asked for a raise.'
+ 'I’ve given the furnace my old apron. It’s already asked for a raise.',
+ 'The kitchen makes stew while I sleep. I’m considering a second shift.',
+ 'The loom has taken my job. I’m knitting it a thank-you card.',
+ 'The hammer does its own work now. Has anyone told my thumb?',
+ 'It makes tools to replace me. I’m building it a retirement chair.'
 ]
 function buildingPanel(){
  const rows=buildings.map(({name,stage,output,seconds,recipe},id)=>{
@@ -560,24 +594,26 @@ function buildingPanel(){
   const reason=buildingStatus(s,id)
   const rate=n=>Object.entries(output).map(([k,v])=>v*n*3600/seconds+' '+k.toLowerCase()).join(' + ')
   const recipeText=recipe?ingredients(jobs[recipe][4])+' → ':''
-  const line=recipeText+ingredients(output)+' every '+Number((seconds/(level||1)).toFixed(1))+'s'
+  const period=seconds/(level||1)
+  const duration=period%60===0?period/60+' min':Number(period.toFixed(1))+'s'
+  const line=recipeText+ingredients(output)+' every '+duration
   const costText=price?Object.entries(price).map(([k,n])=>
    btn('find:'+k,icon(k)+s.stock[k]+'/'+n+' '+k.toLowerCase(),'link'+(s.stock[k]>=n?' ok':''))).join(' '):''
+  const kept=recipe?'<span>Leaves '+ingredients(Object.fromEntries(Object.keys(jobs[recipe][4]).map(k=>[k,reserve[k]])))+' in store</span>':''
   const state=level?'<div class="line"><span class="'+(reason?'':'ok')+'">'+(reason||'Running')+'</span>'+
    btn('pause:'+id,unit.paused?'Resume':'Pause','link')+'</div>'+bar(unit.progress,'machine'+id):''
   const speed=level?rate(level)+'/h':''
   const next=price?(level?' → ':'')+rate(level+1)+'/h':''
   return '<div class="job"><div class="row"><b>'+symbol+name+'</b><small>'+(level?'Lv. '+level+' / 5':'Not built')+'</small></div>'+
-   '<span>'+line+'</span><span>'+speed+next+'</span>'+state+
+   '<span>'+line+'</span><span>'+speed+next+'</span>'+kept+state+
    (price?'<div class="row"><div>'+costText+'</div>'+btn('construct:'+id,level?'Upgrade':'Build','primary',!can(s,price))+'</div>':'')+'</div>'
  }).join('')
- return '<section class="machines"><h3>Buildings</h3><p class="hint">Work continues for up to 24 hours away. The sawmill and furnace leave 20 logs and 10 ore for handcrafting.</p>'+rows+'</section>'
+ return '<section class="machines"><h3>Buildings</h3><p class="hint">Work continues for up to 24 hours away. Workshops pause when supplies reach the amounts shown.</p>'+rows+'</section>'
 }
 
 function work(){
  const person=s.people[actor]
- const selection=s.stage>=2?subnav(['You','Bert','Buildings'],'actor',showBuildings?2:actor):''
- if(showBuildings&&s.stage>=2)return selection+buildingPanel()
+ if(showBuildings&&s.stage>=2)return buildingPanel()
  const rows=jobs.map(([key,label,seconds,qty,recipe,gate,joke],task)=>{
   if(gate>s.stage)return ''
   if(task===fight){
@@ -590,13 +626,13 @@ function work(){
   const open=expandedJob===task
   const details=open?'<div class="job-info">'+skillInfo(person,task)+'<span>'+joke+'</span></div>':''
   const labelButton='<button class="detail-toggle" aria-expanded="'+open+'" data-a="details:'+task+'">'+icon(key)+label+'</button>'
-  const summary='Lv. '+level(person.xp[task])+' · +'+qty+' '+key.toLowerCase()+' · '+s.stock[key]+' stored'
+  const summary='Lv. '+level(person.xp[task])+' · +'+amountText(key,qty)+' · '+s.stock[key]+' stored'
   return '<div class="job" id="j'+task+'"><div class="line"><div>'+labelButton+'<span>'+summary+'</span></div>'+
    jobButtons(task,running)+'</div>'+needs+details+'</div>'
  }).join('')
  const battle=s.stage>=2&&!actor?btn('find:Seals',icon('Weapon')+'Battle ↓','link'):''
- return selection+staff()+'<section class="jobs"><div class="row"><h3>Jobs</h3>'+battle+'</div>'+
-  '<span>Start repeats. Use + Queue for a set amount or Craft All to gather ingredients too.</span>'+rows+nextJobs()+'</section>'
+ return staff()+'<section class="jobs"><div class="row"><h3>Jobs</h3>'+battle+'</div>'+
+  '<span>Start repeats. Choose Amount or Craft to set a limit.</span>'+rows+nextJobs()+'</section>'
 }
 let wearer=0
 function armory(){
@@ -605,7 +641,7 @@ function armory(){
  const slots=wearer?['Head','Body','Feet','Ring']:['Head','Body','Feet','Ring','Weapon']
  const equipment=slots.map(slot=>{
   const id=trophies.findIndex((item,i)=>item.slot===slot&&s.owners[i]===wearer)
-  const name=id>=0?trophies[id].name:slot==='Weapon'?kits[1][s.weapon]:'Empty'
+  const name=id>=0?gearName(id):slot==='Weapon'?kits[1][s.weapon]:'Empty'
   return '<div>'+icon(slot)+slot+'<strong>'+name+'</strong></div>'
  }).join('')
  const items=trophies.map((item,id)=>{
@@ -615,11 +651,11 @@ function armory(){
   const worn=holder===wearer
   const button=holder===-2?btn('hunt:'+id,'Find ›','link'):btn('wear:'+id,worn?'Remove':holder<0?'Equip':'Move here',worn?'':'primary')
   const description=item.effect==='work'?'% work speed':' '+item.effect
-  return '<div class="job line"><div><small class="'+item.rarity+'">'+item.rarity+' · '+item.slot+'</small><b>'+item.name+'</b>'+
-   '<span>+'+item.bonus+description+' · '+(holder===-2?foes[id]:holder===-1?'In bag':nameOf(holder))+'</span></div>'+button+'</div>'
+  return '<div class="job line"><div><small class="'+item.rarity+'">'+item.rarity+' · '+item.slot+'</small><b>'+gearName(id)+'</b>'+
+   '<span>+'+itemPower(s,id)+description+' · '+(holder===-2?foes[id]:holder===-1?'In bag':nameOf(holder))+'</span></div>'+button+'</div>'
  }).join('')
  return '<section><div class="row"><h3>Outfit</h3>'+pick+'</div><div class="slots"><div>'+icon('Tool')+'Tool<strong>'+kits[0][s.people[wearer].gear]+'</strong></div>'+equipment+
-  '</div><p class="hint">+'+bonus(s,wearer,'work')+'% work speed from clothing. One item per slot. Moving an item returns the old one to the bag.</p>'+items+'</section>'
+  '</div><p class="hint">+'+bonus(s,wearer,'work')+'% work speed with equipment and perks. Duplicate drops automatically upgrade gear to +5.</p>'+items+'</section>'
 }
 const bagPages=['Stores','Outfit','Forge','Save']
 function bag(){
@@ -650,12 +686,13 @@ function updatePanel(current, next){
  }
 }
 function render(force=false){
- const sig=JSON.stringify([s.stage,s.buildings.map(b=>[b.level,b.paused]),s.stock,s.weapon,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.longBreak,s.mealKind,s.stewFirst,s.people.map(p=>[p.queue,p.task,p.gear,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
+ const sig=JSON.stringify([s.stage,s.buildings.map(b=>[b.level,b.paused]),s.stock,s.weapon,s.ranks,s.rare,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.longBreak,s.mealKind,s.stewFirst,s.people.map(p=>[p.queue,p.task,p.gear,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
  if(!force&&sig===dirty)return
  dirty=sig
  document.querySelector('header').hidden=tab!=='Home'
  if(tab==='Home')paintHome()
- const html='<nav>'+['Home','Work','Bag','Story'].map(t=>btn('tab:'+t,t+(t==='Home'&&s.event>=0?' ◆':''),t===tab?'selected':'')).join('')+'</nav>'+(tab==='Home'?goal()+eventCard()+staff()+(s.stage===0?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?work():tab==='Bag'?bag():story())
+ const workTabs=tab==='Work'&&s.stage>=2?subnav(['You','Bert','Buildings'],'actor',showBuildings?2:actor):''
+ const html='<div class="pinned"><nav>'+['Home','Work','Bag','Story'].map(t=>btn('tab:'+t,t+(t==='Home'&&s.event>=0?' ◆':''),t===tab?'selected':'')).join('')+'</nav>'+workTabs+'</div>'+(tab==='Home'?goal()+eventCard()+staff()+(s.stage===0?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?work():tab==='Bag'?bag():story())
  const temp=document.createElement('main');temp.innerHTML=html
  for(let i=0;i<temp.children.length;i++){
  const a=root.children[i],b=temp.children[i]
@@ -704,11 +741,7 @@ root.onclick=e=>{
   focus=fight
  }
  if(a==='talk')talkToBert()
- if(a==='queue'){editOrder(i);return}
- if(a==='remove'){
-  const pos=s.people[actor].queue.indexOf(displayedOrders[i])
-  if(pos>=0)removeOrder(s,actor,pos)
- }
+ if(a==='amount'){editOrder(i);return}
  if(a==='food'){
   s.stewFirst=!!i
   note('Bert · “'+(i?'Stew first? I withdraw one complaint.':'Turnips again. What a time to be alive.')+'”')
@@ -721,15 +754,9 @@ root.onclick=e=>{
   tab='Work'
   if(a==='work'&&s.people[i].task===fight)focus=fight
  }
- if(a==='start'&&assign(s,actor,i)){
-  if(actor)bertProtest(jobs[i][0])
-  else note('Started · '+title(i))
- }
+ if(a==='start')requestStart(i)
  if(a==='opponents'){openOpponents();return}
- if(a==='stop'){
-  if(s.people[i].queue.length){askStop(i);return}
-  assign(s,i,-1)
- }
+ if(a==='stop')assign(s,i,-1)
  if(a==='gear'&&upgrade(s,i)){
   note(i===1?'Bert · “A better tool? I’ll need a worse excuse.”':'Equipped. The old one is now a family heirloom.')
  }
@@ -756,7 +783,7 @@ setInterval(()=>{
  const left=Math.ceil(s.meal)
  if(clock)clock.textContent=Math.floor(left/60)+'m '+String(left%60).padStart(2,'0')+'s'
  if(orderBox.open&&pendingOrder)previewOrder()
- else if(stopBox.open)describeQueue()
+ else if(stopBox.open)return
  else if(opponents.open){
   const id=opponent(s)
   const badge=opponentList.querySelector('[data-enemy="'+id+'"] .drop')

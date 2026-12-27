@@ -177,7 +177,11 @@ const buildings = [
  {name:'Quarry', stage:3, seconds:60, output:{Stone:4,Ore:2}, cost:{Planks:24,Iron:4}},
  {name:'Sawmill', stage:3, seconds:60, output:{Planks:3}, recipe:3, cost:{Stone:32,Iron:6,Rope:6}},
  {name:'Fishing nets', stage:4, seconds:90, output:{Fish:2}, cost:{Rope:16,Planks:12}},
- {name:'Furnace', stage:5, seconds:90, output:{Iron:1}, recipe:5, cost:{Bricks:36,Iron:8}}
+ {name:'Furnace', stage:5, seconds:90, output:{Iron:1}, recipe:5, cost:{Bricks:36,Iron:8}},
+ {name:'Kitchen',stage:5,seconds:120,output:{Stew:3},recipe:9,cost:{Bricks:24,Planks:36,Iron:6}},
+ {name:'Weaver’s hut',stage:6,seconds:90,output:{Cloth:2},recipe:11,cost:{Planks:60,Rope:16,Bricks:24}},
+ {name:'Blacksmith',stage:7,seconds:180,output:{Nails:6},recipe:12,cost:{Bricks:60,Iron:16,Cloth:10}},
+ {name:'Workshop',stage:8,seconds:360,output:{Tools:1},recipe:13,cost:{Planks:90,Nails:96,Bricks:80}}
 ]
 const newBuildings=()=>buildings.map(()=>({level:0,progress:0,paused:false}))
 function buildingCost(s,id){
@@ -193,7 +197,7 @@ function construct(s,id){
  s.buildings[id].level++
  return true
 }
-const reserve={Logs:20,Ore:10}
+const reserve={Logs:20,Ore:10,Flax:15,Turnips:12,Fish:6,Iron:10,Planks:15}
 function buildingStatus(s,id){
  const unit=s.buildings[id]
  if(!unit.level)return 'Unbuilt'
@@ -266,6 +270,7 @@ function extraState(){
   seen:[], horse:"none", decisions:0, talks:0, longBreak:false, ending:0,
   eventIn:120, event:-1, previousEvent:-1,
   owners:trophies.map(()=>-2), wins:trophies.map(()=>0),
+  ranks:trophies.map(()=>0), rare:-1, rareWins:0,
   target:-1, wounds:0, damage:0, resting:false
  }
 }
@@ -298,8 +303,84 @@ function wear(s,id,person){
  s.owners[id]=person
  return true
 }
+// One entry per stable enemy ID. Common rewards are available at that stage.
+const battleLoot=[
+ ['Turnips',2,'Has a receipt for every bite.'],
+ ['Logs',2,'A knight of the round dinner table.'],
+ ['Stone',3,'Charges extra if you come back for your teeth.'],
+ ['Fish',2,'Has been simmering since Tuesday.'],
+ ['Ore',3,'The horse does the sums.'],
+ ['Cloth',1,'Takes your measurements before the duel. For the coffin.'],
+ ['Rope',2,'The only admiral ever marooned on his own ship.'],
+ ['Nails',4,'He has come to repossess the doorbell.'],
+ ['Iron',1,'Adds a convenience fee to every punch.'],
+ ['Planks',4,'Still expects you to hold his coat.'],
+ ['Turnips',4,'Counts both sides of each slice.'],
+ ['Stew',2,'His entire army fits in a kitchen drawer.'],
+ ['Bricks',3,'His shield says he is on a break.'],
+ ['Stone',5,'Measures the battlefield before agreeing to fall on it.'],
+ ['Tools',1,'Charges ground rent for every footprint.'],
+ ['Cloth',3,'Has eaten the constitution. Now it wants a second reading.'],
+ ['Turnips',1,'You know what you did.'],
+ ['Logs',3,'Challenges the one in the middle.'],
+ ['Flax',3,'Has already deducted your funeral expenses.']
+]
+const bosses={
+ 2:['Toll key','+1 attack'],
+ 6:['Admiral’s compass','+5% work speed for both'],
+ 9:['Royal pardon','−1 damage taken per hit'],
+ 15:['Golden quill','+1 seal per victory']
+}
+const rareFoes=[
+ ['The escaped tax ferret','Polishes its teeth with unpaid invoices.'],
+ ['Sir Render','Still waiting for you to get the joke.'],
+ ['The gilded gander','Has diplomatic immunity and a very long neck.']
+]
+function enemyName(s){
+ return s.rare<0?foes[opponent(s)]:rareFoes[s.rare][0]
+}
+function itemPower(s,id){
+ const base=trophies[id].bonus
+ return base+s.ranks[id]*Math.max(1,Math.round(base/10))
+}
 function bonus(s,person,effect){
- return trophies.reduce((sum,item,index)=>sum+(s.owners[index]===person&&item.effect===effect?item.bonus:0),0)
+ const compass=effect==='work'&&s.wins[6]?5:0
+ return trophies.reduce((sum,item,index)=>{
+  if(s.owners[index]===person&&item.effect===effect)return sum+itemPower(s,index)
+  return sum
+ },compass)
+}
+function lootChance(s,id){
+ if(s.ranks[id]>=5)return 0
+ const {chance,guarantee}=dropRate(id)
+ if(s.owners[id]===-2&&s.wins[id]+1>=guarantee)return 100
+ return s.rare>=0&&id===opponent(s)?Math.min(100,chance*2):chance
+}
+function grantVictory(s,id,stats,onLoot){
+ const [resource,qty]=battleLoot[id]
+ const rare=s.rare>=0
+ const amount=qty*(rare?4:1)
+ const chance=lootChance(s,id)
+ s.wins[id]++
+ s.stock.Seals+=stats.seals
+ s.stock[resource]+=amount
+ s.people[0].xp[fight]++
+ onLoot?.('Seals',stats.seals)
+ onLoot?.(resource,amount)
+ if(chance>0&&randomRoll(s)*100<chance){
+  const item=trophies[id]
+  if(s.owners[id]===-2){
+   s.owners[id]=-1
+   onLoot?.(item.name,1)
+  }else{
+   s.ranks[id]++
+   onLoot?.(item.name+' · +'+s.ranks[id],1)
+  }
+ }
+ if(rare)s.rareWins++
+ // A visitor replaces one encounter, then the selected opponent returns.
+ s.rare=-1
+ if(!rare&&randomRoll(s)<0.05)s.rare=Math.floor(randomRoll(s)*rareFoes.length)
 }
 // The epilogue keeps the last story fight. Optional enemies are manual picks.
 const latestEnemy=s=>Math.max(0,Math.min(s.stage,chapters.length-2)-2)
@@ -310,6 +391,7 @@ function targetEnemy(s,id){
  s.target=id
  if(old!==opponent(s)){
   s.damage=0
+  s.rare=-1
   if(s.people[0].task===fight)s.people[0].progress=0
  }
 }
@@ -317,10 +399,10 @@ function combatStats(s){
  const rank=level(s.people[0].xp[fight])
  const foe=enemyStage(opponent(s))-2
  return {
-  health:50+Math.min(50,rank*2), enemyHealth:30+Math.min(foe,9)*12+Math.max(0,foe-9)*6,
-  attack:7+3*s.weapon+Math.min(20,rank)+bonus(s,0,'attack'),
-  incoming:Math.max(1,5+Math.min(foe,11)-bonus(s,0,'defence')),
-  seals:1+Math.floor(foe/3)
+  health:50+Math.min(50,rank*2), enemyHealth:(s.rare>=0?40:30)+Math.min(foe,9)*12+Math.max(0,foe-9)*6,
+  attack:7+Number(s.wins[2]>0)+3*s.weapon+Math.min(20,rank)+bonus(s,0,'attack'),
+  incoming:Math.max(1,5+Math.min(foe,11)-Number(s.wins[9]>0)-bonus(s,0,'defence')),
+  seals:1+Math.floor(foe/3)+Number(s.wins[15]>0)
  }
 }
 function strike(s,onLoot){
@@ -335,6 +417,7 @@ function strike(s,onLoot){
  if(s.damage<stats.enemyHealth){
   s.wounds+=stats.incoming
   if(s.wounds>=stats.health){
+   s.rare=-1
    s.resting=true
    s.people[0].xp[fight]+=2
    s.damage=0
@@ -343,24 +426,18 @@ function strike(s,onLoot){
  }
  s.damage=0
  s.wounds=0
- s.wins[id]++
- s.stock.Seals+=stats.seals
- s.people[0].xp[fight]++
- onLoot?.('Seals',stats.seals)
- const {chance,guarantee}=dropRate(id)
- if(s.owners[id]===-2&&(s.wins[id]>=guarantee||randomRoll(s)<chance/100)){
-  s.owners[id]=-1
-  onLoot?.(trophies[id].name,1)
- }
+ grantVictory(s,id,stats,onLoot)
 }
 function validateExtra(s){
  const range=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max
  const validList=list=>Array.isArray(list)&&list.length===trophies.length
  if(!range(s.seed,0,4294967295)||!Number.isFinite(s.eventIn)||s.eventIn<0||s.eventIn>1320||
     ![s.event,s.previousEvent].every(id=>range(id,-1,incidents.length-1))||
-    (s.target!==-1&&!availableEnemy(s,s.target))||!range(s.wounds,0,120)||!range(s.damage,0,174)||
+    (s.target!==-1&&!availableEnemy(s,s.target))||!range(s.wounds,0,120)||!range(s.damage,0,184)||
     typeof s.resting!=='boolean'||!validList(s.wins)||!s.wins.every(n=>range(n,0,1e12))||
     !validList(s.owners)||!s.owners.every((id,i)=>range(id,-2,1)&&(id!==1||trophies[i].effect==='work')))throw Error('Invalid adventure')
+ if(!validList(s.ranks)||!s.ranks.every((v,i)=>range(v,0,5)&&(!v||s.owners[i]!==-2))||
+    !range(s.rare,-1,rareFoes.length-1)||!range(s.rareWins,0,1e12))throw Error('Invalid rewards')
  if(!Array.isArray(s.seen)||s.seen.length>incidents.length||new Set(s.seen).size!==s.seen.length||
     !s.seen.every(id=>range(id,0,incidents.length-1))||
     !['none','summons','court','returned','dismissed','hired'].includes(s.horse)||
@@ -393,33 +470,29 @@ function validOrder(s,i,order){
   jobs[order.task][5]<=s.stage&&(!i||s.stage>=2&&order.task!==fight)&&
   Number.isSafeInteger(order.left)&&order.left>0&&order.left<=999999
 }
-function enqueue(s,i,task,left,auto=false){
- const p=s.people[i],order={task,left}
+// Old saves may still have multiple orders. New orders replace the current job.
+function startJob(s,i,task,left=null,auto=false){
+ const person=s.people[i]
+ const order={task,left}
  if(auto)order.auto=true
- if(!p||!validOrder(s,i,order))return false
- if(!p.queue.length){
-  // Finish one running batch before switching. Never trap new work behind a blocked free-running job.
-  if(p.task!==task&&p.task>=0&&!status(s,i).why)p.queue.push({task:p.task,left:1})
-  else if(!assign(s,i,task))return false
- }
- p.queue.push(order)
- resolveCraft(s,p)
+ if(!person||!validOrder(s,i,{...order,left:left===null?1:left}))return false
+ if(task!==person.task)person.progress=0
+ person.task=task
+ person.queue=left===null?[]:[order]
+ resolveCraft(s,person)
  return true
 }
-function removeOrder(s,i,index){
+function completeOrder(s,i){
  const p=s.people[i]
- if(!p.queue[index])return
- p.queue.splice(index,1)
- if(index===0){
-  p.progress=0
-  p.task=p.queue[0]?.task??-1
-  resolveCraft(s,p)
- }
+ p.queue.shift()
+ p.progress=0
+ p.task=p.queue[0]?.task??-1
+ resolveCraft(s,p)
 }
 function finishBatch(s,i){
  const order=s.people[i].queue[0]
  if(!order)return
- if(s.people[i].task===order.task&&--order.left===0)removeOrder(s,i,0)
+ if(s.people[i].task===order.task&&--order.left===0)completeOrder(s,i)
  else resolveCraft(s,s.people[i])
 }
 const mealSeconds={Turnips:300,Stew:1200}
@@ -434,7 +507,10 @@ function build(s,choice=1){
  const old=opponent(s)
  if(lastVote)s.ending=choice
  s.stage++
- if(opponent(s)!==old)s.damage=0
+ if(opponent(s)!==old){
+  s.damage=0
+  s.rare=-1
+ }
  return true
 }
 function upgrade(s,i){
@@ -520,6 +596,9 @@ function advance(s,dt,onLoot){
 }
 function restore(raw){
  const s={...extraState(),...JSON.parse(raw)}
+ if(Array.isArray(s.buildings)&&s.buildings.length===6){
+  s.buildings.push(...newBuildings().slice(6))
+ }
  if(!Array.isArray(s.buildings)||s.buildings.length!==buildings.length||
     !s.buildings.every((unit,id)=>unit&&Number.isInteger(unit.level)&&unit.level>=0&&unit.level<=5&&
      (!unit.level||s.stage>=buildings[id].stage)&&typeof unit.paused==='boolean'&&
