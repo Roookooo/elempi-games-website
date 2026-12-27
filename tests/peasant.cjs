@@ -245,3 +245,59 @@ delete oldQueue.stewFirst
 oldQueue.people.forEach(p=>delete p.queue)
 assert.equal(reload(oldQueue).people[0].queue.length,0)
 console.log('Queues, meal priority, exact batches, wins, blocked work, offline and migration OK')
+
+const {construct,buildings,buildingCost,craftPreview}=Function(engine+';return {construct,buildings,buildingCost,craftPreview}')()
+const homestead=fresh()
+assert(!construct(homestead,0))
+delete homestead.buildings
+const town=reload(homestead)
+town.stage=8
+assert(!construct(town,0))
+for(let id=0;id<buildings.length;id++){
+ for(let level=1;level<=5;level++){
+  const price=buildingCost(town,id)
+  Object.assign(town.stock,price)
+  assert(construct(town,id))
+  for(const key in price)assert.equal(town.stock[key],0)
+  assert.equal(town.buildings[id].level,level)
+ }
+ assert(!construct(town,id))
+}
+const passive=reload(town)
+advance(passive,86400)
+const sliced=reload(town)
+for(let t=0;t<86400;t+=10)advance(sliced,10)
+assert.deepEqual(passive.stock,sliced.stock)
+const stock=passive.stock
+assert.equal(stock.Logs+stock.Iron+stock.Planks*2/3,86400*5/48*4)
+assert.equal(stock.Ore+stock.Iron*2,86400*5/60*2)
+assert(stock.Logs>=20&&stock.Ore>=10)
+assert.equal(stock.Fish,9600)
+const stopped=reload(town)
+stopped.buildings.forEach(b=>b.paused=true)
+advance(stopped,86400)
+assert.deepEqual(stopped.stock,town.stock)
+const plan=fresh()
+plan.stage=8
+assert.deepEqual([...craftPreview(plan.stock,13,50)],[[4,100],[0,100],[5,100],[3,50],[13,50]])
+assert(enqueue(plan,0,13,50,true))
+advance(plan,123)
+const restoredPlan=reload(plan)
+advance(plan,86400)
+advance(restoredPlan,86400)
+assert.deepEqual(plan,restoredPlan)
+assert.equal(plan.stock.Tools,50)
+assert.equal(plan.people[0].task,-1)
+for(const key of ['Logs','Ore','Iron','Planks'])assert.equal(plan.stock[key],0)
+const mixed=reload(town)
+mixed.stock.Iron=20
+mixed.stock.Planks=30
+assert(enqueue(mixed,0,13,50,true))
+assert(enqueue(mixed,1,13,50,true))
+const stepped=reload(mixed)
+advance(mixed,86400)
+for(let t=0;t<86400;t++)advance(stepped,1)
+assert.deepEqual(mixed.stock,stepped.stock)
+assert.equal(mixed.stock.Tools,100)
+assert(mixed.people.every(p=>!p.queue.length))
+console.log('Buildings, reserves, 24h production, Craft All, concurrent jobs and migration OK')

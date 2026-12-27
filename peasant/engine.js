@@ -169,9 +169,99 @@ function eventCost(reward){
  return Object.fromEntries(Object.entries(reward).filter(([,n])=>n<0).map(([k,n])=>[k,-n]))
 }
 
+// Each building uses the same inventory and recipes as the jobs. The quarry
+// also extracts ore, so a furnace can operate while both people are away.
+const buildings = [
+ {name:'Lumberyard', stage:2, seconds:48, output:{Logs:4}, cost:{Planks:12,Stone:16}},
+ {name:'Garden', stage:2, seconds:90, output:{Turnips:3}, cost:{Logs:16,Stone:8}},
+ {name:'Quarry', stage:3, seconds:60, output:{Stone:4,Ore:2}, cost:{Planks:24,Iron:4}},
+ {name:'Sawmill', stage:3, seconds:60, output:{Planks:3}, recipe:3, cost:{Stone:32,Iron:6,Rope:6}},
+ {name:'Fishing nets', stage:4, seconds:90, output:{Fish:2}, cost:{Rope:16,Planks:12}},
+ {name:'Furnace', stage:5, seconds:90, output:{Iron:1}, recipe:5, cost:{Bricks:36,Iron:8}}
+]
+const newBuildings=()=>buildings.map(()=>({level:0,progress:0,paused:false}))
+function buildingCost(s,id){
+ const level=s.buildings[id].level
+ const factor=[1,2,4,8,16][level]
+ if(!factor)return null
+ return Object.fromEntries(Object.entries(buildings[id].cost).map(([key,n])=>[key,n*factor]))
+}
+function construct(s,id){
+ if(!buildings[id]||s.stage<buildings[id].stage)return false
+ const price=buildingCost(s,id)
+ if(!price||!pay(s,price))return false
+ s.buildings[id].level++
+ return true
+}
+const reserve={Logs:20,Ore:10}
+function buildingStatus(s,id){
+ const unit=s.buildings[id]
+ if(!unit.level)return 'Unbuilt'
+ if(unit.paused)return 'Paused'
+ const spec=buildings[id]
+ if(spec.recipe){
+  for(const [key,n] of Object.entries(jobs[spec.recipe][4])){
+   if(s.stock[key]<n+reserve[key])return 'Needs '+(n+reserve[key])+' '+key.toLowerCase()
+  }
+ }
+ return ''
+}
+function produce(s,id,onLoot){
+ if(buildingStatus(s,id))return
+ const spec=buildings[id]
+ if(spec.recipe&&!pay(s,jobs[spec.recipe][4]))return
+ s.buildings[id].progress=0
+ for(const [key,n] of Object.entries(spec.output)){
+  s.stock[key]+=n
+  onLoot?.(key,n)
+ }
+}
+
+// Keep the final order in the queue. Resolve one real batch at a time so
+// other workers, meals and buildings can change the next required input.
+const jobIndex=Object.fromEntries(jobs.map(([key],i)=>[key,i]))
+function isCraftStep(target,task){
+ if(target===task)return true
+ return Object.keys(jobs[target][4]).some(key=>isCraftStep(jobIndex[key],task))
+}
+function nextCraft(stock,task){
+ for(const [key,n] of Object.entries(jobs[task][4])){
+  if(stock[key]<n)return nextCraft(stock,jobIndex[key])
+ }
+ return task
+}
+function craftPreview(stock,task,batches){
+ const available={...stock}
+ const totals=new Map()
+ function plan(id,count){
+  const [key,,,qty,inputs]=jobs[id]
+  for(const [input,n] of Object.entries(inputs)){
+   const missing=n*count-available[input]
+   const source=jobIndex[input]
+   if(missing>0)plan(source,Math.ceil(missing/jobs[source][3]))
+   available[input]-=n*count
+  }
+  available[key]+=qty*count
+  totals.set(id,(totals.get(id)||0)+count)
+ }
+ plan(task,batches)
+ return totals
+}
+function resolveCraft(s,p){
+ const order=p.queue[0]
+ if(!order?.auto)return
+ if(p.progress>0&&can(s,jobs[p.task][4]))return
+ const next=nextCraft(s.stock,order.task)
+ if(p.task!==next){
+  p.task=next
+  p.progress=0
+ }
+}
+
 function extraState(){
  return {
   seed:Math.floor(Math.random()*4294967296),
+  buildings:newBuildings(),
   mealKind:'', stewFirst:false,
   seen:[], horse:"none", decisions:0, talks:0, longBreak:false, ending:0,
   eventIn:120, event:-1, previousEvent:-1,
@@ -298,12 +388,14 @@ function assign(s,i,t){
  if(p.task!==t){p.task=t;p.progress=0}return true
 }
 function validOrder(s,i,order){
- return order&&Number.isInteger(order.task)&&order.task>=0&&order.task<=fight&&
+ return order&&(order.auto===undefined||order.auto===true&&order.task!==fight)&&
+  Number.isInteger(order.task)&&order.task>=0&&order.task<=fight&&
   jobs[order.task][5]<=s.stage&&(!i||s.stage>=2&&order.task!==fight)&&
   Number.isSafeInteger(order.left)&&order.left>0&&order.left<=999999
 }
-function enqueue(s,i,task,left){
+function enqueue(s,i,task,left,auto=false){
  const p=s.people[i],order={task,left}
+ if(auto)order.auto=true
  if(!p||!validOrder(s,i,order))return false
  if(!p.queue.length){
   // Finish one running batch before switching. Never trap new work behind a blocked free-running job.
@@ -311,6 +403,7 @@ function enqueue(s,i,task,left){
   else if(!assign(s,i,task))return false
  }
  p.queue.push(order)
+ resolveCraft(s,p)
  return true
 }
 function removeOrder(s,i,index){
@@ -320,11 +413,14 @@ function removeOrder(s,i,index){
  if(index===0){
   p.progress=0
   p.task=p.queue[0]?.task??-1
+  resolveCraft(s,p)
  }
 }
 function finishBatch(s,i){
  const order=s.people[i].queue[0]
- if(order&&--order.left===0)removeOrder(s,i,0)
+ if(!order)return
+ if(s.people[i].task===order.task&&--order.left===0)removeOrder(s,i,0)
+ else resolveCraft(s,s.people[i])
 }
 const mealSeconds={Turnips:300,Stew:1200}
 function nextFood(s){
@@ -364,7 +460,9 @@ function status(s,i){
 }
 // Resolve the next completion or meal boundary. Recheck shared ingredients before payment.
 function advance(s,dt,onLoot){
+ const built=buildings.map((_,id)=>id).filter(id=>s.buildings[id].level&&!s.buildings[id].paused)
  while(dt>1e-7){
+ for(const p of s.people)resolveCraft(s,p)
  const work=s.people.map((p,i)=>status(s,i))
  const hungry=!work[1].why
  if(hungry&&s.meal<=0){
@@ -378,6 +476,11 @@ function advance(s,dt,onLoot){
  }
  let step=hungry&&s.meal>0?Math.min(dt,s.meal):dt
  work.forEach((v,i)=>{if(!v.why)step=Math.min(step,(1-s.people[i].progress)*v.seconds)})
+ const running=built.filter(id=>!buildingStatus(s,id))
+ for(const id of running){
+  const unit=s.buildings[id]
+  step=Math.min(step,(1-unit.progress)*buildings[id].seconds/unit.level)
+ }
  const eventRunning=s.stage>=2&&s.event===-1&&work.some(job=>!job.why)
  if(eventRunning){
   step=Math.min(step,s.eventIn)
@@ -407,11 +510,20 @@ function advance(s,dt,onLoot){
   onLoot?.(j[0],j[3])
  }
  })
+ for(const id of running){
+  const unit=s.buildings[id]
+  unit.progress=Math.min(1,unit.progress+step*unit.level/buildings[id].seconds)
+  if(unit.progress>=1-1e-9)produce(s,id,onLoot)
+ }
  dt-=step
  }
 }
 function restore(raw){
  const s={...extraState(),...JSON.parse(raw)}
+ if(!Array.isArray(s.buildings)||s.buildings.length!==buildings.length||
+    !s.buildings.every((unit,id)=>unit&&Number.isInteger(unit.level)&&unit.level>=0&&unit.level<=5&&
+     (!unit.level||s.stage>=buildings[id].stage)&&typeof unit.paused==='boolean'&&
+     Number.isFinite(unit.progress)&&unit.progress>=0&&unit.progress<=1))throw Error('Invalid buildings')
  if(Array.isArray(s.people))for(const p of s.people){
   if(p.queue===undefined)p.queue=[]
   if(!Array.isArray(p.queue))throw Error('Invalid queue')
@@ -420,7 +532,9 @@ function restore(raw){
  if(s.version!==1||!Number.isSafeInteger(s.at)||!num(s.stage)||!chapters[s.stage]||!num(s.weapon)||s.weapon>2||!Number.isFinite(s.meal)||s.meal<0||s.meal>1200||!jobs.every(([k])=>num(s.stock[k]))||!Array.isArray(s.people)||s.people.length!==2||!s.people.every((p,i)=>num(p.gear)&&p.gear<=2&&Number.isFinite(p.progress)&&p.progress>=0&&p.progress<=1&&Array.isArray(p.xp)&&p.xp.length===jobs.length&&p.xp.every(num)&&Number.isInteger(p.task)&&(p.task===-1||assign(s,i,p.task))))throw Error('Invalid save')
  if(!['','Turnips','Stew'].includes(s.mealKind)||typeof s.stewFirst!=='boolean')throw Error('Invalid food')
  s.people.forEach((p,i)=>{
-  if(p.queue.length&&(p.queue[0].task!==p.task||!p.queue.every(o=>validOrder(s,i,o))))throw Error('Invalid queue')
+  if(!p.queue.every(o=>validOrder(s,i,o)))throw Error('Invalid queue')
+  const first=p.queue[0]
+  if(first&&first.task!==p.task&&(!first.auto||!isCraftStep(first.task,p.task)))throw Error('Invalid active job')
  })
  // Pre-0.3 saves have the original ten combat records.
  if(Array.isArray(s.wins)&&Array.isArray(s.owners)&&s.wins.length===originalCount&&s.owners.length===originalCount){

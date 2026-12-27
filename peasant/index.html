@@ -86,6 +86,16 @@ footer{opacity:.82;font-size:12px}
  .jobs .job-actions .link{min-height:32px}
  .actor{min-width:0;overflow-wrap:anywhere}
 }
+#recipe-path:not(:empty){border-top:1px solid #554b53;padding:12px 0;margin-top:14px;font-size:14px;color:#ffda8b}
+#craft{background:#386256;color:#fff4db;width:100%}
+#craft[hidden]{display:none}
+#order-box .line button{padding-inline:6px}
+.machines .job{padding:16px 0}
+.machines .job .row{margin-bottom:5px}
+.machines .job .link{font-size:13px;min-height:36px}
+.machines .job b{font-size:17px}
+.machines .job .ok{color:#96dbb4}
+.machines i u{transition:transform .25s linear}
 </style>
 <header><h1>Peasant<br><em>No More</em></h1><strong></strong></header>
 <main id="game"></main>
@@ -97,7 +107,9 @@ footer{opacity:.82;font-size:12px}
   <div class="line"><button type="button" data-count="1">1</button><button type="button" data-count="5">5</button><button type="button" data-count="10">10</button><button type="button" data-count="25">25</button><button type="button" data-count="100">100</button></div>
   <output for="batch-count"></output>
   <p class="hint"></p>
-  <div class="line"><button type="button" data-cancel="true">Cancel</button><button type="submit" class="primary">Add to queue</button></div>
+  <div class="line"><button type="button" data-cancel="true">Cancel</button><button type="submit" id="ordinary" class="primary">Add to queue</button></div>
+  <div id="recipe-path"></div>
+  <button type="submit" id="craft" class="wide" hidden>Craft All</button>
  </form>
-</dialog><footer>0.3.3 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
+</dialog><footer>0.4.0 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
 <script src="engine.js"></script><script src="art.js"></script><script src="play.js"></script></html>

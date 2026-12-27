@@ -314,16 +314,26 @@ function previewOrder(){
  const n=field.valueAsNumber
  const task=pendingOrder.task
  const ok=Number.isInteger(n)&&n>=1&&n<=999999
+ const craft=orderBox.querySelector('#craft')
+ craft.hidden=!Object.keys(jobs[task][4]).length
+ craft.disabled=!ok
+ const path=orderBox.querySelector('#recipe-path')
+ path.textContent=''
+ if(ok&&!craft.hidden){
+  const steps=craftPreview(s.stock,task,n)
+  path.textContent='Craft All gathers missing materials and crafts the order. Estimate with current stock · '+
+   Array.from(steps,([id,count])=>orderAmount(id,count)).join(' · ')
+ }
  const needs=Object.entries(jobs[task][4]).map(([k,v])=>v*n+' '+k.toLowerCase()+' ('+s.stock[k]+' stored)')
  orderBox.querySelector('output').textContent=ok?orderAmount(task,n)+(needs.length?' · Needs '+needs.join(' + '):''):'Enter 1 to 999,999 whole batches.'
- orderBox.querySelector('button[type=submit]').disabled=!ok
+ orderBox.querySelector('#ordinary').disabled=!ok
 }
 function editOrder(task){
  pendingOrder={task,who:actor}
  const p=s.people[actor]
  orderBox.querySelector('h3').textContent=nameOf(actor)+' · '+jobs[task][1]
- orderBox.querySelector('label').textContent=task===fight?'Wins against the selected opponent':'Batches · '+orderAmount(task,1)+' each'
- orderBox.querySelector('.hint').textContent=p.queue.length?'Added to the end of the queue.':p.task===task?'Includes the batch in progress.':p.task>=0&&!status(s,actor).why?'Finishes the current batch first.':'Starts now. Waits if supplies run out.'
+ orderBox.querySelector('label').textContent=task===fight?'Wins against the selected opponent':'Batches · '+jobs[task][3]+' per batch'
+ orderBox.querySelector('.hint').textContent=p.queue.length?'Added to the end of the queue.':p.task===task?'Includes the batch in progress.':p.task>=0&&!status(s,actor).why?'Finishes the current batch first.':'Add to queue waits for missing supplies.'
  orderBox.querySelector('input').value=1
  previewOrder()
  orderBox.showModal()
@@ -344,9 +354,10 @@ if(orderBox){
   tick()
   const p=s.people[who]
   const started=p.task!==task&&!p.queue.length
-  if(!enqueue(s,who,task,n))return
+  const auto=e.submitter?.id==='craft'
+  if(!enqueue(s,who,task,n,auto))return
   orderBox.close()
-  if(who&&started&&p.task===task)bertProtest(jobs[task][0])
+  if(who&&started)bertProtest(jobs[p.task][0])
   else note(nameOf(who)+' · Queued '+orderAmount(task,n))
   save()
   render(true)
@@ -361,9 +372,9 @@ let displayedOrders=[]
 function orderList(person){
  displayedOrders=person.queue.slice()
  if(!displayedOrders.length)return ''
- return '<div class="orders"><small>Queue · '+displayedOrders.length+'</small>'+displayedOrders.map(({task,left},i)=>
-  '<div class="line"><div><b>'+(i?i+1+'. ':'Now · ')+jobs[task][1]+'</b><span>'+orderAmount(task,left)+' left</span></div>'+
-  btn('remove:'+i,i?'Remove':'Skip','link')+'</div>').join('')+'<span>Stops when finished. Missing supplies pause the queue.</span></div>'
+ return '<div class="orders"><small>Queue · '+displayedOrders.length+'</small>'+displayedOrders.map(({task,left,auto},i)=>
+  '<div class="line"><div><b>'+(i?i+1+'. ':'Now · ')+jobs[task][1]+(auto?' · Craft All':'')+'</b><span>'+orderAmount(task,left)+' left</span></div>'+
+  btn('remove:'+i,i?'Remove':'Skip','link')+'</div>').join('')+'<span>Stops when finished. Craft All gathers missing ingredients. Ordinary orders wait for supplies.</span></div>'
 }
 function foodPanel(){
  const next=nextFood(s)
@@ -387,7 +398,7 @@ function staff(){
   const info=status(s,index)
   const unit=task===fight?(s.resting?'s rest':'s per hit'):'s per batch'
   const speed=info.why||'Lv. '+level(person.xp[task])+' · '+info.seconds.toFixed(1)+unit
-  const job=task<0?'Idle':title(task)+(tab==='Home'&&person.queue.length?' · '+orderAmount(task,person.queue[0].left)+' left':'')
+  const job=task<0?'Idle':title(task)+(tab==='Home'&&person.queue.length?' · '+orderAmount(person.queue[0].task,person.queue[0].left)+' left':'')
   const change=tab==='Home'?btn('work:'+index,task<0?'Choose job':'Change',task<0?'primary':''):''
   const stop=task>=0?btn('stop:'+index,person.queue.length?'Stop all':'Stop'):''
   return '<div class="line"><div class="actor"><small>'+nameOf(index)+'</small><strong>'+job+'</strong>'+
@@ -457,9 +468,43 @@ let bagPage='Stores'
 function subnav(labels,action,selected){
  return '<div class="subnav">'+labels.map((label,i)=>btn(action+':'+i,label,i===selected?'current':'')).join('')+'</div>'
 }
+let showBuildings=false
+const buildingJokes=[
+ 'So the saw gets a roof and I’m still outside?',
+ 'I’ve trained the turnips to grow without supervision. Your turn.',
+ 'I’ve been replaced by a hole. I’d like the record to show it took a very large hole.',
+ 'It makes twelve planks in minutes. Please keep this from the horse.',
+ 'The nets are working. I’ll stay by the river in case they have questions.',
+ 'I’ve given the furnace my old apron. It’s already asked for a raise.'
+]
+function buildingPanel(){
+ const rows=buildings.map(({name,stage,output,seconds,recipe},id)=>{
+  const unit=s.buildings[id]
+  const symbol=icon(Object.keys(output)[0])
+  if(s.stage<stage)return '<div class="job"><b>'+symbol+name+'</b><span>After chapter '+stage+' · '+ingredients(output)+'</span></div>'
+  const price=buildingCost(s,id)
+  const level=unit.level
+  const reason=buildingStatus(s,id)
+  const rate=n=>Object.entries(output).map(([k,v])=>v*n*3600/seconds+' '+k.toLowerCase()).join(' + ')
+  const recipeText=recipe?ingredients(jobs[recipe][4])+' → ':''
+  const line=recipeText+ingredients(output)+' every '+Number((seconds/(level||1)).toFixed(1))+'s'
+  const costText=price?Object.entries(price).map(([k,n])=>
+   btn('find:'+k,icon(k)+s.stock[k]+'/'+n+' '+k.toLowerCase(),'link'+(s.stock[k]>=n?' ok':''))).join(' '):''
+  const state=level?'<div class="line"><span class="'+(reason?'':'ok')+'">'+(reason||'Running')+'</span>'+
+   btn('pause:'+id,unit.paused?'Resume':'Pause','link')+'</div>'+bar(unit.progress,'machine'+id):''
+  const speed=level?rate(level)+'/h':''
+  const next=price?(level?' → ':'')+rate(level+1)+'/h':''
+  return '<div class="job"><div class="row"><b>'+symbol+name+'</b><small>'+(level?'Lv. '+level+' / 5':'Not built')+'</small></div>'+
+   '<span>'+line+'</span><span>'+speed+next+'</span>'+state+
+   (price?'<div class="row"><div>'+costText+'</div>'+btn('construct:'+id,level?'Upgrade':'Build','primary',!can(s,price))+'</div>':'')+'</div>'
+ }).join('')
+ return '<section class="machines"><h3>Buildings</h3><p class="hint">Work continues for up to 24 hours away. The sawmill and furnace leave 20 logs and 10 ore for handcrafting.</p>'+rows+'</section>'
+}
+
 function work(){
  const person=s.people[actor]
- const selection=s.stage>=2?subnav(['You','Bert'],'actor',actor):''
+ const selection=s.stage>=2?subnav(['You','Bert','Buildings'],'actor',showBuildings?2:actor):''
+ if(showBuildings&&s.stage>=2)return selection+buildingPanel()
  const rows=jobs.map(([key,label,seconds,qty,recipe,gate,joke],task)=>{
   if(gate>s.stage)return ''
   if(task===fight){
@@ -478,7 +523,7 @@ function work(){
  }).join('')
  const battle=s.stage>=2&&!actor?btn('find:Seals',icon('Weapon')+'Battle ↓','link'):''
  return selection+staff()+'<section class="jobs"><div class="row"><h3>Jobs</h3>'+battle+'</div>'+
-  '<span>Start repeats until stopped. Queue a set amount. Tap a job name for XP.</span>'+rows+nextJobs()+'</section>'
+  '<span>Start repeats. Use + Queue for a set amount or Craft All to gather ingredients too.</span>'+rows+nextJobs()+'</section>'
 }
 let wearer=0
 function armory(){
@@ -532,7 +577,7 @@ function updatePanel(current, next){
  }
 }
 function render(force=false){
- const sig=JSON.stringify([s.stage,s.stock,s.weapon,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.longBreak,s.mealKind,s.stewFirst,s.people.map(p=>[p.queue,p.task,p.gear,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
+ const sig=JSON.stringify([s.stage,s.buildings.map(b=>[b.level,b.paused]),s.stock,s.weapon,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.longBreak,s.mealKind,s.stewFirst,s.people.map(p=>[p.queue,p.task,p.gear,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
  if(!force&&sig===dirty)return
  dirty=sig
  document.querySelector('header').hidden=tab!=='Home'
@@ -551,6 +596,11 @@ root.onclick=e=>{
  tick()
  const [a,k,eventId]=el.dataset.a.split(':'),i=Number(k)
  if(a==='tab')tab=k
+ if(a==='find'||a==='work'||a==='hunt')showBuildings=false
+ if(a==='construct'&&construct(s,i)){
+  note(s.buildings[i].level===1?'Bert · “'+buildingJokes[i]+'”':buildings[i].name+' · Level '+s.buildings[i].level)
+ }
+ if(a==='pause'&&s.buildings[i].level)s.buildings[i].paused=!s.buildings[i].paused
  if(a==='journal')storyPage=i
  if(a==='details')expandedJob=expandedJob===i?-1:i
  if(a==='bag')bagPage=bagPages[i]
@@ -593,7 +643,8 @@ root.onclick=e=>{
  if(a==='resign'&&actor===1&&s.stage>=2)bertProtest(jobs[fight][0])
  if(a==='find'){tab='Work';focus=jobs.findIndex(j=>j[0]===k);if(focus===fight)actor=0}
  if(a==='actor'||a==='work'){
-  actor=i
+  showBuildings=i===2
+  if(!showBuildings)actor=i
   tab='Work'
   if(a==='work'&&s.people[i].task===fight)focus=fight
  }
@@ -610,7 +661,7 @@ root.onclick=e=>{
  }
  save();render(true)
  if(focus>=0){const j=document.getElementById('j'+focus);j.scrollIntoView({block:'center'});j.classList.add('focus');focus=-1}
- else if(!['gear','export','actor','stop','start','talk','food','remove','resign','wear','wearer','event','details'].includes(a))window.scrollTo(0,0)
+ else if(!['construct','pause','gear','export','actor','stop','start','talk','food','remove','resign','wear','wearer','event','details'].includes(a))window.scrollTo(0,0)
 }
 root.onchange=async e=>{
  if(e.target.id==='opponent'){
@@ -621,16 +672,21 @@ root.onchange=async e=>{
   return
  }
  const file=e.target.files[0];if(!file)return
- try{const copy=restore(await file.text());if(confirm('Replace this Peasant No More save?')){s=copy;actor=0;wearer=0;bagPage='Stores';storyPage=0;expandedJob=-1;tab='Home';lastSaved=localStorage.getItem(key);storageOK=true;tick();save();render(true)}}catch{note('Invalid save. Your game is unchanged.')}
+ try{const copy=restore(await file.text());if(confirm('Replace this Peasant No More save?')){s=copy;showBuildings=false;actor=0;wearer=0;bagPage='Stores';storyPage=0;expandedJob=-1;tab='Home';lastSaved=localStorage.getItem(key);storageOK=true;tick();save();render(true)}}catch{note('Invalid save. Your game is unchanged.')}
 }
 tick();render();save()
 setInterval(()=>{
  tick()
  render()
+ if(showBuildings&&tab==='Work')s.buildings.forEach((unit,i)=>{
+  const meter=document.getElementById('machine'+i)
+  if(meter)meter.style.transform='scaleX('+unit.progress+')'
+ })
  const clock=document.getElementById('fed-clock')
  const left=Math.ceil(s.meal)
  if(clock)clock.textContent=Math.floor(left/60)+'m '+String(left%60).padStart(2,'0')+'s'
- if(!orderBox.open)overhear()
+ if(orderBox.open&&pendingOrder)previewOrder()
+ else overhear()
 },250)
 setInterval(save,5000)
 function flush(){tick();save()}
