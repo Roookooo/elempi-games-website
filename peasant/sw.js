@@ -1,4 +1,4 @@
-const name='peasant-v5'
+const name='peasant-v6'
 self.oninstall=e=>e.waitUntil(caches.open(name).then(c=>c.addAll(['./','engine.js','play.js','manifest.webmanifest','192.png','512.png','touch.png','fireflies.webp','hills.svg'])).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil((async()=>{
  const keys=await caches.keys()

@@ -81,10 +81,62 @@ function goal(){
  const [name,story,c,label]=chapters[s.stage]
  return '<article><div class="row"><small>'+(label?'Chapter '+(s.stage+1)+' / 11':'Epilogue')+'</small>'+btn('tab:Story','Journal ›','link')+'</div><h2>'+name+'</h2><p>'+story+'</p>'+Object.entries(c).map(([k,n])=>'<div class="'+(s.stock[k]>=n?'ok':'')+'"><div class="line">'+btn('find:'+k,k+' ›','link')+'<b>'+(s.stock[k]>=n?'✓ ':'')+s.stock[k]+' / '+n+'</b></div>'+bar(s.stock[k]/n)+'</div>').join('')+(label?btn('build',label,'primary wide',!can(s,c)):'<b class="ok">Free at last. Keep playing as long as you like.</b>')+'</article>'
 }
+const bertJobs = {
+ Logs: 'You started a rebellion and somehow I still owe someone firewood.',
+ Stone: 'Good news. The quarry has offered me a seat. Bad news. It is the entire seat.',
+ Turnips: 'I planted a second row in case the first row starts a union.',
+ Planks: 'I made a plank. It has already been promoted to management.',
+ Ore: 'If I find gold, we found iron. Understood?',
+ Iron: 'The forge has singed both eyebrows. At least it was fair.',
+ Flax: 'When you said we were starting from scratch, I had hoped you meant less itching.',
+ Rope: 'I tied a knot in it so I remember why I quit my last job.',
+ Fish: 'The trout took one look at our working conditions and swam back upstream.',
+ Stew: 'I tasted it. Legally, it is warm.',
+ Bricks: 'You said we were building a better world. How many bricks is that?',
+ Cloth: 'I made the union flag twice as wide. The vote was unanimous again.',
+ Nails: 'A hammer is just a very small way of arguing with wood.',
+ Tools: 'Making tools so I can work faster. I see who this benefits.'
+}
+const bertChapters = {
+ 2: 'Which half of the hut is mine? The half with the roof, if we are still negotiating.',
+ 3: 'You fought the goose? I would have paid the tax.',
+ 4: 'A free bridge. Good. Now we can walk to work in two directions.',
+ 5: 'The soup is on the house. I checked the roof. It actually is.',
+ 6: 'The mill leans left. I lean towards going home.',
+ 7: 'I signed twice. Once as Bert, once as the entire union.',
+ 8: 'I christen this ship The Turnip. May it float better than the stew.',
+ 9: 'Uninhabited, you said. Then who has been sending the bills?',
+ 10: 'A modest keep. I can tell by how far I have to walk to sweep it.',
+ 11: 'Lordship abolished. Dishes remain. I counted.'
+}
+const bertSmallTalk = [
+ 'I thought being my own man meant fewer people saying “Bert”.',
+ 'Put “Assistant to the Former Peasant” on my door. After you buy me a door.',
+ 'I take my tea like I take my orders. With a long pause first.'
+]
+let bertTopic = '', bertLineIndex = 0
+function talkToBert(){
+ const worker = s.people[1]
+ const job = jobs[worker.task]?.[0]
+ const issue = status(s,1).why
+ const lines = [
+  ...(job && issue ? ['I asked for supplies. The cupboard referred me to you.'] : []),
+  ...(job && !s.meal && !s.stock.Turnips && !s.stock.Stew ? ['I can work on an empty stomach. The stomach has filed an objection.'] : []),
+  ...(job ? [bertJobs[job]] : []),
+  bertChapters[s.stage],
+  ...bertSmallTalk
+ ].filter(Boolean)
+ const topic = JSON.stringify(lines)
+ if (topic !== bertTopic){
+  bertTopic = topic
+  bertLineIndex = 0
+ }
+ note('Bert · “'+lines[bertLineIndex++ % lines.length]+'”')
+}
 function staff(){return '<section>'+s.people.slice(0,s.stage<2?1:2).map((p,i)=>{
  const t=p.task,v=status(s,i)
  return '<div class="line"><div class="actor"><small>'+nameOf(i)+'</small><strong>'+(t<0?'Idle':title(t))+'</strong><span>'+(v.why&&t>=0?v.why:t<0?(i?'“Show me the axe.”':'Pick a job to begin.'):'Lv. '+level(p.xp[t])+' · '+v.seconds.toFixed(1)+'s per batch')+'</span></div>'+btn('work:'+i,t<0?'Choose job':'Change',t<0?'primary':'')+(t>=0?btn('stop:'+i,'Stop'):'')+'</div>'+bar(p.progress,'p'+i)
- }).join('')+(s.stage<2?'<span>Bert joins after chapter 2.</span>':'<span>Bert · '+(s.meal>0?Math.ceil(s.meal/60)+' min fed':s.stock.Turnips||s.stock.Stew?'Food ready':'Hungry · half speed')+' · 1 turnip lasts 5 min, 1 stew lasts 20 min of work.</span>'+(unionSigned(s)?'<p class="compact '+(unionBoost(s)?'ok':'hint')+'">'+(unionBoost(s)?'Union agreement · +25% Bert work speed. “Smells like motivation.”':'Union agreement · Cook stew yourself to give Bert +25% work speed.')+'</p>':''))+'</section>'}
+ }).join('')+(s.stage<2?'<span>Bert joins after chapter 2.</span>':'<span>Bert · '+(s.meal>0?Math.ceil(s.meal/60)+' min fed':s.stock.Turnips||s.stock.Stew?'Food ready':'Hungry · half speed')+' · 1 turnip lasts 5 min, 1 stew lasts 20 min of work.</span>'+btn('talk','Talk to Bert','link')+(unionSigned(s)?'<p class="compact '+(unionBoost(s)?'ok':'hint')+'">'+(unionBoost(s)?'Union agreement · +25% Bert work speed. “Smells like motivation.”':'Union agreement · Cook stew yourself to give Bert +25% work speed.')+'</p>':''))+'</section>'}
 function work(){
  return '<section class="jobs"><div class="row"><h3>Assign work</h3>'+[0,1].filter(i=>!i||s.stage>=2).map(i=>btn('actor:'+i,nameOf(i),actor===i?'selected':'')).join('')+'</div><p class="hint">Jobs repeat offline. Changing jobs resets the current batch.</p>'+jobs.map((j,t)=>{
  const [k,,sec,q,c,gate,joke]=j
@@ -118,10 +170,14 @@ root.onclick=e=>{
  tick()
  const [a,k]=el.dataset.a.split(':'),i=Number(k)
  if(a==='tab')tab=k
- if(a==='build'&&build(s))note(s.stage===2?'Bert has joined. He has opinions about management.':'Chapter complete · '+chapters[s.stage][0])
+ if(a==='build'&&build(s)){
+  const reply=bertChapters[s.stage]
+  note(reply?'Bert · “'+reply+'”':'Chapter complete · '+chapters[s.stage][0])
+ }
+ if(a==='talk')talkToBert()
  if(a==='find'){tab='Work';focus=jobs.findIndex(j=>j[0]===k);if(focus===fight)actor=0}
  if(a==='actor'||a==='work'){actor=i;tab='Work'}
- if(a==='start'&&assign(s,actor,i)){note(actor?'Bert · “Funny how quickly you learned to give orders.”':'Started · '+title(i))}
+ if(a==='start'&&assign(s,actor,i)){note(actor?'Bert · “'+bertJobs[jobs[i][0]]+'”':'Started · '+title(i))}
  if(a==='stop')assign(s,i,-1)
  if(a==='gear'&&upgrade(s,i))note('Equipped. The old one is now a family heirloom.')
  if(a==='export'){
@@ -129,7 +185,7 @@ root.onclick=e=>{
  }
  save();render(true)
  if(focus>=0){const j=document.getElementById('j'+focus);j.scrollIntoView({block:'center'});j.classList.add('focus');focus=-1}
- else if(!['gear','export','actor','stop','start'].includes(a))window.scrollTo(0,0)
+ else if(!['gear','export','actor','stop','start','talk'].includes(a))window.scrollTo(0,0)
 }
 root.onchange=async e=>{
  const file=e.target.files[0];if(!file)return
