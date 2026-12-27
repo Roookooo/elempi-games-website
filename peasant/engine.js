@@ -172,6 +172,7 @@ function eventCost(reward){
 function extraState(){
  return {
   seed:Math.floor(Math.random()*4294967296),
+  mealKind:'', stewFirst:false,
   seen:[], horse:"none", decisions:0, talks:0, longBreak:false, ending:0,
   eventIn:120, event:-1, previousEvent:-1,
   owners:trophies.map(()=>-2), wins:trophies.map(()=>0),
@@ -284,14 +285,51 @@ function validateExtra(s){
  })
 }
 
-const fresh=()=>({...extraState(),version:1,at:Date.now(),stage:0,stock:Object.fromEntries(jobs.map(([k])=>[k,0])),people:[0,1].map(()=>({task:-1,progress:0,xp:jobs.map(()=>0),gear:0})),weapon:0,meal:0})
+const fresh=()=>({...extraState(),version:1,at:Date.now(),stage:0,stock:Object.fromEntries(jobs.map(([k])=>[k,0])),people:[0,1].map(()=>({queue:[],task:-1,progress:0,xp:jobs.map(()=>0),gear:0})),weapon:0,meal:0})
 const fight=jobs.length-1
 const level=x=>1+Math.floor(Math.sqrt(x/5))
 const can=(s,c)=>Object.entries(c).every(([k,n])=>s.stock[k]>=n)
 function pay(s,c){if(!can(s,c))return false;for(const k in c)s.stock[k]-=c[k];return true}
 function assign(s,i,t){
  if(!s.people[i]||i&&s.stage<2||t!==-1&&(!jobs[t]||jobs[t][5]>s.stage||i&&t===fight))return false
- let p=s.people[i];if(p.task!==t){p.task=t;p.progress=0}return true
+ const p=s.people[i]
+ if(t===-1)p.queue=[]
+ else if(p.queue.length&&p.task!==t)return false
+ if(p.task!==t){p.task=t;p.progress=0}return true
+}
+function validOrder(s,i,order){
+ return order&&Number.isInteger(order.task)&&order.task>=0&&order.task<=fight&&
+  jobs[order.task][5]<=s.stage&&(!i||s.stage>=2&&order.task!==fight)&&
+  Number.isSafeInteger(order.left)&&order.left>0&&order.left<=999999
+}
+function enqueue(s,i,task,left){
+ const p=s.people[i],order={task,left}
+ if(!p||!validOrder(s,i,order))return false
+ if(!p.queue.length){
+  // Finish one running batch before switching. Never trap new work behind a blocked free-running job.
+  if(p.task!==task&&p.task>=0&&!status(s,i).why)p.queue.push({task:p.task,left:1})
+  else if(!assign(s,i,task))return false
+ }
+ p.queue.push(order)
+ return true
+}
+function removeOrder(s,i,index){
+ const p=s.people[i]
+ if(!p.queue[index])return
+ p.queue.splice(index,1)
+ if(index===0){
+  p.progress=0
+  p.task=p.queue[0]?.task??-1
+ }
+}
+function finishBatch(s,i){
+ const order=s.people[i].queue[0]
+ if(order&&--order.left===0)removeOrder(s,i,0)
+}
+const mealSeconds={Turnips:300,Stew:1200}
+function nextFood(s){
+ const order=s.stewFirst?['Stew','Turnips']:['Turnips','Stew']
+ return order.find(key=>s.stock[key]>0)
 }
 function build(s,choice=1){
  const lastVote=s.stage===chapters.length-2
@@ -330,8 +368,13 @@ function advance(s,dt,onLoot){
  const work=s.people.map((p,i)=>status(s,i))
  const hungry=!work[1].why
  if(hungry&&s.meal<=0){
- if(s.stock.Turnips){s.stock.Turnips--;s.meal=300;continue}
- if(s.stock.Stew){s.stock.Stew--;s.meal=1200;continue}
+ const food=nextFood(s)
+ if(food){
+  s.stock[food]--
+  s.mealKind=food
+  s.meal=mealSeconds[food]
+  continue
+ }
  }
  let step=hungry&&s.meal>0?Math.min(dt,s.meal):dt
  work.forEach((v,i)=>{if(!v.why)step=Math.min(step,(1-s.people[i].progress)*v.seconds)})
@@ -352,12 +395,15 @@ function advance(s,dt,onLoot){
  if(p.progress>=1-1e-9&&pay(s,j[4])){
   if(p.task===fight){
    p.progress=0
+   const before=s.stock.Seals
    strike(s,onLoot)
+   if(s.stock.Seals>before)finishBatch(s,i)
    return
   }
   s.stock[j[0]]+=j[3]
   p.xp[p.task]++
   p.progress=0
+  finishBatch(s,i)
   onLoot?.(j[0],j[3])
  }
  })
@@ -366,8 +412,16 @@ function advance(s,dt,onLoot){
 }
 function restore(raw){
  const s={...extraState(),...JSON.parse(raw)}
+ if(Array.isArray(s.people))for(const p of s.people){
+  if(p.queue===undefined)p.queue=[]
+  if(!Array.isArray(p.queue))throw Error('Invalid queue')
+ }
  const num=n=>Number.isSafeInteger(n)&&n>=0&&n<1e12
  if(s.version!==1||!Number.isSafeInteger(s.at)||!num(s.stage)||!chapters[s.stage]||!num(s.weapon)||s.weapon>2||!Number.isFinite(s.meal)||s.meal<0||s.meal>1200||!jobs.every(([k])=>num(s.stock[k]))||!Array.isArray(s.people)||s.people.length!==2||!s.people.every((p,i)=>num(p.gear)&&p.gear<=2&&Number.isFinite(p.progress)&&p.progress>=0&&p.progress<=1&&Array.isArray(p.xp)&&p.xp.length===jobs.length&&p.xp.every(num)&&Number.isInteger(p.task)&&(p.task===-1||assign(s,i,p.task))))throw Error('Invalid save')
+ if(!['','Turnips','Stew'].includes(s.mealKind)||typeof s.stewFirst!=='boolean')throw Error('Invalid food')
+ s.people.forEach((p,i)=>{
+  if(p.queue.length&&(p.queue[0].task!==p.task||!p.queue.every(o=>validOrder(s,i,o))))throw Error('Invalid queue')
+ })
  // Pre-0.3 saves have the original ten combat records.
  if(Array.isArray(s.wins)&&Array.isArray(s.owners)&&s.wins.length===originalCount&&s.owners.length===originalCount){
   s.wins.push(...challengers.map(()=>0))

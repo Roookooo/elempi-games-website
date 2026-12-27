@@ -63,7 +63,41 @@ footer{opacity:.82;font-size:12px}
 .jobs .job .job-info{background:#1c1b27;border-radius:9px;padding:6px 10px;margin-top:8px}
 .jobs .hint{margin:8px 0}
 #note{font-size:15px}
+.jobs .job .line>.job-actions,.job-actions{display:flex;flex:0 0 auto;align-items:center;gap:4px}
+.jobs .job-actions button{padding:9px 10px}
+.jobs .job-actions .link{margin:0}
+.orders{border-block:1px solid #494554;padding:9px 0;margin:10px 0}
+.orders .line{padding:5px 0}
+.orders span{display:block}
+.orders .line b{font-size:14px}
+.choices button.selected{background:#ffc36a;color:#301c1c}
+.choices button.selected span{color:#513513}
+.meal{font-size:14px}
+#order-box{width:min(92%,385px);background:#242431;border-radius:16px;border:1px solid #655648;color:inherit;padding:18px}
+#order-box::backdrop{background:#090914bc}
+#order-box input{width:100%;padding:10px 12px;border:1px solid #736986;background:#161620;border-radius:9px;font:600 19px system-ui;color:#fff4db}
+#order-box label,#order-box output{display:block;margin:12px 0 6px}
+#order-box output{color:#ffda8b;font-size:15px}
+#order-box .line{margin-top:8px}
+#order-box .line button{flex:1}
+@media(max-width:440px){
+ .jobs .job .line>.job-actions{flex-direction:column;align-items:stretch}
+ .jobs .job-actions button{min-height:36px;padding:7px 10px}
+ .jobs .job-actions .link{min-height:32px}
+ .actor{min-width:0;overflow-wrap:anywhere}
+}
 </style>
 <header><h1>Peasant<br><em>No More</em></h1><strong></strong></header>
-<main id="game"></main><footer>0.3.2 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
+<main id="game"></main>
+<dialog id="order-box" aria-labelledby="order-title">
+ <form>
+  <h3 id="order-title"></h3>
+  <label for="batch-count">Batches</label>
+  <input id="batch-count" type="number" inputmode="numeric" min="1" max="999999" step="1" required>
+  <div class="line"><button type="button" data-count="1">1</button><button type="button" data-count="5">5</button><button type="button" data-count="10">10</button><button type="button" data-count="25">25</button><button type="button" data-count="100">100</button></div>
+  <output for="batch-count"></output>
+  <p class="hint"></p>
+  <div class="line"><button type="button" data-cancel="true">Cancel</button><button type="submit" class="primary">Add to queue</button></div>
+ </form>
+</dialog><footer>0.3.3 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
 <script src="engine.js"></script><script src="art.js"></script><script src="play.js"></script></html>
