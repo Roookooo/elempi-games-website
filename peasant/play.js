@@ -154,20 +154,110 @@ function goal(){
  return '<article><div class="row"><small>'+(label?'Chapter '+(s.stage+1)+' / '+(chapters.length-1):'Epilogue')+'</small></div><h2>'+name+'</h2><p>'+story+'</p>'+Object.entries(c).map(([k,n])=>'<div class="'+(s.stock[k]>=n?'ok':'')+'"><div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+(s.stock[k]>=n?'✓ ':'')+s.stock[k]+' / '+n+'</b></div>'+bar(s.stock[k]/n)+'</div>').join('')+buildButton(label,can(s,c))+'</article>'
 }
 const bertJobs = {
- Logs: 'You started a rebellion and somehow I still owe someone firewood.',
- Stone: 'I found a perfectly good chair in the quarry. You want me to hit it with a pickaxe.',
- Turnips: 'I planted a second row in case the first row starts a union.',
- Planks: 'I made a plank. It has already been promoted to management.',
- Ore: 'If I find gold, we found iron. Understood?',
- Iron: 'The forge has singed both eyebrows. At least it was fair.',
- Flax: 'When you said we were starting from scratch, I had hoped you meant less itching.',
- Rope: 'I tied a knot in it so I remember why I quit my last job.',
- Fish: 'The trout took one look at our working conditions and swam back upstream.',
- Stew: 'I tasted it. Legally, it is warm.',
- Bricks: 'You said we were building a better world. How many bricks is that?',
- Cloth: 'I made the union flag twice as wide. The vote was unanimous again.',
- Nails: 'A hammer is just a very small way of arguing with wood.',
- Tools: 'Making tools so I can work faster. I see who this benefits.'
+ Logs: [
+  'You started a rebellion and somehow I still owe someone firewood.',
+  'I’ll tell the tree you were too busy to come yourself.',
+  'That stump was my lunch table.',
+  'I see the axe has been given a handle. When do I get an assistant?'
+ ],
+ Stone: [
+  'I found a perfectly good chair in the quarry. You want me to hit it with a pickaxe.',
+  'I’ll start with the one you threw through Pomp’s window.',
+  'Every time I finish a mountain, you find another one.',
+  'I asked for a little break. You pointed at a boulder.'
+ ],
+ Turnips: [
+  'I planted a second row in case the first row starts a union.',
+  'I buried these yesterday. Why are we digging them up again?',
+  'For once, could we grow something I’d eat on purpose?',
+  'If I plant my resignation, will I get more copies?'
+ ],
+ Planks: [
+  'I made a plank. It has already been promoted to management.',
+  'Twelve planks? Has the horse called again?',
+  'You want them all the same length? Even the short ones?',
+  'That log took me all morning. Now you want it in pieces.'
+ ],
+ Ore: [
+  'If I find gold, we found iron. Understood?',
+  'How far down did you say the fresh air was?',
+  'I’ve hit rock bottom. You’ll be pleased to hear it’s rich in iron.',
+  'You go first. I’ll hold the daylight.'
+ ],
+ Iron: [
+  'The forge has singed both eyebrows. At least it was fair.',
+  'My eyebrows had just grown back.',
+  'If you need me, I’ll be the one glowing.',
+  'I asked for a fan. You sent a man to applaud.'
+ ],
+ Flax: [
+  'When you said we were starting from scratch, I had hoped you meant less itching.',
+  'I can feel this job through my trousers already.',
+  'The sheep offered us wool. I distinctly remember the sheep offering.',
+  'When this becomes a shirt, I get first refusal.'
+ ],
+ Rope: [
+  'I tied a knot in it so I remember why I quit my last job.',
+  'If this is for a bell, I’m not getting up to ring it.',
+  'I’ve tied both ends together. That should put a stop to it.',
+  'How long? “From here to there” is a terrible measurement.'
+ ],
+ Fish: [
+  'The trout took one look at our working conditions and swam back upstream.',
+  'I’ll need a chair. The fish insist.',
+  'If the float moves, wake me.',
+  'I’ve named the worm. This is going to be difficult.'
+ ],
+ Stew: [
+  'I tasted it. Legally, it is warm.',
+  'You’re getting yesterday’s soup in a different bowl.',
+  'The recipe says serve four. Are two of them bringing food?',
+  'I’ve taken the turnips out. Taste it before you get angry.'
+ ],
+ Bricks: [
+  'You said we were building a better world. How many bricks is that?',
+  'We spent all morning smashing rocks. Now I’m baking new ones.',
+  'I’ll make one. You can show the others what to do.',
+  'If we stack them high enough, I won’t be able to see you.'
+ ],
+ Cloth: [
+  'I made the union flag twice as wide. The vote was unanimous again.',
+  'I’m weaving my notice into the hem. Read it carefully.',
+  'You can have the next yard. This bit’s a hammock.',
+  'I just sat down and the loom has pedals.'
+ ],
+ Nails: [
+  'A hammer is just a very small way of arguing with wood.',
+  'I’ll let my thumb know the good news.',
+  'The last six went into a sign saying “More nails needed”.',
+  'Could you hold this one? I’m curious about something.'
+ ],
+ Tools: [
+  'Making tools so I can work faster. I see who this benefits.',
+  'First I’ll make a tool that points at things. Then I can do your job.',
+  'I’ll make a second hammer. You know where this is going.',
+  'I’ve put your name on the shovel. Just to see what happens.'
+ ],
+ Seals: [
+  'I resign.',
+  'Read my contract.',
+  'I said I resign.',
+  'Do I look like a knight?',
+  'Fine. You chop wood. I’ll watch you fight.',
+  'I have a family. Probably.',
+  'I’ve sharpened your sword. That’s as close as I’m getting.',
+  'I put it to the union. We both screamed.',
+  'I’ll guard the hut. From inside.',
+  'You keep pressing that. I keep living.'
+ ]
+}
+function bertProtest(key){
+ const lines=bertJobs[key]
+ const saved=s.bertReplies?.[key]
+ const index=Number.isInteger(saved)&&saved>=0&&saved<lines.length?saved:0
+ if(!s.bertReplies||typeof s.bertReplies!=='object'||Array.isArray(s.bertReplies))s.bertReplies={}
+ s.bertReplies[key]=(index+1)%lines.length
+ note('Bert · “'+lines[index]+'”')
 }
 const bertChapters = {
  2: 'Which half of the hut is mine? The half with the roof, if we are still negotiating.',
@@ -202,9 +292,9 @@ function talkToBert(){
  const lines = [
   ...(job && issue ? ['I asked for supplies. The cupboard referred me to you.'] : []),
   ...(job && !s.meal && !s.stock.Turnips && !s.stock.Stew ? ['I can work on an empty stomach. The stomach has filed an objection.'] : []),
-  ...(job ? [bertJobs[job]] : []),
   bertChapters[s.stage],
-  ...bertSmallTalk
+  ...bertSmallTalk,
+  ...(job ? bertJobs[job] : [])
  ].filter(Boolean)
  const topic = JSON.stringify(lines)
  if (topic !== bertTopic){
@@ -298,7 +388,11 @@ function work(){
  const selection=s.stage>=2?subnav(['You','Bert'],'actor',actor):''
  const rows=jobs.map(([key,label,seconds,qty,recipe,gate,joke],task)=>{
   if(gate>s.stage)return ''
-  if(task===fight)return actor?'':combatPanel()
+  if(task===fight){
+   if(!actor)return combatPanel()
+   return '<div class="job"><div class="line"><div><b>'+icon('Weapon')+'Fight</b><span>Not in my contract.</span></div>'+
+    btn('resign','I resign.')+'</div></div>'
+  }
   const running=person.task===task
   const needs=Object.entries(recipe).map(([item,count])=>btn('find:'+item,icon(item)+s.stock[item]+'/'+count+' '+item,'link')).join(' ')
   const open=expandedJob===task
@@ -413,13 +507,17 @@ root.onclick=e=>{
   focus=fight
  }
  if(a==='talk')talkToBert()
+ if(a==='resign'&&actor===1&&s.stage>=2)bertProtest(jobs[fight][0])
  if(a==='find'){tab='Work';focus=jobs.findIndex(j=>j[0]===k);if(focus===fight)actor=0}
  if(a==='actor'||a==='work'){
   actor=i
   tab='Work'
   if(a==='work'&&s.people[i].task===fight)focus=fight
  }
- if(a==='start'&&assign(s,actor,i)){note(actor?'Bert · “'+bertJobs[jobs[i][0]]+'”':'Started · '+title(i))}
+ if(a==='start'&&assign(s,actor,i)){
+  if(actor)bertProtest(jobs[i][0])
+  else note('Started · '+title(i))
+ }
  if(a==='stop')assign(s,i,-1)
  if(a==='gear'&&upgrade(s,i)){
   note(i===1?'Bert · “A better tool? I’ll need a worse excuse.”':'Equipped. The old one is now a family heirloom.')
@@ -429,7 +527,7 @@ root.onclick=e=>{
  }
  save();render(true)
  if(focus>=0){const j=document.getElementById('j'+focus);j.scrollIntoView({block:'center'});j.classList.add('focus');focus=-1}
- else if(!['gear','export','actor','stop','start','talk','wear','wearer','event','details'].includes(a))window.scrollTo(0,0)
+ else if(!['gear','export','actor','stop','start','talk','resign','wear','wearer','event','details'].includes(a))window.scrollTo(0,0)
 }
 root.onchange=async e=>{
  if(e.target.id==='opponent'){
