@@ -573,42 +573,40 @@ function subnav(labels,action,selected){
 }
 let showBuildings=false
 const buildingJokes=[
- 'So the saw gets a roof and I’m still outside?',
+ 'The logs have their own yard now. I share a bed with the axe.',
  'I’ve trained the turnips to grow without supervision. Your turn.',
  'I’ve been replaced by a hole. I’d like the record to show it took a very large hole.',
- 'It makes twelve planks in minutes. Please keep this from the horse.',
- 'The nets are working. I’ll stay by the river in case they have questions.',
- 'I’ve given the furnace my old apron. It’s already asked for a raise.',
- 'The kitchen makes stew while I sleep. I’m considering a second shift.',
- 'The loom has taken my job. I’m knitting it a thank-you card.',
- 'The hammer does its own work now. Has anyone told my thumb?',
- 'It makes tools to replace me. I’m building it a retirement chair.'
+ 'The nets are working. I’ll stay by the river in case they have questions.'
 ]
 function buildingPanel(){
- const rows=buildings.map(({name,stage,output,seconds,recipe},id)=>{
+ const rows=buildings.map(({name,stage,output,seconds},id)=>{
   const unit=s.buildings[id]
   const symbol=icon(Object.keys(output)[0])
   if(s.stage<stage)return '<div class="job"><b>'+symbol+name+'</b><span>After chapter '+stage+' · '+ingredients(output)+'</span></div>'
   const price=buildingCost(s,id)
   const level=unit.level
   const reason=buildingStatus(s,id)
-  const rate=n=>Object.entries(output).map(([k,v])=>v*n*3600/seconds+' '+k.toLowerCase()).join(' + ')
-  const recipeText=recipe?ingredients(jobs[recipe][4])+' → ':''
+  const rate=n=>Object.entries(output).map(([k,v])=>Number((v*n*3600/seconds).toFixed(1))+' '+k.toLowerCase()).join(' + ')
   const period=seconds/(level||1)
-  const duration=period%60===0?period/60+' min':Number(period.toFixed(1))+'s'
-  const line=recipeText+ingredients(output)+' every '+duration
+  const minutes=Math.floor(period/60)
+  const secondsLeft=Number((period%60).toFixed(1))
+  const duration=[minutes&&minutes+'m',secondsLeft&&secondsLeft+'s'].filter(Boolean).join(' ')
+  const line=ingredients(output)+' every '+duration
   const costText=price?Object.entries(price).map(([k,n])=>
    btn('find:'+k,icon(k)+s.stock[k]+'/'+n+' '+k.toLowerCase(),'link'+(s.stock[k]>=n?' ok':''))).join(' '):''
-  const kept=recipe?'<span>Leaves '+ingredients(Object.fromEntries(Object.keys(jobs[recipe][4]).map(k=>[k,reserve[k]])))+' in store</span>':''
+  const targets=Object.keys(output).map(key=>{
+   const full=s.stock[key]>=autoLimit[key]
+   return '<span class="'+(full?'ok':'')+'">'+key+' · '+s.stock[key]+' stored · target '+autoLimit[key]+'</span>'
+  }).join('')
   const state=level?'<div class="line"><span class="'+(reason?'':'ok')+'">'+(reason||'Running')+'</span>'+
    btn('pause:'+id,unit.paused?'Resume':'Pause','link')+'</div>'+bar(unit.progress,'machine'+id):''
   const speed=level?rate(level)+'/h':''
   const next=price?(level?' → ':'')+rate(level+1)+'/h':''
   return '<div class="job"><div class="row"><b>'+symbol+name+'</b><small>'+(level?'Lv. '+level+' / 5':'Not built')+'</small></div>'+
-   '<span>'+line+'</span><span>'+speed+next+'</span>'+kept+state+
+   '<span>'+line+'</span><span>'+speed+next+'</span>'+targets+state+
    (price?'<div class="row"><div>'+costText+'</div>'+btn('construct:'+id,level?'Upgrade':'Build','primary',!can(s,price))+'</div>':'')+'</div>'
  }).join('')
- return '<section class="machines"><h3>Buildings</h3><p class="hint">Work continues for up to 24 hours away. Workshops pause when supplies reach the amounts shown.</p>'+rows+'</section>'
+ return '<section class="machines"><h3>Buildings</h3><p class="hint">Work continues for up to 24 hours away. Each resource refills up to its target. You and Bert can gather more.</p>'+rows+'</section>'
 }
 
 function work(){

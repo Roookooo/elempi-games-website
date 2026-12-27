@@ -270,13 +270,18 @@ const sliced=reload(town)
 for(let t=0;t<86400;t+=10)advance(sliced,10)
 assert.deepEqual(passive.stock,sliced.stock)
 const stock=passive.stock
-const ironMade=stock.Iron+stock.Tools*2+stock.Nails/6
-const logsUsed=ironMade+(stock.Planks+stock.Tools*3)*2/3
-assert.equal(stock.Logs+logsUsed,86400*5/48*4)
-assert.equal(stock.Ore+ironMade*2,86400*5/60*2)
-assert(stock.Logs>=20&&stock.Ore>=10)
-assert.equal(stock.Fish+stock.Stew/3,9600)
-assert.equal(stock.Turnips+2*stock.Stew/3,14400)
+assert.equal(buildings.length,4)
+assert.equal(stock.Logs,400)
+assert.equal(stock.Stone,500)
+assert.equal(stock.Ore,200)
+assert.equal(stock.Turnips,180)
+assert.equal(stock.Fish,120)
+stock.Ore=199
+stock.Logs=450
+advance(passive,40)
+assert.equal(stock.Stone,500)
+assert.equal(stock.Ore,200)
+assert.equal(stock.Logs,450)
 const stopped=reload(town)
 stopped.buildings.forEach(b=>b.paused=true)
 advance(stopped,86400)
@@ -338,17 +343,24 @@ for(const id of [2,6,9,15]){
  if(id===15)assert.equal(after.seals,before.seals+1)
 }
 const previous=reload(raider)
-previous.buildings.length=6
+previous.buildings=Array.from({length:6},()=>({level:0,progress:0,paused:false}))
+previous.buildings[4].level=2
+previous.buildings[3].level=3
 for(const key of ['rare','ranks','rareWins'])delete previous[key]
 const migrated=reload(previous)
-assert.equal(migrated.buildings.length,10)
+assert.equal(migrated.buildings.length,4)
+assert.equal(migrated.buildings[3].level,2)
+assert.equal(migrated.stock.Stone,previous.stock.Stone+7*32)
+assert.deepEqual(reload(migrated),migrated)
 assert.equal(migrated.owners[0],1)
 assert.equal(rewards.bonus(migrated,1,'work'),13)
-const weaving=fresh()
-weaving.stage=6
-weaving.stock.Flax=30
-weaving.buildings[7].level=1
-advance(weaving,3600)
-assert.equal(weaving.stock.Cloth,6)
-assert.equal(weaving.stock.Flax,15)
-console.log('Boss perks, rare encounters, capped upgrades, workshop inputs and 0.4 migration OK')
+const older=fresh()
+older.stage=9
+older.buildings=Array.from({length:10},()=>({level:1,progress:0.25,paused:true}))
+const newer=reload(older)
+assert.equal(newer.stock.Iron,6+8+6+16)
+assert.equal(newer.stock.Bricks,224)
+assert.equal(newer.stock.Nails,96)
+assert.equal(newer.buildings[3].paused,true)
+assert.deepEqual(reload(newer),newer)
+console.log('Boss perks, rare encounters, capped upgrades, refunds and save migration OK')

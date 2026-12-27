@@ -17,24 +17,24 @@ const jobs = [
 ['Seals','Fight',15,1,{},2,'']
 ]
 const chapters=[
-['A roof of my own','Lord Pomp taxed my roof for keeping out his rain. I handed him my resignation. Through his window. Wrapped round a stone.',{Logs:12,Stone:6},'Build a hut'],
-['A bed for Bert','Bert ran away too. I offered him half my hut in exchange for chores. He asked which half has the roof.',{Planks:36,Stone:18,Turnips:24},'Hire Bert'],
-['A very small uprising','“Anything but fighting,” says Bert. “I faint at the sight of paperwork.” The tax collector has sent his goose.',{Iron:8,Planks:32,Seals:2},'Open the meadow'],
-['The toll bridge','His Lordship charges a penny to cross the brook. I shall build a free bridge. Bert has asked about the cost of the sign.',{Rope:28,Planks:100,Iron:12,Seals:5},'Cross the brook'],
-['The soup kitchen','Our first customer asked for the soup of the day. Bert pointed to the calendar. It said turnip every day.',{Stew:60,Stone:140,Planks:90,Seals:10},'Feed the village'],
-['The crooked mill','Bert says the mill leans to the left. So does the hill. I consider the matter settled.',{Bricks:180,Rope:80,Iron:45,Seals:20},'Build the mill'],
-['The union of Bert','Bert has formed a union. The vote was unanimous. “Whenever you cook, I work a quarter faster,” he says. “I timed myself trying to get out of the kitchen.” Sign the agreement to give Bert +25% work speed while you cook stew.',{Cloth:100,Bricks:220,Stew:120,Seals:36},'Sign the agreement'],
-['The great escape','Lord Pomp now owns both banks. Fortunately his father taught him that the sea ends at the horizon.',{Nails:540,Planks:750,Cloth:180,Rope:240,Seals:60},'Launch the Turnip'],
-['An island of our own','We found an uninhabited island. The tax office is open Tuesdays.',{Tools:90,Bricks:540,Stew:480,Seals:100},'Evict the bailiff'],
-['A modest little house','Two bedrooms, a pantry and four defensive towers. Bert has started calling me Your Modesty.',{Bricks:1500,Tools:180,Cloth:500,Nails:900,Seals:180},'Raise the keep'],
-['The last lord','Pomp has come to collect back rent. Bert opens the gate, hands him an axe and points at the forest.',{Tools:350,Stew:1500,Planks:2400,Seals:360},'Abolish lordship'],
-['The morning after','“Nobody works for a lord ever again!” I declare. Bert applauds. “Excellent. Your turn to do the washing up.” Under the dishes I find a crown. It fits. This is how it starts.',{Stew:160,Planks:240,Seals:80},'Hold a public breakfast'],
-['The accidental king','I stood on a chair to ask who wanted toast. Everyone raised a hand. The town clerk has recorded a unanimous election. Bert wants to see the breakfast manifesto.',{Cloth:220,Bricks:480,Tools:52,Seals:128},'Open the palace doors'],
-['The ministry of small things','The new minister insists every spoon must have a permit. Bert lays a fork on the table. The minister goes pale. “That’s four knives in a coat.”',{Nails:720,Iron:240,Planks:480,Seals:144},'Free the cutlery'],
-['Bert’s revolution','A stone comes through my window. Wrapped around it is my old resignation, signed by Bert. He has crossed out “Lord Pomp” and written my name in very neat letters.',{Stone:800,Cloth:320,Stew:540,Seals:160},'Meet the picket line'],
-['The shortest strike','Bert refuses to do a minute of unpaid overtime. He has, however, spent six hours making a banner. We agree to build a meeting hall with two equally squeaky chairs.',{Bricks:900,Tools:120,Planks:840,Seals:200},'Give Bert a vote'],
-['The return of the rent','Lord Pomp has bought the ground under our meeting hall. Bert suggests a little light relocation. At dawn the whole village picks up the hall and walks down the road.',{Rope:400,Tools:180,Stew:820,Seals:280},'Move the village'],
-['The last shift','The royal goose has eaten the new constitution. Bert salvages the only surviving sentence. “Everyone gets a turn.” We have one final decision to make.',{Cloth:460,Iron:340,Planks:1200,Seals:380},'Call the final vote'],
+['A roof of my own','Lord Pomp taxed my roof for keeping out his rain. I handed him my resignation. Through his window. Wrapped round a stone.',{Logs:11,Stone:6},'Build a hut'],
+['A bed for Bert','Bert ran away too. I offered him half my hut in exchange for chores. He asked which half has the roof.',{Planks:31,Stone:16,Turnips:21},'Hire Bert'],
+['A very small uprising','“Anything but fighting,” says Bert. “I faint at the sight of paperwork.” The tax collector has sent his goose.',{Iron:4,Planks:16,Seals:2},'Open the meadow'],
+['The toll bridge','His Lordship charges a penny to cross the brook. I shall build a free bridge. Bert has asked about the cost of the sign.',{Rope:14,Planks:50,Iron:6,Seals:5},'Cross the brook'],
+['The soup kitchen','Our first customer asked for the soup of the day. Bert pointed to the calendar. It said turnip every day.',{Stew:30,Planks:45,Seals:10},'Feed the village'],
+['The crooked mill','Bert says the mill leans to the left. So does the hill. I consider the matter settled.',{Bricks:90,Rope:40,Seals:20},'Build the mill'],
+['The union of Bert','Bert has formed a union. The vote was unanimous. “Whenever you cook, I work a quarter faster,” he says. “I timed myself trying to get out of the kitchen.” Sign the agreement to give Bert +25% work speed while you cook stew.',{Bricks:110,Stew:60,Seals:36},'Sign the agreement'],
+['The great escape','Lord Pomp now owns both banks. Fortunately his father taught him that the sea ends at the horizon.',{Nails:270,Planks:375,Cloth:90,Seals:60},'Launch the Turnip'],
+['An island of our own','We found an uninhabited island. The tax office is open Tuesdays.',{Tools:45,Bricks:270,Seals:100},'Evict the bailiff'],
+['A modest little house','Two bedrooms, a pantry and four defensive towers. Bert has started calling me Your Modesty.',{Bricks:750,Cloth:250,Nails:450,Seals:180},'Raise the keep'],
+['The last lord','Pomp has come to collect back rent. Bert opens the gate, hands him an axe and points at the forest.',{Tools:175,Planks:1200,Seals:360},'Abolish lordship'],
+['The morning after','“Nobody works for a lord ever again!” I declare. Bert applauds. “Excellent. Your turn to do the washing up.” Under the dishes I find a crown. It fits. This is how it starts.',{Stew:80,Planks:120,Seals:80},'Hold a public breakfast'],
+['The accidental king','I stood on a chair to ask who wanted toast. Everyone raised a hand. The town clerk has recorded a unanimous election. Bert wants to see the breakfast manifesto.',{Bricks:240,Tools:26,Seals:128},'Open the palace doors'],
+['The ministry of small things','The new minister insists every spoon must have a permit. Bert lays a fork on the table. The minister goes pale. “That’s four knives in a coat.”',{Nails:360,Planks:240,Seals:144},'Free the cutlery'],
+['Bert’s revolution','A stone comes through my window. Wrapped around it is my old resignation, signed by Bert. He has crossed out “Lord Pomp” and written my name in very neat letters.',{Stone:400,Cloth:160,Seals:160},'Meet the picket line'],
+['The shortest strike','Bert refuses to do a minute of unpaid overtime. He has, however, spent six hours making a banner. We agree to build a meeting hall with two equally squeaky chairs.',{Tools:60,Planks:420,Seals:200},'Give Bert a vote'],
+['The return of the rent','Lord Pomp has bought the ground under our meeting hall. Bert suggests a little light relocation. At dawn the whole village picks up the hall and walks down the road.',{Rope:200,Stew:410,Seals:280},'Move the village'],
+['The last shift','The royal goose has eaten the new constitution. Bert salvages the only surviving sentence. “Everyone gets a turn.” We have one final decision to make.',{Cloth:230,Iron:170,Seals:380},'Call the final vote'],
 ['Two keys','We melt down the crown and make two keys to the front door. Bert holds his up to the light. “I’ve been here for years. You could have told me it opened.”',{},'']
 ]
 const foes=['The tax goose','Sir Loin','The toll troll','Baron von Broth','A mounted accountant','The royal tailor','Admiral Flotsam','The bailiff','Sir Charge','Lord Pomp']
@@ -169,20 +169,31 @@ function eventCost(reward){
  return Object.fromEntries(Object.entries(reward).filter(([,n])=>n<0).map(([k,n])=>[k,-n]))
 }
 
-// Each building uses the same inventory and recipes as the jobs. The quarry
-// also extracts ore, so a furnace can operate while both people are away.
 const buildings = [
- {name:'Lumberyard', stage:2, seconds:48, output:{Logs:4}, cost:{Planks:12,Stone:16}},
- {name:'Garden', stage:2, seconds:90, output:{Turnips:3}, cost:{Logs:16,Stone:8}},
- {name:'Quarry', stage:3, seconds:60, output:{Stone:4,Ore:2}, cost:{Planks:24,Iron:4}},
- {name:'Sawmill', stage:3, seconds:60, output:{Planks:3}, recipe:3, cost:{Stone:32,Iron:6,Rope:6}},
- {name:'Fishing nets', stage:4, seconds:90, output:{Fish:2}, cost:{Rope:16,Planks:12}},
- {name:'Furnace', stage:5, seconds:90, output:{Iron:1}, recipe:5, cost:{Bricks:36,Iron:8}},
- {name:'Kitchen',stage:5,seconds:120,output:{Stew:3},recipe:9,cost:{Bricks:24,Planks:36,Iron:6}},
- {name:'Weaver’s hut',stage:6,seconds:90,output:{Cloth:2},recipe:11,cost:{Planks:60,Rope:16,Bricks:24}},
- {name:'Blacksmith',stage:7,seconds:180,output:{Nails:6},recipe:12,cost:{Bricks:60,Iron:16,Cloth:10}},
- {name:'Workshop',stage:8,seconds:360,output:{Tools:1},recipe:13,cost:{Planks:90,Nails:96,Bricks:80}}
+ {name:'Lumberyard', stage:2, seconds:144, output:{Logs:4}, cost:{Planks:12,Stone:16}},
+ {name:'Garden', stage:2, seconds:270, output:{Turnips:3}, cost:{Logs:16,Stone:8}},
+ {name:'Quarry', stage:3, seconds:180, output:{Stone:4,Ore:2}, cost:{Planks:24,Iron:4}},
+ {name:'Fishing nets', stage:4, seconds:270, output:{Fish:2}, cost:{Rope:16,Planks:12}}
 ]
+const autoLimit={Logs:400,Turnips:180,Stone:500,Ore:200,Fish:120}
+// Building IDs and first-level costs in 0.4 and 0.5 saves.
+const retiredCosts={
+ 3:{Stone:32,Iron:6,Rope:6}, 5:{Bricks:36,Iron:8},
+ 6:{Bricks:24,Planks:36,Iron:6}, 7:{Planks:60,Rope:16,Bricks:24},
+ 8:{Bricks:60,Iron:16,Cloth:10}, 9:{Planks:90,Nails:96,Bricks:80}
+}
+function migrateBuildings(s){
+ const old=s.buildings
+ if(!Array.isArray(old)||![6,10].includes(old.length))return
+ for(const [id,prices] of Object.entries(retiredCosts)){
+  if(Number(id)>=old.length)continue
+  const level=old[id].level
+  if(!Number.isInteger(level)||level<0||level>5)throw Error('Invalid building level')
+  const paid=2**level-1
+  for(const [item,qty] of Object.entries(prices))s.stock[item]+=qty*paid
+ }
+ s.buildings=[old[0],old[1],old[2],old[4]]
+}
 const newBuildings=()=>buildings.map(()=>({level:0,progress:0,paused:false}))
 function buildingCost(s,id){
  const level=s.buildings[id].level
@@ -197,27 +208,20 @@ function construct(s,id){
  s.buildings[id].level++
  return true
 }
-const reserve={Logs:20,Ore:10,Flax:15,Turnips:12,Fish:6,Iron:10,Planks:15}
 function buildingStatus(s,id){
  const unit=s.buildings[id]
  if(!unit.level)return 'Unbuilt'
  if(unit.paused)return 'Paused'
- const spec=buildings[id]
- if(spec.recipe){
-  for(const [key,n] of Object.entries(jobs[spec.recipe][4])){
-   if(s.stock[key]<n+reserve[key])return 'Needs '+(n+reserve[key])+' '+key.toLowerCase()
-  }
- }
- return ''
+ const full=Object.keys(buildings[id].output).every(key=>s.stock[key]>=autoLimit[key])
+ return full?'Stock target met':''
 }
 function produce(s,id,onLoot){
- if(buildingStatus(s,id))return
- const spec=buildings[id]
- if(spec.recipe&&!pay(s,jobs[spec.recipe][4]))return
  s.buildings[id].progress=0
- for(const [key,n] of Object.entries(spec.output)){
-  s.stock[key]+=n
-  onLoot?.(key,n)
+ for(const [key,n] of Object.entries(buildings[id].output)){
+  const amount=Math.min(n,autoLimit[key]-s.stock[key])
+  if(amount<=0)continue
+  s.stock[key]+=amount
+  onLoot?.(key,amount)
  }
 }
 
@@ -596,9 +600,7 @@ function advance(s,dt,onLoot){
 }
 function restore(raw){
  const s={...extraState(),...JSON.parse(raw)}
- if(Array.isArray(s.buildings)&&s.buildings.length===6){
-  s.buildings.push(...newBuildings().slice(6))
- }
+ migrateBuildings(s)
  if(!Array.isArray(s.buildings)||s.buildings.length!==buildings.length||
     !s.buildings.every((unit,id)=>unit&&Number.isInteger(unit.level)&&unit.level>=0&&unit.level<=5&&
      (!unit.level||s.stage>=buildings[id].stage)&&typeof unit.paused==='boolean'&&
