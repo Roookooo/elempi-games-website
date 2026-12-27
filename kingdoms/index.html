@@ -392,6 +392,15 @@ button.coast{display:block;width:100%;padding:0;text-align:left;background:var(-
 #bulletin .cap{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#201e30;padding:8px 0}
 #view .newsbar{display:flex;gap:4px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:0}
 .newsbar button{font-size:14px;color:var(--gold);padding:4px 7px;min-height:40px}
+#view .mentorline{display:flex;align-items:center;gap:10px}
+.mentorline .face{width:46px;height:46px;flex:none;margin:0;background-position:var(--x) 71%;border-radius:8px;background-color:#211b2b}
+.mentor .bar{margin-top:5px}.mentor .tools{gap:7px}.mentor .tools .link{min-height:36px;font-size:14px;padding:4px}
+.mentor .tools svg,.reference .milestones svg{width:24px;height:24px}
+.mentor .tools button{white-space:normal}.mentor p{line-height:1.4;font-size:14px}
+.lessonbuttons{max-width:290px}.lessonbuttons .tools{flex-wrap:wrap}
+.coach{padding:10px 14px;border-left:3px solid var(--gold);background:var(--panel);font-size:14px}
+.reference .milestones{margin-top:10px}.reference .milestones button.link{width:100%;text-align:left;justify-content:flex-start;white-space:normal}
+@media(max-width:700px){.mentor{display:block}.lessonbuttons{max-width:none;margin-top:8px}.lessonbuttons .tools:last-child{justify-content:space-between}}
 </style></head>
 <body>
 <script>
@@ -3689,7 +3698,7 @@ function overview(state, s, ui) {
   const moving = ITEM_IDS.map((i) => [i, rates(state, s, i)]).filter(([, r]) => r.made > 0.5 || r.used > 0.5 )
     .sort((x, y) => (y[1].made + y[1].used) * ITEMS[y[0]].value - (x[1].made + x[1].used) * ITEMS[x[0]].value);
   const shown = ui.allRates ? moving : moving.slice(0, 8);
-  return `<div class="newsbar"><button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${guide(state,s,ui)}${kingdom.shortcuts(state,s)}${open(state,'finn')?kingdom.gateway(state):''}${kingdom.trailSummary(state,s)}${kingdom.brewStatus(state)}${outlook(state,s)}${kingdom.court(state)}
+  return `<div class="newsbar">${state.guideOff||finished(state)?btn('handbook','Handbook',{cls:'link'}):''}<button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${guide(state,s,ui)}${kingdom.shortcuts(state,s)}${open(state,'finn')?kingdom.gateway(state):''}${kingdom.trailSummary(state,s)}${kingdom.brewStatus(state)}${outlook(state,s)}${kingdom.court(state)}
 <div class="cols"><section>
 <h2>Companions</h2>
 <div class="residents">${PARTY.map(h=>{
@@ -3925,48 +3934,209 @@ function foodSheet(state, s) {
 function character(state, s, ui) {
   const p = state.player, L = state.ledger;
   const total = SKILL_IDS.reduce((n, k) => n + levelOf(p.xp[k]), 0);
-  return `<div class="newsbar"><button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${equipment(state,s,ui)}${kingdom.mode(state,ui)}<div class="head"><h2>Adventure guide</h2>${btn('guide',state.guideOff?'Show guide':'Hide guide')}</div><details class="milestones"><summary>${GOALS.filter(g=>state.goals[g.id]).length} / ${GOALS.length} milestones · View goals</summary><ul class="rows">${GOALS.map(g=>`<li><div class="grow"><h3>${g.title}</h3><p>${g.hint}</p></div><b class="${state.goals[g.id]?'pos':'gold'}">${state.goals[g.id]?'✓':'○'}</b></li>`).join('')}</ul></details><div class="hero">${uiIcon('person')}<div class="grow"><label for="pname" class="sr">Your name</label><input id="pname" data-set="pname" maxlength="24" value="${esc(p.name)}" autocomplete="off"><p>Total level ${total}. ${GOALS.filter((g) => state.goals[g.id]).length} of ${GOALS.length} milestones.</p></div></div>
+  return `<div class="newsbar">${state.guideOff||finished(state)?btn('handbook','Handbook',{cls:'link'}):''}<button data-news class="link">◆ News &amp; feedback</button><button data-share class="link">Share game</button></div>${equipment(state,s,ui)}${kingdom.mode(state,ui)}<div class="head"><h2>Adventure guide</h2>${btn('guide',state.guideOff?'Show guide':'Hide guide')}</div><details class="milestones"><summary>${GOALS.filter(g=>state.goals[g.id]).length} / ${GOALS.length} milestones · View goals</summary><ul class="rows">${GOALS.map(g=>`<li><div class="grow"><h3>${g.title}</h3><p>${g.hint}</p></div><b class="${state.goals[g.id]?'pos':'gold'}">${state.goals[g.id]?'✓':'○'}</b></li>`).join('')}</ul></details><div class="hero">${uiIcon('person')}<div class="grow"><label for="pname" class="sr">Your name</label><input id="pname" data-set="pname" maxlength="24" value="${esc(p.name)}" autocomplete="off"><p>Total level ${total}. ${GOALS.filter((g) => state.goals[g.id]).length} of ${GOALS.length} milestones.</p></div></div>
 <div class="cols"><section><h2>Island journal</h2><p>Project deliveries are permanent. Food keeps companions productive. Housing and tavern upgrades improve island life.</p></section><section><h2>Your saved game</h2><p>${ui.saveNote}</p><div class="tools wrap">${btn('save', 'Save now')}${btn('export', 'Copy save code')}${ui.canDownload ? btn('download', 'Save to a file') : ''}</div>
 ${ui.exportCode ? `<label for="excode">Your save code</label><textarea id="excode" readonly rows="3">${ui.exportCode}</textarea>` : ''}
 <details><summary>Daily backups on this device</summary><p>First save on each of the last seven play days (UTC). Export your current island before restoring.</p><div class="tools wrap">${(ui.days||[]).map(d=>btn('daily|'+d,d)).join('')}</div></details>
 <label for="imcode">Bring back a save</label><textarea id="imcode" rows="3" placeholder="Paste a save code here" data-draft></textarea><div class="tools wrap">${btn('import', ui.confirm === 'import' ? 'Tap again to replace this game' : 'Load this code')}<label class="file">Load from a file<input type="file" id="imfile" accept=".txt,text/plain" data-set="imfile"></label></div>
 <h2>So far</h2><dl><dt>Played</dt><dd>${duration(state.time)}</dd><dt>Goods made</dt><dd>${fmt(Object.values(L.made).reduce((a, b) => a + b, 0))}</dd></dl>
-<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms · ELEMPI Games · 0.8.0 Shattered Sea.</p></section></div>`;
+<div class="tools">${btn('reset', ui.confirm === 'reset' ? 'Tap again to erase everything' : 'Start over')}</div><p class="quiet">Elempi Kingdoms · ELEMPI Games · 0.8.1 · Kingdom Handbook.</p></section></div>`;
 }
 
-function guide(state,s,ui) {
-  const overview=ui.tab==='settlement'&&ui.sub.settlement==='overview';
-  const g=GOALS.find(x=>!state.goals[x.id]);
-  if((ui.queueOpen&&ui.tab==='skills')||['projects','world'].includes(ui.tab)||state.guideOff||!g||(!overview&&GOALS.indexOf(g)>4))return '';
-  const n=GOALS.indexOf(g)+1;
-  let hint=g.hint, actions=btn('goal|'+g.tab+'|'+(g.skill||''),'Continue',{cls:'main'}), fraction=0;
-  const action=(cmd,text)=>btn(cmd,text,{cls:'main'});
-  function gather(id,target,have){
-    const a=ACTIVITIES[id], active=state.player.job===id;
-    fraction=have/target;
-    hint=fmt(have)+' / '+target+' · '+(id==='pine'?'Keep 55 logs for Finn’s cabin.':'Keep 20 stone for Finn.')+' '+(active?'You can leave this running.':'Start gathering to earn XP.');
-    actions=active?btn('skillview|'+a.skill,'View skill'):action('do|'+id,a.name);
+// Lessons observe normal game actions. Only discovery flags are saved.
+// Replaying the text never changes a job, a delivery or a reward.
+const lessons=[
+ ['logs','Gather pine logs','My cabin lost its roof. Fell 55 pine logs in Woodcutting. Queue both jobs to collect the stone next, even while away.',g=>g.ledger.made.pine>=55],
+ ['stone','Quarry stone','We need 20 stone for the hearth. Quarry it in Mining. Your hero works on one job at a time.',g=>g.ledger.made.stone>=20],
+ ['home','Bring Finn home','Open Projects and deliver the logs and stone to my cabin. You can deliver in parts. Only the materials you hand over are spent.',g=>open(g,'finn')],
+ ['job','Give Finn a job','I start by felling pines. Choose a job for me in Party or keep me on timber. I work while you’re away.',(g,s)=>g.goals.finnJob||open(g,'pinewood')||g.goals.pair],
+ ['pair','Work side by side','Let me keep working while you take a different job. Try growing turnips in Farming.',(g,s)=>g.goals.pair||s.workers.some(w=>w.job&&g.player.job&&g.player.job!==w.job)],
+ ['food','Stock the pantry','Each companion needs food. Tap the bread meter to see how long each meal lasts. Grow turnips or catch fish until the pantry holds an hour of meals.',(g,s)=>s.workers.length&&foodHours(s)>=1],
+ ['mill','Build a sawmill','Keep 50 pine logs and 30 stone. Build the sawmill in Settlement to unlock planks.',(g,s)=>s.buildings.sawmill],
+ ['planks','Saw your first plank','Two pine logs make one plank. Choose Saw planks in Woodcutting. I can keep the logs coming.',g=>g.ledger.made.plank>=1],
+ ['forge','Light the forge','Build a forge with 40 logs and 60 stone. It turns raw ore into bars for better tools.',(g,s)=>s.buildings.forge],
+ ['tool','Make a copper tool','Mine four copper ore, smelt two bars with two pine logs, then add a plank to forge an axe. Any crafted tool counts.',(g,s)=>hasTool(g,s)||toolIds.some(k=>g.ledger.made[k]>=1||s.stock[k]>=1)],
+ ['equip','Equip a better tool','In Character, choose yourself or a companion. Equip a tool in its matching slot. A copper axe speeds up Woodcutting by 25%.',hasTool],
+ ['bridge','Set up bridge deliveries','In Projects, tap Auto deliver surplus twice on the timber bridge. Surplus goes to one project at a time. Completing the bridge manually also counts.',g=>g.realm.auto==='pinewood'||open(g,'pinewood')],
+ ['isle','Visit Briarhaven','From World, open Shattered Sea and choose Briarhaven. Take six spare pine logs. Your party keeps working back home.',g=>g.goals.visitedBriar||sea.won(g,0)],
+ ['fight','Clear the Bramble crypt','Choose Watch, then Auto once or Fight. In manual combat, guard heavy attacks and spend focus on Burst. Win all five rooms.',g=>sea.won(g,0)],
+ ['blade','Upgrade the watch','Open Gear in Shattered Sea. Forge a Briar Blade with 12 stone between fights. Any watch upgrade counts.',g=>g.sea.gear.some(n=>n>0)],
+ ['camp','Found your first camp','Forage 30 briar reeds and set aside 25 pine logs. On Briarhaven, build a Camp under Outpost.',g=>g.sea.isles[0].lv>0],
+ ['local','Start an island workshop','On Briarhaven choose Gather. Your camp will collect reeds even offline, without taking anyone away from your party.',g=>g.sea.isles[0].lv&&['gather','refine'].includes(g.sea.isles[0].task)]
+];
+const toolIds=ITEM_IDS.filter(k=>ITEMS[k].tool);
+function hasTool(g,s){
+ return [g.player,...s.workers].some(w=>[w.tool,...Object.values(w.tools||{}),...Object.values(w.gear||{})].some(k=>ITEMS[k]?.tool));
+}
+const finished=g=>lessons.every(([k])=>g.goals['learn_'+k]);
+function track(g,s){
+ const established=open(g,'pinewood');
+ for(const [id,,,check] of lessons){
+  const key='learn_'+id;
+  if(!g.goals[key]&&(check(g,s)||(established&&['logs','stone','pair','food','planks'].includes(id))))g.goals[key]=true;
+ }
+}
+const mentors=[['Finn','First steps'],['Borin','Workshop'],['Mira','Shattered Sea']];
+const chapter=i=>i<6?0:i<12?1:2;
+function lessonCard(g,s,i,review=false){
+ const [id,title,story]=lessons[i], [name,part]=mentors[chapter(i)],player=g.player;
+ const finn=s.workers.find(w=>w.key==='finn');
+ let hint=story,extra='',commands='',progress=i/lessons.length;
+ const diverted=k=>g.realm.auto==='pinewood'&&m3.stage(g,'pinewood').part[k]&&Math.max(0,ROUTES.pinewood[2][k]-(g.projects.pinewood?.[k]||0));
+ const add=(cmd,label)=>{commands+=btn(cmd,label,{cls:commands?'':'main'})};
+ const job=k=>{
+  const a=ACTIVITIES[k];
+  if(player.job===k)add('skillview|'+a.skill,'Working · '+a.name);
+  else if(player.queue?.length)add('plan|hero|'+k,'Work queue');
+  else add('do|'+k,a.name);
+ };
+ const needs=(cost,subtract={},reserve=true)=>{
+  const rows=Object.entries(cost).map(([k,q])=>[k,q,Math.min(q,(subtract[k]||0)+(reserve?m11.free(s,k):Math.floor(s.stock[k])))]);
+  extra=rows.map(([k,q,n])=>btn('item|'+k,itemIcon(k)+n+' / '+q,{cls:n>=q?'link pos':'link gold',label:ITEMS[k].name+' '+n+' of '+q})).join('');
+  return rows.find(([,q,n])=>n<q)?.[0];
+ };
+ if(!review)switch(id){
+  case 'logs':case 'stone':case 'home':{
+   const missing=needs(ROUTES.finn[2],g.projects.finn);
+   const item=id==='logs'?'pine':'stone';
+   progress=Math.min(1,g.ledger.made[item]/ROUTES.finn[2][item]);
+   if(player.queue?.length)hint='Your queue runs in order, even while away. You can deliver the supplies when both amounts are ready.';
+   if(!missing)add('deliver|finn','Deliver to Finn');
+   else if(player.queue?.length)add('plan|hero','View queue');
+   else {
+    if(!player.job)add('cabin',id==='logs'?'Queue both':'Queue missing');
+    job(missing);
+   }
+   if(missing&&s.rules[missing]?.reserve)hint+=' Reserved stock stays in Inventory.';
+   break;
   }
-  switch(g.id){
-    case 'wood':gather('pine',20,state.ledger.made.pine);break;
-    case 'stone':gather('stone',12,state.ledger.made.stone);break;
-    case 'logs55':gather('pine',55,state.ledger.made.pine);break;
-    case 'rock20':gather('stone',20,state.ledger.made.stone);break;
-    default: if(g.id.startsWith('route_'))actions=action('island','View projects');
+  case 'job':
+   add('tab|workers','Choose in Party');
+   if(finn?.job)add('keepJob','Keep '+ACTIVITIES[finn.job].name);
+   break;
+  case 'pair':case 'food':
+   if(id==='food'){progress=foodHours(s);extra='<small>'+duration(3600*progress)+' of meals · Goal 1h</small>'}
+   if(!finn?.job)add('tab|workers','Assign Finn');
+   else job(id==='pair'&&finn.job==='turnip'?'trout':'turnip');
+   add('food','Meals');break;
+  case 'mill':case 'forge':{
+   const b=id==='mill'?'sawmill':'forge',k=needs(buildCost(s,b),{},false);
+   if(k){
+    if(k==='pine'&&finn?.job==='pine'&&s.stock.stone<buildCost(s,b).stone){
+     hint+=' Finn is handling the logs. You can quarry the stone.';job('stone');
+    }else job(k);
+   }else add('build|'+b,'Build '+BUILDINGS[b].name);
+   add('go|settlement|buildings','Buildings');break;
   }
-  if(g.id.startsWith('route_')){
-    const id=g.id.slice(6),v=state.sea.sites[id];
-    if(state.sea.paced&&v&&v.limit>v.done)hint='Guild at work · '+duration(sea.eta(state,v.limit-v.done))+' of construction funded. Explore the Shattered Sea in World.';
+  case 'planks':job(needs({pine:2})||'plank');break;
+  case 'tool':{
+   const bars=Math.max(0,2-m11.free(s,'copper_bar'));
+   const k=bars?needs({copper_ore:2*bars,pine:bars})||'copper_bar':!m11.free(s,'plank')?needs({pine:2})||'plank':'copper_axe';
+   if(!bars&&m11.free(s,'plank'))needs({copper_bar:2,plank:1});
+   if(k==='copper_axe'&&!player.queue?.length)add('oneAxe','Forge one axe');
+   else job(k);
+   add('item|copper_axe','Recipe');break;
   }
-  if(g.id==='logs55'&&!state.player.job&&!open(state,'finn')){
-    hint='Finn needs 55 logs and 20 stone. Queue both tasks to gather them in order, even while away.';
-    actions=action('cabin','Queue both')+btn('do|pine','Fell pines');
+  case 'equip':
+   if(!toolIds.some(k=>s.stock[k]>=1))add('item|copper_axe','Craft another');
+   add('kit|hero','Equipment');break;
+  case 'bridge':
+   add('auto|pinewood','Auto deliver');
+   add('tab|projects','Projects');break;
+  case 'isle':case 'fight':case 'camp':{
+   const k=needs(id==='camp'?sea.campCost(g,0):sea.ration(0,0));
+   if(diverted('pine'))hint+=' The bridge takes the next '+diverted('pine')+' logs. Pause auto delivery in Projects to keep them.';
+   if(g.sea.battle)add('seas|battle','Return to fight');
+   else if(k)job(k);
+   add('seas|isle|0','Briarhaven');break;
   }
-  if(state.player.queue?.length&&['logs55','rock20'].includes(g.id)){
-    hint=fmt(g.id==='logs55'?state.ledger.made.pine:state.ledger.made.stone)+' / '+(g.id==='logs55'?55:20)+' gathered. Your queue runs while you are away.';
-    actions=action('plan|hero','View queue');
+  case 'blade':{
+   const k=[0,1,2].find(k=>m11.canSpend(s,sea.forgeCost(g,k).items)&&!(k===0&&diverted('stone'))&&!(k===1&&diverted('pine')))??0;
+   const cost=sea.forgeCost(g,k).items;
+   hint='Between fights, open Gear and forge a Briar '+sea.gear[k]+' with 12 '+lower(Object.keys(cost)[0])+'. Any watch upgrade counts.';
+   if(diverted('stone'))hint+=' The bridge takes the next '+diverted('stone')+' stone. Pause auto delivery in Projects to keep it.';
+   if(needs(cost))job('stone');
+   add('seas|gear','Watch gear');break;
   }
-  return `<section class="quest"  data-key="quest"><div class="grow"><small>GUIDE · ${n} / ${GOALS.length}</small><h2>${g.title}</h2><p>${hint}</p>${bar(['logs55','rock20'].includes(g.id)?fraction:(n-1)/GOALS.length)}</div><div class="questactions">${actions}${btn('guide','Skip',{cls:'link'})}</div></section>`;
+  case 'local':add('seas|isle|0','Briarhaven');break;
+ }
+ if(review){
+  if(i)add('review|'+(i-1),'Previous');
+  add(i+1<lessons.length?'review|'+(i+1):'handbook',i+1<lessons.length?'Next lesson':'Finish review');
+ }
+ return `<section class="quest mentor" data-key="lesson-${id}"><div class="grow">
+ <div class="mentorline">${portrait(name.toLowerCase())}<div><small>${name} · ${part} · ${i+1}/${lessons.length}</small><h2>${title}</h2></div></div>
+ <p>${hint}</p>${extra?'<div class="tools wrap">'+extra+'</div>':''}${bar(progress)}</div>
+ <div class="lessonbuttons"><div class="tools wrap">${commands}</div>
+ <div class="tools">${btn('handbook','Handbook',{cls:'link gold'})}${review?'':btn('guide','Skip tutorial',{cls:'link'})}</div></div></section>`;
+}
+function advice(g,s){
+ const note=(msg,cmd,label)=>'<div class="coach">'+msg+btn(cmd,label,{cls:'link gold'})+'</div>';
+ if(s.workers.length&&foodHours(s)<.25&&foodNet(g,s)<0)return note('Food is running low. Grow turnips or assign a fisher.','source|farming','Farming');
+ const full=[g.player.blocked,...s.workers.map(w=>runtime(s).why[w.job])].find(b=>b?.full)?.full;
+ if(full){
+  if(s.rules[full]?.max!=null&&s.rules[full].max<capacity(s))return note(ITEMS[full].name+' reached your stock limit.','item|'+full,'Review limit');
+  return note('No more room for '+lower(full)+'. Use some or upgrade storage.','go|settlement|buildings','Warehouse');
+ }
+ const route=g.realm.auto||Object.keys(ROUTES).find(k=>!open(g,k)&&open(g,ROUTES[k][1])&&g.projects[k]);
+ if(route){
+  const v=g.sea.sites[route];
+  if(!g.sea.paced||!v||v.done>=v.limit){
+   const missing=Object.entries(m3.stage(g,route).cost).find(([k,n])=>(g.projects[route]?.[k]||0)+m11.free(s,k)<n);
+   if(missing){
+    const [k,n]=missing;
+    return note(ROUTES[route][0]+' needs '+fmt(n-(g.projects[route]?.[k]||0)-m11.free(s,k))+' more '+lower(k)+' for this phase.','item|'+k,'Find supplies');
+   }
+  }
+ }
+ for(const w of s.workers){
+  if(!w.job)continue;
+  const k=SKILLS[ACTIVITIES[w.job].skill].tool;
+  if(k&&!w.gear?.[k]&&ITEMS[w.tool]?.tool!==k)return note(PARTY.find(h=>h.id===w.key).name+' could work faster with a better '+TOOL_KINDS[k].name+'.','kit|'+w.key,'Equipment');
+ }
+ return '';
+}
+function guide(g,s,ui){
+ if(g.guideOff||ui.manual||ui.book||ui.wild||(ui.trip&&ui.tab==='world')||ui.tab==='inventory'||ui.tab==='skills'&&ui.queueOpen)return '';
+ const i=lessons.findIndex(([id])=>!g.goals['learn_'+id]);
+ const overview=ui.tab==='settlement'&&ui.sub.settlement==='overview';
+ if(ui.water){
+  if(i<12||g.sea.battle||!['battle','isle','gear','chart'].includes(ui.water))return '';
+  if(ui.water==='isle'&&ui.coast!==0)return '';
+  const [id,title,hint]=lessons[i];
+  if((id==='fight'||id==='local')&&ui.water==='isle')return '<div class="coach"><b class="gold">Mira · '+title+'</b><br>'+hint+'</div>';
+  return lessonCard(g,s,i);
+ }
+ if(i>=0)return lessonCard(g,s,i)+(overview&&i>=5?advice(g,s):'');
+ if(!overview)return '';
+ const next=GOALS.find(x=>!g.goals[x.id]&&!x.check(g));
+ return (next?'<section class="quest"><div class="grow"><small>ISLAND JOURNEY</small><h2>'+next.title+'</h2><p>'+next.hint+'</p></div>'+btn('tab|projects','Projects')+'</section>':'')+advice(g,s);
+}
+let recipeIndex;
+function handbook(g,s,ui){
+ const done=lessons.filter(([id])=>g.goals['learn_'+id]).length;
+ const topics=[
+ ['Jobs, queues and XP','Train one skill at a time in Skills. Each companion has a separate job and XP. Queue a batch count to stop automatically, Fill once to reach a stock target or Maintain to keep replenishing it. Upgrade Houses to extend queues. Starting a manual activity can replace your queue.','plan|hero','Work queue'],
+ ['Meals and morale','Your hero eats for free. Each companion normally eats 60 nourishment per hour. Shortages gradually slow the party. Restore meals to recover. Party can divert some work to farming. Tap a food in Inventory to change whether it can be eaten.','food','Meal times'],
+ ['Tools and companions','Forge tools from bars and handles. Pick a person in Character and equip a matching tool. Party can automatically equip spares for active jobs. Improve homes and choose specialties in Party. Gems fit into separate sockets.','tab|workers','Party'],
+ ['Stock and production','Settlement shows hourly output, consumption and net change. The warehouse limit applies separately to each item. Open an item to trace its ingredients. Reserve protects stock from processing and deliveries. Make up to pauses production at your chosen limit.','tab|inventory','Inventory'],
+ ['Buildings and projects','Upgrade buildings to unlock recipes. Deliver project supplies in phase order. Auto delivery sends surplus to one project until complete. Build the bridge for Pinewood, repair the boat for Mira and clear the rockfall for Borin.','tab|projects','Projects'],
+ ['Construction and shifts','Guild construction starts at Mira’s boat. Work continues offline up to the amount funded. Supply extra shifts for 50% faster work or spend sigils and supplies on specialist crews. Switch pace in Character. Classic completes home projects on delivery. Wonders always take time.','tab|character','Character'],
+ ['Exploration and stories','Look in Projects for Wild Trails and Island Chronicles. Complete chapters and send expeditions for rewards. Find relics for the Settlement museum. A single active potion benefits the whole party.','book','Island Chronicles'],
+ ['Combat and relics','Restore Finn’s cabin to open Shattered Sea. Entry supplies pay for five rooms. Use Guard against heavy blows, build focus and spend it on Burst. Auto acts every three seconds without using potions. Repeat patrol spends supplies each run. Upgrade Gear between fights and select one relic.','seas|chart','Islands'],
+ ['Outposts and wonders','Clear a dungeon to unlock local goods. Build a camp and choose Gather or Refine. Workshops share inventory. Ship goods for sigils, beat Veteran to open bounties and prepare for Mythic. After the castle, build six wonders and challenge the Undertow.','seas|works','Wonders'],
+ ['Offline play and saves','Up to 14 days of work are calculated on return. Jobs still need materials and space. Manual combat waits for you. Saves stay in this browser on this device. Export a code or file in Character before changing devices or clearing browser data.','tab|character','Save options']
+ ];
+ const section=(title,body)=>'<details class="milestones"><summary>'+title+'</summary>'+body+'</details>';
+ return `<div class="head"><h1 class="grow">Kingdom Handbook</h1>${btn('backGuide','Close')}</div>
+ ${Number.isInteger(ui.review)?lessonCard(g,s,ui.review,true):''}
+ <section class="project"><small class="eyebrow">ADVENTURE GUIDE · ${done} / ${lessons.length}</small>${bar(done/lessons.length)}
+ <p>${done===lessons.length?'All lessons complete. ':''}Review any lesson without changing your kingdom.</p>
+ <div class="tools wrap">${btn('review|0','Replay tutorial') }${btn('guide',g.guideOff?'Resume guide':'Hide guide')}</div>
+ ${mentors.map(([name,part],c)=>section(name+' · '+part,lessons.map(([id,title],i)=>chapter(i)===c?btn('review|'+i,(g.goals['learn_'+id]?'✓ ':'○ ')+title,{cls:'link'}):'').join(''))).join('')}</section>
+ <section class="project"><h2>How to play</h2>${topics.map(([title,text,cmd,label])=>section(title,'<p>'+text+'</p>'+btn(cmd,label))).join('')}</section>
+ <section class="project"><h2>Recipe finder</h2><p>Select an output to see its ingredients and unlock requirements. Tap an ingredient to trace it back to its source.</p>
+ ${recipeIndex??=SKILL_IDS.map(k=>section(SKILLS[k].name,ACTIVITY_LIST.filter(a=>a.skill===k&&!a.standing).map(a=>{const out=Object.keys(a.out)[0];return btn('item|'+out,itemIcon(out)+ITEMS[out].name,{cls:'link'})}).join(''))).join('')}</section>`;
 }
 const portrait=(id)=>'<div class="sprite face f'+(1+PARTY.findIndex(h=>h.id===id))+'"></div>';
 function homeStory(w){
@@ -4046,7 +4216,7 @@ ${it.legend?btn('voyages','Found on expeditions'):it.tool?btn('source|smithing',
  ${parts.length&&s.stock[id]>=1?`<div class="head"><small>${full?'Free up storage first':'Recover '+parts.map(([k,n])=>n+' × '+ITEMS[k].name).join(', ')}</small>${full?'':btn('scrap|'+id,confirm==='scrap|'+id?'Confirm dismantle':'Dismantle 1')}</div>`:''}`;
 }
 
-return { topbar, strip, settlement, report, skills, inventory, itemSheet, foodSheet, character, guide, workers, world, projects };
+return { finished, track, handbook, topbar, strip, settlement, report, skills, inventory, itemSheet, foodSheet, character, guide, workers, world, projects };
 })();
 const m0 = (() => {
 const { runtime } = m1;
@@ -4091,7 +4261,7 @@ const me = Math.random().toString(36).slice(2);
 function openStorage() {
   try { const k = 'elempi-kingdoms.test'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; } catch { return null; }
 }
-function use(next) { ui.water=null;ui.book=null;ui.wild=false;state = next; ui.findCount=Object.keys(state.realm.finds).length; ui.trip=false;ui.queueOpen=false;ui.route=null;ui.planner="hero"; s = state.settlements[0]; settle(state, s);  levels = levelsNow(); }
+function use(next) { ui.manual=false;ui.review=null; ui.water=null;ui.book=null;ui.wild=false;state = next; ui.findCount=Object.keys(state.realm.finds).length; ui.trip=false;ui.queueOpen=false;ui.route=null;ui.planner="hero"; s = state.settlements[0]; settle(state, s);  levels = levelsNow(); }
 const levelsNow = () => Object.fromEntries(SKILL_IDS.map((k) => [k, levelOf(state.player.xp[k])]));
 
 function start(hot) {
@@ -4139,7 +4309,7 @@ function tick() {
   const finds=Object.keys(state.realm.finds).length;
   if(finds>ui.findCount)toast('New relic on display · Settlement → Museum');
   ui.findCount=finds;
-  for (const g of act.claimGoals(state)) toast(`${g.title} complete`);
+  for (const g of act.claimGoals(state)) if(!state.guideOff)toast(`${g.title} complete`);
   for (const k of SKILL_IDS) {
     const l = levelOf(state.player.xp[k]);
     if (l > levels[k]) {
@@ -4185,12 +4355,13 @@ addEventListener('pagehide', () => {if(!document.hidden)save()});
 
 // Drawing ----------------------------------------------------------------
 function render() {
+  view.track(state,s);
   patch($('top'), view.topbar(state, s));
-  let body=view[ui.tab](state,s,ui);
-  patch($('view'), (ui.report ? view.report(ui.report) : '') + (ui.tab==='settlement' ? '' : view.guide(state,s,ui)) + body);
+  let body=ui.manual?view.handbook(state,s,ui):view[ui.tab](state,s,ui);
+  patch($('view'), (!ui.manual&&ui.report ? view.report(ui.report) : '') + (ui.tab==='settlement' ? '' : view.guide(state,s,ui)) + body);
   patch($('strip'), view.strip(state, s));
   patch($('nav'), TABS.map(([id, label, icon]) => `<button type="button" data-do="tab|${id}"${ui.tab === id ? ' aria-current="page"' : ''}>${icon}<span>${label}</span></button>`).join(''));
-  $('view').className = ui.tab;
+  $('view').className = ui.manual?'reference':ui.tab;
   const sheet = $('sheet');
   if (ui.sheet) { patch(sheet, ui.sheet === 'food' ? view.foodSheet(state, s) : view.itemSheet(state, s, ui.sheet, ui.confirm,ui.trail)); if (!sheet.open) sheet.showModal(); }
   else if (sheet.open) sheet.close();
@@ -4208,7 +4379,7 @@ function showToast() {
 }
 
 // Commands ---------------------------------------------------------------
-const goTo = (tab, sub) => { ui.water=null;ui.book=null;ui.wild=false; if(tab!=='world')ui.original=false; if (ui.tab !== tab) scrollTo(0, 0); ui.tab = tab; if (sub) ui.sub[tab] = sub; ui.sheet = null; };
+const goTo = (tab, sub) => { ui.manual=false;ui.review=null; ui.water=null;ui.book=null;ui.wild=false; if(tab!=='world')ui.original=false; if (ui.tab !== tab) scrollTo(0, 0); ui.tab = tab; if (sub) ui.sub[tab] = sub; ui.sheet = null; };
 const twice = (key) => { if (ui.confirm === key) { ui.confirm = null; return true; } ui.confirm = key; setTimeout(() => { if (ui.confirm === key) ui.confirm = null; }, 4000); return false; };
 function adopt(code) {
   let next;
@@ -4220,6 +4391,7 @@ const COMMANDS = {
   station:(i,key)=>sea.station(state,+i,key),
   seas:(key,index)=>{
     const target=index==null?(state.sea.battle?.i??state.sea.lastIsle):+index;
+    if(key==='isle'&&target===0&&open(state,'finn'))state.goals.visitedBriar=true;
     goTo('world');ui.trip=false;ui.water=key;ui.coast=target;ui.difficulty=0;scrollTo(0,0);
   },
   threat:t=>{ui.difficulty=+t},
@@ -4292,11 +4464,17 @@ const COMMANDS = {
   route:id=>{ui.original=false;ui.trip=false;ui.route=id;goTo('world');scrollTo(0,0)},
   kit:id=>{ui.person=id;goTo('character');scrollTo(0,0)},
   wear:(key,k,v)=>wear(state,s,key,k,v),
-  guide: () => {state.guideOff=!state.guideOff; if(!state.guideOff)goTo('settlement','overview'); save();},
+  handbook:()=>{ui.manual=true;ui.review=null;scrollTo(0,0)},
+  review:i=>{ui.manual=true;ui.review=+i;scrollTo(0,0)},
+  backGuide:()=>{ui.manual=false;ui.review=null;scrollTo(0,0)},
+  keepJob:()=>{if(s.workers.some(w=>w.key==='finn'&&w.job))state.goals.finnJob=true;save()},
+  oneAxe:()=>{if(!state.player.queue?.length)return realm.enqueue(state,'hero','copper_axe',1)},
+  guide:()=>{state.guideOff=!state.guideOff;if(!state.guideOff){goTo('settlement','overview');scrollTo(0,0)}save();return {msg:state.guideOff?'Guide hidden · Resume in Handbook':'Guide enabled'}},
+
   skillview: k => {ui.queueOpen=false;ui.skill=k; goTo('skills');},
   tab: (t) => {if(t==='world')ui.trip=false;if(t==='skills')ui.queueOpen=false;goTo(t)}, go: goTo,
   goal: (t, k) => {ui.queueOpen=false; if (k) ui.skill = k; goTo(t, t === 'settlement' ? 'buildings' : undefined); },
-  sub: (tab, x) => { ui.sub[tab] = x; ui.page = 0; },
+  sub: (tab, x) => {ui.manual=false; ui.sub[tab] = x; ui.page = 0; },
   skill: (k) => { ui.skill = k; }, kind: (k) => { ui.kind = k; }, amount: (n) => { ui.amount = +n; }, lot: (n) => { ui.lot = +n; },
   ingredient:id=>{(ui.trail??=[]).push(ui.sheet);ui.sheet=id;ui.confirm=null;$('sheet').scrollTop=0},
   backitem:()=>{ui.sheet=ui.trail.pop();ui.confirm=null;$('sheet').scrollTop=0},
@@ -4342,7 +4520,9 @@ const FIELDS = {
   wjob: (el,id)=>{
    const w=s.workers.find(a=>a.id===+id);
    if(w.queue?.length){el.value=w.job;return {msg:'Skip remaining orders in the work queue first'}}
-   return act.assignWorkers(state,s,[+id],el.value||null);
+   const r=act.assignWorkers(state,s,[+id],el.value||null);
+   if(w.key==='finn'&&w.job&&r?.ok)state.goals.finnJob=true;
+   return r;
   }, wtool: (el, id) => act.equipWorker(state, s, +id, el.value || null),
   rule: (el, id, key) => act.setRule(s, id, key, number(el)), eat: (el, id) => act.setRule(s, id, 'noEat', !el.checked),
   pname: (el) => { state.player.name = el.value.trim().slice(0, 24) || 'Adventurer'; },
@@ -4357,7 +4537,10 @@ async function handle(table, el, attr) {
     el.value = s.rules[args[0]]?.[args[1]] ?? '';
   }
   if (r?.msg) toast(r.msg);
-  if(['station','punch','autofight','endpatrol','withdraw','seaForge','seaUpgrade','seaShip','seaRelic','seaShift','seaRush','seaMode','pledge','battleStart','page','adjust','finishTrail','drink','cabin','sail','collect','auto','deliver','decree','enqueue','stock','forever','improve','specialize','drop','build','wjob','wear','do'].includes(name))save();
+  const startedWorkshop=name==='station'&&!state.goals.learn_local;
+  view.track(state,s);
+  if(startedWorkshop&&state.goals.learn_local&&!state.guideOff&&view.finished(state))toast('Tutorial complete · Your island workshop runs offline');
+  if(['oneAxe','seas','station','punch','autofight','endpatrol','withdraw','seaForge','seaUpgrade','seaShip','seaRelic','seaShift','seaRush','seaMode','pledge','battleStart','page','adjust','finishTrail','drink','cabin','sail','collect','auto','deliver','decree','enqueue','stock','forever','improve','specialize','drop','build','wjob','wear','do'].includes(name))save();
   render();
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) handle(COMMANDS, b, 'data-do'); });
@@ -4370,15 +4553,16 @@ return {  };
 })();
 </script>
 <dialog id="bulletin" aria-label="Island news"><form class="cap" method="dialog"><b>Elempi Kingdoms</b><button>Close</button></form><div class="dispatch">
-<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.8.0</span><h2>Island news</h2></div>
+<div class="banner"><span>ELEMPI GAMES &nbsp; ◆ &nbsp; ALPHA 0.8.1</span><h2>Island news</h2></div>
 <section><span>FIRST PLAYTEST</span>
 <h3>Can you bring Finn home?</h3>
 <p>Gather 55 pine logs and 20 stone. Open Projects to repair Finn’s cabin, then put him to work in Party. Try fishing while he cuts timber.</p>
 <p>What took the longest to figure out? Tell us where you got stuck, or what you built on your second visit.</p>
-<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.8.0%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
+<div class="press"><button type="button" class="main" data-share>Share game</button><a href="mailto:contact@elempigames.com?subject=Elempi%20Kingdoms%200.8.1%20playtest&amp;body=I%20played%20on%3A%20%0AFirst%20visit%20or%20returning%3A%20%0AI%20reached%3A%20%0AThe%20part%20I%20would%20change%3A%20">Give feedback</a></div>
 <div role="status" class="sharing"></div>
 <small>Opens your email app. No save data is attached. You can also write to contact@elempigames.com.</small></section>
 <section><span>RELEASE NOTES</span><h3>What’s new</h3>
+<p><strong>0.8.1 · Kingdom Handbook</strong><br>Learn with Finn, Borin and Mira in 17 optional steps, from your first pine logs to an island workshop. Open Handbook in Settlement or Character to replay lessons, trace recipes or resume a hidden guide. Existing progress counts.</p>
 <p><strong>0.8.0 · Shattered Sea</strong><br>After repairing Finn’s cabin, open World → Shattered Sea. Send the watch into six dungeons, command battles or run auto patrols, build outposts and craft Astral tools. After the coronation, raise six wonders in 24 stages and climb the Undertow.</p>
 <p>New adventures use guild construction from Mira’s boat onward. Fund later phases early, supply extra shifts or use sigils to call specialist crews. Earlier saves keep Classic construction. You can change pace in Character without losing deliveries.</p>
 <p><strong>0.7.0 · Island Chronicles</strong><br>Open Projects → Island Chronicles for thirteen optional chapters. Follow Finn, Mira and Borin, improve your workshops between castle phases, then light the harbour after your coronation. Sail to Whalebone Sound and Aurora Spire for two legendary tools. Five new museum finds bring the total to fifteen.</p>
