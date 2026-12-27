@@ -84,7 +84,7 @@ root.onclick=e=>{
  if(a==='build'&&build(s))note(s.stage===2?'Bert has joined. He has opinions about management.':'Chapter complete · '+chapters[s.stage][0])
  if(a==='find'){tab='Work';focus=jobs.findIndex(j=>j[0]===k);if(focus===fight)actor=0}
  if(a==='actor'||a==='work'){actor=i;tab='Work'}
- if(a==='start'&&assign(s,actor,i)){tab='Home';note(actor?'Bert · “Funny how quickly you learned to give orders.”':'Started · '+title(i))}
+ if(a==='start'&&assign(s,actor,i)){note(actor?'Bert · “Funny how quickly you learned to give orders.”':'Started · '+title(i))}
  if(a==='stop')assign(s,i,-1)
  if(a==='gear'&&upgrade(s,i))note('Equipped. The old one is now a family heirloom.')
  if(a==='export'){
@@ -92,7 +92,7 @@ root.onclick=e=>{
  }
  save();render(true)
  if(focus>=0){const j=document.getElementById('j'+focus);j.scrollIntoView({block:'center'});j.classList.add('focus');focus=-1}
- else if(!['gear','export','actor','stop'].includes(a))window.scrollTo(0,0)
+ else if(!['gear','export','actor','stop','start'].includes(a))window.scrollTo(0,0)
 }
 root.onchange=async e=>{
  const file=e.target.files[0];if(!file)return
