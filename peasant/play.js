@@ -1,8 +1,40 @@
 const root=document.querySelector('#game'),key='peasant-no-more-1'
 let s=fresh(),tab='Home',actor=0,focus=-1,timer,dirty='',storageOK=true
 function note(t){document.querySelector('#note').textContent=t;clearTimeout(timer);timer=setTimeout(()=>document.querySelector('#note').textContent='',6000)}
-try{let raw=localStorage.getItem(key);if(raw)s=restore(raw)}catch{storageOK=false;note('Save unreadable. Export a copy of your new game before leaving.')}
-function save(){try{if(storageOK)localStorage.setItem(key,JSON.stringify(s))}catch{storageOK=false;note('Storage unavailable. Use Bag to export.')}}
+const backupKey = key + '-backup'
+let lastSaved = null
+try {
+ lastSaved = localStorage.getItem(key)
+ const backup = localStorage.getItem(backupKey)
+ try {
+  if (lastSaved) s = restore(lastSaved)
+  else if (backup) s = restore(backup)
+ } catch (error) {
+  if (!backup) throw error
+  s = restore(backup)
+  note('Progress restored from a backup.')
+ }
+} catch {
+ storageOK = false
+ note('Save unavailable. Use Bag to export or import a save.')
+}
+function save(){
+ if (!storageOK) return
+ try {
+  if (localStorage.getItem(key) !== lastSaved){
+   storageOK = false
+   note('Progress changed in another tab. Reopen this page to load it.')
+   return
+  }
+  const snapshot = JSON.stringify(s)
+  localStorage.setItem(backupKey, snapshot)
+  localStorage.setItem(key, snapshot)
+  lastSaved = snapshot
+ } catch {
+  storageOK = false
+  note('Storage unavailable. Use Bag to export.')
+ }
+}
 const lootFeed = document.querySelector('#loot-feed')
 const lootEntries = new Map()
 function showLoot(item, quantity){
@@ -27,13 +59,18 @@ function showLoot(item, quantity){
  }, 1800)
 }
 function tick(){
+ let completedBatch = false
  const now=Date.now(),dt=Math.max(0,(now-s.at)/1000)
  if(dt>60){
  const before={...s.stock};advance(s,Math.min(dt,86400))
  const plus=Object.keys(before).filter(k=>s.stock[k]>before[k]).map(k=>'+'+(s.stock[k]-before[k])+' '+k)
  if(plus.length)note('While away · '+plus.join(', ')+(dt>86400?' · 24h limit':''))
- }else advance(s,dt,document.hidden ? undefined : showLoot)
+ }else advance(s,dt,(item, quantity)=>{
+  completedBatch = true
+  if (!document.hidden) showLoot(item, quantity)
+ })
  s.at=now
+ if (completedBatch || dt>60) save()
 }
 const btn=(a,t,c='',off=false)=>'<button data-a="'+a+'" class="'+c+'" '+(off?'disabled':'')+'>'+t+'</button>'
 const bar=(r,i='')=>'<i><u id="'+i+'" style="transform:scaleX('+Math.min(1,r)+')"></u></i>'
@@ -96,7 +133,7 @@ root.onclick=e=>{
 }
 root.onchange=async e=>{
  const file=e.target.files[0];if(!file)return
- try{const copy=restore(await file.text());if(confirm('Replace this Peasant No More save?')){s=copy;actor=0;tab='Home';storageOK=true;tick();save();render(true)}}catch{note('Invalid save. Your game is unchanged.')}
+ try{const copy=restore(await file.text());if(confirm('Replace this Peasant No More save?')){s=copy;actor=0;tab='Home';lastSaved=localStorage.getItem(key);storageOK=true;tick();save();render(true)}}catch{note('Invalid save. Your game is unchanged.')}
 }
 tick();render();save()
 setInterval(()=>{tick();render()},250)
