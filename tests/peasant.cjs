@@ -148,6 +148,9 @@ console.log(incidents.length,'events, cart, horse lawsuit and continued 0.2 save
 const winner=fresh()
 winner.stage=chapters.length-2
 Object.assign(winner.stock,chapters[winner.stage][2])
+assert(!build(winner,1))
+assert.deepEqual(winner.stock.Boxes,8)
+winner.wins[15]=1
 assert(!build(winner,3))
 for(const choice of [1,2]){
  const vote=reload(winner)
@@ -537,6 +540,71 @@ for(const enemy of [2,6,9,15]){
  assert.equal(game.losses[enemy],0)
  assert(!adventure.combatStats(game).challenge)
 }
-assert.equal(chapters[9][2].Bricks+chapters[13][2].Bricks,600)
-assert.equal(chapters[10][2].Tools+chapters[12][2].Tools,166)
+assert.equal(chapters[9][2].Bricks+chapters[13][2].Bricks,786)
+assert.equal(chapters[10][2].Tools+chapters[12][2].Tools,204)
 console.log('Boss rematches, legacy saves, drop guarantees and project totals OK')
+
+// 0.6.9 – retain the order IDs, combat progress and all past XP.
+const {gearUpgrades,equipUpgrades,jobIndex,voteBlocked}=Function(engine+';return {gearUpgrades,equipUpgrades,jobIndex,voteBlocked}')()
+assert.equal(fight,14)
+const previousGame=fresh()
+previousGame.stage=16
+previousGame.people[0].xp[fight]=117
+previousGame.stock.Iron=56
+startJob(previousGame,0,fight,23)
+startJob(previousGame,1,13,16,true)
+advance(previousGame,1)
+for(const person of previousGame.people)person.xp.length=15
+for(const key of ['Chairs','Carts','Boxes'])delete previousGame.stock[key]
+const resumedGame=reload(previousGame)
+assert.equal(resumedGame.stock.Carts,0)
+assert.equal(resumedGame.stock.Iron,56)
+assert.equal(resumedGame.people[0].xp[fight],117)
+assert.equal(resumedGame.people[0].progress,previousGame.people[0].progress)
+assert.deepEqual(resumedGame.people[0].queue,previousGame.people[0].queue)
+assert.deepEqual(resumedGame.people[1].queue,previousGame.people[1].queue)
+assert.deepEqual(reload(resumedGame),resumedGame)
+for(const [key,n] of [['Chairs',2],['Carts',6],['Boxes',8]]){
+ const game=fresh()
+ const id=jobIndex[key],recipe=jobs[id][4]
+ game.stage=jobs[id][5]-1
+ assert(!startJob(game,1,id,n,true))
+ game.stage++
+ assert.equal(chapters[game.stage][2][key],n)
+ assert(startJob(game,1,id,n,true))
+ const offline=reload(game)
+ advance(offline,86400)
+ for(let t=0;t<86400;t+=30)advance(game,30)
+ assert.equal(game.stock[key],n)
+ assert.equal(game.people[1].task,-1)
+ assert.deepEqual(game.stock,offline.stock)
+ assert.deepEqual(reload(offline),offline)
+ const exact=fresh()
+ exact.stage=game.stage
+ for(const [k,count] of Object.entries(recipe))exact.stock[k]=count
+ assert(startJob(exact,1,id,1))
+ advance(exact,1000)
+ assert.equal(exact.stock[key],1)
+ for(const k of Object.keys(recipe))assert.equal(exact.stock[k],0)
+}
+const upgrades=fresh()
+upgrades.stage=17
+for(const id of [0,1,5,17,21,19,20,38])upgrades.owners[id]=-1
+upgrades.ranks[21]=3
+assert(adventure.wear(upgrades,17,0))
+assert.deepEqual(equipUpgrades(upgrades).sort((a,b)=>a-b),[0,5,19,20])
+assert.equal(upgrades.owners[17],0) // preserve crit
+assert.equal(upgrades.owners[38],-1)
+assert.equal(upgrades.axeOffers,undefined)
+assert.deepEqual(gearUpgrades(upgrades),[])
+assert.deepEqual(reload(upgrades),upgrades)
+assert(voteBlocked(upgrades))
+Object.assign(upgrades.stock,chapters[17][2])
+const untouched={...upgrades.stock}
+assert(!build(upgrades,2))
+assert.deepEqual(upgrades.stock,untouched)
+upgrades.wins[15]=1
+assert(build(upgrades,2))
+assert.equal(upgrades.ending,2)
+assert.equal(upgrades.stock.Boxes,0)
+console.log('Active 0.6.8 saves, both gear sets, axe refusal, project supplies, offline orders and final vote OK')

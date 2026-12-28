@@ -25,7 +25,11 @@ shapes.boot=()=>'<path fill="#bb734b" d="M5 3h16l-3 15 11 4v6H6z"/><path stroke=
 shapes.helmet=()=>'<path fill="#9ebad0" d="M4 20V14a12 12 0 0124 0v12l-8 3V16H12v13l-8-4Z"/><path stroke="#f6c465" stroke-width="3" d="M3 14h26M16 2v20"/><path d="M8 11Q9 6 13 6" stroke="#e1f4ff" stroke-width="2" fill="none"/>'
 shapes.gloves=()=>'<path fill="#cf8653" d="M8 24 2 14q0-5 5-2l3 4V5q2-4 4 0v7h1V3q2-4 4 0v9h1V5q2-4 4 0v9h1V9q2-4 4 0l-2 12-4 5H9Z"/><path fill="#ffca77" d="M8 23h16v7H8z"/><path stroke="#a9573c" stroke-width="2" d="M8 26h16"/>'
 shapes.lunchbox=()=>'<path stroke="#ffc37b" fill="none" stroke-width="3" d="M10 10V5h12v5"/><rect x="2" y="9" width="28" height="19" rx="4" fill="#aa5b42"/><rect x="2" y="9" width="28" height="8" rx="3" fill="#e99a5c"/><path fill="#ffdf95" d="M13 14h6v7h-6Z"/>'
+shapes.chair=()=>'<path d="M5 3h4v26H5zm19 13h3v13h-3z" fill="#be7446"/><path d="M8 5h14v8H8z" fill="#e9a761"/><path fill="#985034" d="M7 17h21v5H7z"/><path fill="#f3bf80" d="M7 16h21v3H7z"/><path stroke="#ffd679" stroke-width="2" d="m25 11 4-4m-3 7 5-1"/>'
+shapes.cart=()=>'<path d="m1 8 21 3-4 12H5z" fill="#c47b4c"/><path stroke="#ffd492" stroke-width="3" d="m1 8 21 3m-19 2 17 2m-4 5 15-6"/><circle cx="11" cy="23" r="7" fill="#422d35" stroke="#dd9c65" stroke-width="2"/><circle cx="11" cy="23" r="2" fill="#ffd492"/>'
+shapes.box=()=>'<path fill="#ac6b50" d="M3 13h26v16H3z"/><path fill="#e8a455" d="M2 10h28v6H2z"/><path stroke="#563847" stroke-width="3" d="M8 13h16"/><path fill="#f8e6c6" d="M9 3 21 1l2 11H11z"/><path stroke="#618b74" fill="none" stroke-width="2" d="m13 7 3 2 3-5"/><path fill="#f6bd65" d="m16 18 4 4-4 4-4-4z"/>'
 const art={
+ Chairs:['chair'],Carts:['cart'],Boxes:['box'],
  Helmet:['helmet'],Armor:['coat','#76aca3','#e5b168'],Boots:['boot'],Gloves:['gloves'],Lunchbox:['lunchbox'],Hat:['crown'],
  Logs:['log','#b97241','#ffd48f'],Stone:['rock','#acaab9','#ece3e1'],
  Turnips:['turnip','#ffe5db','#de639d'],Planks:['plank','#f1b067','#ac6536'],

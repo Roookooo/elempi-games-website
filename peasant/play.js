@@ -218,6 +218,7 @@ const btn=(a,t,c='',off=false)=>'<button data-a="'+a+'" class="'+c+'" '+(off?'di
 const bar=(r,i='')=>'<i><u id="'+i+'" style="transform:scaleX('+Math.min(1,r)+')"></u></i>'
 const nameOf=i=>i?'Bert':'You'
 function amountText(key,n){
+ if(key==='Boxes')return n+(n===1?' ballot box':' ballot boxes')
  const label=key.toLowerCase()
  return n+' '+(n===1&&label.endsWith('s')?label.slice(0,-1):label)
 }
@@ -275,13 +276,6 @@ function story(){
  }).join('')
 }
 
-function firstGear(){
- const id=s.firstLoot
- if(id===undefined)return ''
- const item=trophies[id]
- const bonus=gearEffect(id)
- return '<section class="row"><div><small>First gear</small><h3>'+gearName(id)+'</h3><span>'+bonus+' · Bag › '+bagPages[1+item.who]+'</span></div>'+btn('outfit:'+id,'View gear','primary')+'</section>'
-}
 function enoughSeals(){
  const cost=chapters[s.stage][2].Seals
  return cost!==undefined&&s.stock.Seals>=cost
@@ -309,9 +303,25 @@ function gearTip(home=false){
   '<span>Enough seals · Guaranteed within '+count+'</span></div>'+
   (home?btn('find:Seals','Combat ›'):btn('pursue:'+id,'Hunt ›'))+'</div>'
 }
+function upgradeStrip(){
+ const ids=gearUpgrades(s)
+ if(!ids.length)return ''
+ const counts=[0,1].map(who=>ids.filter(i=>trophies[i].who===who).length)
+ const label=ids.length===1?nameOf(trophies[ids[0]].who)+' · '+gearName(ids[0]):counts.map((n,i)=>n?nameOf(i)+' ('+n+')':'').filter(Boolean).join(' · ')
+ return '<div class="hunt-tip upgrades"><div><strong>Gear upgrades</strong><span>'+label+'</span></div>'+
+  btn('upgradeAll',ids.length===1?'Equip':'Equip all','primary')+'</div>'
+}
+function projectName(key){
+ return ({Chairs:'Squeaky chairs',Carts:'Moving carts',Boxes:'Ballot boxes'})[key]||key
+}
+function finalChallenge(){
+ if(s.stage!==chapters.length-2)return ''
+ if(!voteBlocked(s))return '<p class="ok">✓ Constitutional goose defeated</p>'
+ return '<div class="hunt-tip"><strong>Defeat the constitutional goose</strong>'+btn('hunt:15','Combat ›')+'</div>'
+}
 function goal(){
  const [name,story,c,label]=chapterAt(s.stage)
- return '<article><div class="row"><small>'+(label?'Chapter '+(s.stage+1)+' / '+(chapters.length-1):'Epilogue')+'</small></div><h2>'+name+'</h2><p>'+story+'</p>'+Object.entries(c).map(([k,n])=>'<div class="'+(s.stock[k]>=n?'ok':'')+'"><div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+(s.stock[k]>=n?'✓ ':'')+s.stock[k]+' / '+n+'</b></div>'+bar(s.stock[k]/n)+'</div>').join('')+buildButton(label,can(s,c))+gearTip(true)+'</article>'
+ return '<article><div class="row"><small>'+(label?'Chapter '+(s.stage+1)+' / '+(chapters.length-1):'Epilogue')+'</small></div><h2>'+name+'</h2><p>'+story+'</p>'+Object.entries(c).map(([k,n])=>'<div class="'+(s.stock[k]>=n?'ok':'')+'"><div class="line">'+btn('find:'+k,icon(k)+projectName(k)+' ›','link')+'<b>'+(s.stock[k]>=n?'✓ ':'')+s.stock[k]+' / '+n+'</b></div>'+bar(s.stock[k]/n)+'</div>').join('')+finalChallenge()+buildButton(label,can(s,c)&&!voteBlocked(s))+gearTip(true)+'</article>'
 }
 const bertJobs = {
  Logs: [
@@ -397,6 +407,18 @@ const bertJobs = {
   'First I’ll make a tool that points at things. Then I can do your job.',
   'I’ll make a second hammer. You know where this is going.',
   'I’ve put your name on the shovel. Just to see what happens.'
+ ],
+ Chairs: [
+  'I made mine squeak. Yours screams when you sit down. Shall I call that fair?',
+  'I’ve been testing this chair for an hour. It needs another hour.'
+ ],
+ Carts: [
+  'Didn’t we dismantle a perfectly good cart earlier?',
+  'If the village has wheels, can we just keep going when the tax man calls?'
+ ],
+ Boxes: [
+  'Eight ballot boxes. Two candidates. One of us is doing all the counting, isn’t he?',
+  'If I win, you’re making the next eight.'
  ],
  Seals: [
   'I resign.',
@@ -512,7 +534,11 @@ function editOrder(task,reward){
  orderBox.querySelector('#ordinary').textContent=action
  orderBox.querySelector('.hint').textContent=p.queue.length?'Replaces the current order.':p.task===task?'Includes the current batch.':'Stops at the selected amount.'
  if(task===fight)orderBox.querySelector('.hint').textContent='This target stays through chapter changes. Pick another foe to switch.'+(p.queue.length?' Replaces your order.':'')
- orderBox.querySelector('input').value=reward===undefined?1:winsUntilDrop(s,reward)
+ const project=task>fight
+ const product=jobs[task][0]
+ const missing=(chapters[s.stage][2][product]||0)-s.stock[product]
+ if(project)orderBox.querySelector('.hint').textContent='One per batch. Craft All gathers ingredients and uses your stock, including chapter supplies.'+(p.queue.length?' Replaces your order.':'')
+ orderBox.querySelector('input').value=project?Math.max(1,missing):reward===undefined?1:winsUntilDrop(s,reward)
  previewOrder()
  orderBox.showModal()
 }
@@ -540,7 +566,7 @@ if(orderBox){
   if(!startJob(s,who,task,n,auto,pendingOrder.foe))return
   orderBox.close()
   if(task===fight)battleStart()
-  else if(who&&started)bertProtest(jobs[p.task][0])
+  else if(who&&started)bertProtest(jobs[task][0])
   else note(nameOf(who)+' · Started '+orderAmount(task,n))
   save()
   render(true)
@@ -747,7 +773,7 @@ function combatPanel(){
   statsRow+'<div class="line turn"><span>'+turn+'</span><span>−'+stats.incoming+' HP / hit taken</span></div>'+
   bar(running?hero.progress:0,running?'p0':'')+
   '<div class="battle-actions">'+(running?btn('stop:0','Stop battle','stop'):btn('start:'+fight,'Start battle','primary'))+btn('amount:'+fight,'Set wins')+'</div>'+
-  skillInfo(hero,fight)+gearTip()+'</section>'+
+  skillInfo(hero,fight)+gearTip()+'</section>'+upgradeStrip()+
   '<section class="spoils"><div class="row"><h3>Victory loot</h3><span>'+s.stock.Seals+' seals stored</span></div>'+reward+
   '<div class="line"><span>'+icon('Seals')+amountText('Seals',stats.seals)+'</span><b>100%</b></div>'+items+
   gearDrops(id).map(gearDrop).join('')+
@@ -798,7 +824,7 @@ function armory(who){
  }
  const found=ids.filter(i=>s.owners[i]===-1).concat(ids.filter(i=>s.owners[i]===who))
  const missing=ids.filter(i=>s.owners[i]===-2)
- const info=who?'Bert alone wears work gear. A lunchbox extends new meals. Double output gives a free extra batch.':'Combat gear only affects battles. Double loot applies to materials, not seals or gear.'
+ const info=who?'Bert alone wears work gear. A lunchbox extends new meals. Double output gives a free extra batch except on chairs, carts and ballot boxes.':'Combat gear only affects battles. Double loot applies to materials, not seals or gear.'
  return '<section><div class="row"><h3>'+bagPages[who+1]+'</h3><span>'+found.length+' / '+trophies.filter(t=>t.who===who).length+' found</span></div><div class="slots">'+equipment+
   '</div><p class="hint">'+info+' Duplicates upgrade gear to +5.</p></section>'+
   (found.length?'<section><h3>Owned</h3>'+found.map(itemRow).join('')+'</section>':'')+
@@ -806,8 +832,8 @@ function armory(who){
 }
 function bag(){
  const menu=subnav(bagPages,'bag',bagPages.indexOf(bagPage))
- if(bagPage===bagPages[1]||bagPage===bagPages[2])return menu+armory(bagPages.indexOf(bagPage)-1)
- if(bagPage==='Resources')return menu+'<section class="resources"><h2>Resources</h2>'+jobs.filter(j=>j[5]<=s.stage).map(([k])=>'<div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+s.stock[k]+'</b></div>').join('')+'</section>'
+ if(bagPage===bagPages[1]||bagPage===bagPages[2])return menu+upgradeStrip()+armory(bagPages.indexOf(bagPage)-1)
+ if(bagPage==='Resources')return menu+upgradeStrip()+'<section class="resources"><h2>Resources</h2>'+jobs.filter(j=>j[5]<=s.stage).map(([k])=>'<div class="line">'+btn('find:'+k,icon(k)+projectName(k)+' ›','link')+'<b>'+s.stock[k]+'</b></div>').join('')+'</section>'
  return menu+'<section><h3>Save game</h3><p>'+(storageOK?'Saved on this device.':'Automatic saving unavailable.')+' Up to 24 hours of work per absence.</p><div class="row">'+btn('export','Export save')+'<label class="file">Import save<input hidden type="file" accept=".json"></label></div></section>'
 }
 const bertOutfitReplies = {
@@ -838,7 +864,7 @@ function render(force=false){
  if(tab==='Home')paintHome()
  const workTabs=tab==='Work'&&bertReady(s)?subnav(['You','Bert'],'actor',actor):
   tab==='Combat'&&s.stage>=2?subnav(['You','Bert'],'fighter',combatActor):''
- const html='<div class="pinned"><nav>'+['Home','Work','Combat','Bag','Story'].map(t=>btn('tab:'+t,t+(t==='Home'&&s.event>=0?' ◆':''),t===tab?'selected':'')).join('')+'</nav>'+workTabs+'</div>'+(tab==='Home'?firstGear()+goal()+eventCard()+staff()+(!bertReady(s)?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?firstGear()+work():tab==='Combat'?combatPanel():tab==='Bag'?bag():story())
+ const html='<div class="pinned"><nav>'+['Home','Work','Combat','Bag','Story'].map(t=>btn('tab:'+t,t+(t==='Home'&&s.event>=0?' ◆':t==='Bag'&&gearUpgrades(s).length?' ↑':''),t===tab?'selected':'')).join('')+'</nav>'+workTabs+'</div>'+(tab==='Home'?goal()+upgradeStrip()+eventCard()+staff()+(!bertReady(s)?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?work():tab==='Combat'?combatPanel():tab==='Bag'?bag():story())
  const temp=document.createElement('main');temp.innerHTML=html
  for(let i=0;i<temp.children.length;i++){
  const a=root.children[i],b=temp.children[i]
@@ -869,6 +895,14 @@ root.onclick=e=>{
  if(a==='event'&&chooseEvent(s,Number(eventId),i)){
   const [,reward,reply]=incidents[Number(eventId)][i+2]
   note(reply?'Bert · “'+reply+'”':'Received '+ingredients(reward))
+ }
+ if(a==='upgradeAll'){
+  const equipped=equipUpgrades(s)
+  const bert=equipped.filter(id=>trophies[id].who===1)
+  if(equipped.length){
+   const reply=bert.length?' · Bert · “'+bertOutfitReplies[trophies[bert[0]].slot]+'”':''
+   note('Equipped '+equipped.length+(equipped.length===1?' upgrade':' upgrades')+reply)
+  }
  }
  if(a==='wear'){
   const recipient=s.owners[i]>=0?-1:trophies[i].who
@@ -901,7 +935,17 @@ root.onclick=e=>{
   else note('Bert · “Turnips again. What a time to be alive.”')
  }
  if(a==='resign'&&combatActor===1&&s.stage>=2)bertProtest(jobs[fight][0])
- if(a==='find'){tab='Work';focus=jobs.findIndex(j=>j[0]===k);if(focus===fight){focus=-1;tab='Combat';combatActor=0}}
+ if(a==='find'){
+  const task=jobIndex[k]
+  if(task>fight&&tab==='Home'&&s.stock[k]<chapters[s.stage][2][k]&&s.people[1].queue[0]?.task!==task){
+   actor=1
+   editOrder(task)
+   return
+  }
+  tab='Work'
+  focus=task
+  if(focus===fight){focus=-1;tab='Combat';combatActor=0}
+ }
  if(a==='actor'||a==='work'){
   actor=i
   tab='Work'
@@ -919,7 +963,7 @@ root.onclick=e=>{
   if(gear){gear.scrollIntoView({block:'center'});gear.closest('.job').classList.add('focus')}
  }
  else if(focus>=0){const j=document.getElementById('j'+focus);j.scrollIntoView({block:'center'});j.classList.add('focus');focus=-1}
- else if(!['export','actor','fighter','stop','start','talk','food','remove','resign','wear','event','details'].includes(a))window.scrollTo(0,0)
+ else if(!['export','actor','fighter','stop','start','talk','food','remove','resign','wear','upgradeAll','event','details'].includes(a))window.scrollTo(0,0)
 }
 root.onchange=async e=>{
  const file=e.target.files[0];if(!file)return
