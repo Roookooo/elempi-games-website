@@ -93,7 +93,22 @@ function showLoot(item, quantity){
  lootFeed.append(node)
  setTimeout(()=>node.remove(),1800)
 }
+const starts=['I’ll wait behind this tree here.', 'You have my full emotional support.', 'I’ll guard the sandwiches.', 'I believe in you. From a distance.', 'We agreed on farming.', 'If you die, can I have the house?', 'I’ll be right behind you. About a mile.']
+const chickenLines=['Careful. She looks experienced.', 'That’s the one that chased me yesterday.', 'I still owe her an egg.']
+const victories=['We did it!', 'Excellent teamwork.', 'I think my shouting helped.', 'I held the tree steady. You’re welcome.']
+let lastBattleLine='',lastVictory=0
+function battleLine(lines){
+ const pool=lines.filter(line=>line!==lastBattleLine)
+ lastBattleLine=pool[Math.floor(Math.random()*pool.length)]
+ note('Bert · “'+lastBattleLine+'”')
+}
+function battleStart(){
+ battleLine(opponent(s)===16?chickenLines:starts)
+}
 const defeatLines=[
+ 'I nearly stepped in.',
+ 'Perhaps we should try farming again.',
+ 'I’ve already started digging. Just in case.',
  'Have you considered a career in gardening?',
  'I’ve marked the spot where you nearly won.',
  'Good news. The floor broke your fall.',
@@ -106,6 +121,7 @@ function tick(){
  const hadGear=s.owners.some(o=>o!==-2)
  const previousRanks=s.ranks.slice()
  const boss=opponent(s)
+ const previousWins=s.wins[boss]
  const firstBoss=bosses[boss]&&!s.wins[boss]
  let completedBatch = false
  const previousEvent=s.event
@@ -130,6 +146,10 @@ function tick(){
  else if(!wasResting&&s.resting&&dt<=60&&now-lastDefeat>90000&&!document.hidden){
   lastDefeat=now
   note('Bert · “'+defeatLines[nextDefeat++%defeatLines.length]+'”')
+ }
+ else if(s.wins[boss]>previousWins&&dt<=5&&!document.hidden&&now-lastVictory>90000&&!document.querySelector('#note').textContent&&Math.random()<.15){
+  lastVictory=now
+  battleLine(victories)
  }
  if(!hadGear&&s.firstLoot!==undefined&&dt<=60)note('First gear · '+gearName(s.firstLoot)+' · Equip it on Home.')
  s.at=now
@@ -413,7 +433,8 @@ if(orderBox){
   // A previous order may have finished while the amount dialog was open.
   if(!startJob(s,who,task,n,auto,pendingOrder.foe))return
   orderBox.close()
-  if(who&&started)bertProtest(jobs[p.task][0])
+  if(task===fight)battleStart()
+  else if(who&&started)bertProtest(jobs[p.task][0])
   else note(nameOf(who)+' · Started '+orderAmount(task,n))
   save()
   render(true)
@@ -556,6 +577,7 @@ function requestStart(task){
 function beginContinuous(who,task){
  if(!startJob(s,who,task))return
  if(who)bertProtest(jobs[task][0])
+ else if(task===fight)battleStart()
  else note('Started · '+title(task))
 }
 stopBox.querySelector('[data-clear]').onclick=()=>{
@@ -690,7 +712,7 @@ function bag(){
  if(bagPage==='Outfit')return menu+(armory()||'<section><h3>Outfit</h3><p>Hire Bert in chapter 2 to unlock gear.</p></section>')
  if(bagPage==='Forge')return menu+'<section><h2>Forge</h2>'+[0,1,2].filter(i=>!i||s.stage>=2).map(i=>{
  const n=i===2?s.weapon:s.people[i].gear,c=cost(i===2,n),set=kits[+(i===2)]
- return '<div class="job"><b>'+(i===2?'Your weapon':nameOf(i))+' · '+set[n]+'</b><span>+'+n*35+'% '+(i===2?'combat · +'+n*3+' attack':'work')+' speed</span>'+(s.stage<2?'Forge opens after chapter 2.':c?'<p>'+ingredients(c)+'</p>'+btn('gear:'+i,'Forge '+set[n+1].toLowerCase(),'primary',!can(s,c)):'Fully upgraded')+'</div>'
+ return '<div class="job"><b>'+(i===2?'Your weapon':nameOf(i))+' · '+set[n]+'</b><span>+'+n*35+'% '+(i===2?'combat · +'+n*3+' attack':'work')+' speed</span>'+(s.stage<2?'Forge opens after chapter 2.':i!==2&&n===1&&s.stage<masterToolsStage?'<p>Master tools · Unlock after chapter '+masterToolsStage+' on the island.</p>':c?'<p>'+ingredients(c)+'</p>'+btn('gear:'+i,'Forge '+set[n+1].toLowerCase(),'primary',!can(s,c)):'Fully upgraded')+'</div>'
  }).join('')+'</section>'
  if(bagPage==='Stores')return menu+'<section><h2>Stores</h2>'+jobs.filter(j=>j[5]<=s.stage).map(([k])=>'<div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+s.stock[k]+'</b></div>').join('')+'</section>'
  return menu+'<section><h3>Save game</h3><p>'+(storageOK?'Saved on this device.':'Automatic saving unavailable.')+' Up to 24 hours of work per absence.</p><div class="row">'+btn('export','Export save')+'<label class="file">Import save<input hidden type="file" accept=".json"></label></div></section>'

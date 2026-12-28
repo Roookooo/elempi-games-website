@@ -541,7 +541,9 @@ function build(s,choice=1){
  resetEncounter(s,old)
  return true
 }
+const masterToolsStage=8
 function upgrade(s,i){
+ if(i!==2&&s.people[i].gear===1&&s.stage<masterToolsStage)return false
  if(s.stage<2)return false
  let n=i===2?s.weapon:s.people[i].gear,c=cost(i===2,n)
  if(!c||!pay(s,c))return false
