@@ -541,6 +541,18 @@ function cookingReserve(s){
  },0)
 }
 const foodTime=(s,key)=>Math.round(mealSeconds[key]*(1+bonus(s,1,'meal')/100))
+function eat(s,food){
+ s.stock[food]--
+ s.mealKind=food
+ s.meal=foodTime(s,food)
+ if(food==='Stew')s.tastedStew=true
+}
+function preferStew(s,yes){
+ s.stewFirst=yes
+ if(!yes||!s.stock.Stew||s.meal>0&&s.mealKind==='Stew')return false
+ eat(s,'Stew')
+ return true
+}
 function nextFood(s){
  const order=s.stewFirst?['Stew','Turnips']:['Turnips','Stew']
  return order.find(key=>s.stock[key]>(key==='Turnips'?cookingReserve(s):0))
@@ -567,7 +579,7 @@ function status(s,i){
  const skill=1+Math.min(1,(level(p.xp[t])-1)*.04)
  if(t===fight)return {why:'',seconds:s.resting?12:hitSeconds(s)}
  const specialty=Object.keys(j[4]).length?'craft':'gather'
- const speed=skill*(i?(1+bonus(s,1,'work')/100)*(1+bonus(s,1,specialty)/100):1)*(i&&s.meal<=0?.5:1)*(i&&unionBoost(s)?1.25:1)
+ const speed=skill*(i?(1+bonus(s,1,'work')/100)*(1+bonus(s,1,specialty)/100):1)*(!i?1:s.meal<=0?0.5:s.mealKind==='Stew'?1.2:1)*(i&&unionBoost(s)?1.25:1)
  return {why:missing?'Needs '+missing.toLowerCase():'',seconds:j[2]/speed}
 }
 // Resolve the next completion or meal boundary. Recheck shared ingredients before payment.
@@ -576,14 +588,9 @@ function advance(s,dt,onLoot){
  for(const p of s.people)resolveCraft(s,p)
  const work=s.people.map((p,i)=>status(s,i))
  const hungry=!work[1].why
- if(hungry&&s.meal<=0){
- const food=nextFood(s)
- if(food){
-  s.stock[food]--
-  s.mealKind=food
-  s.meal=foodTime(s,food)
-  continue
- }
+ if(hungry&&(s.meal<=0||s.stewFirst&&s.mealKind!=='Stew'&&s.stock.Stew>0)){
+  const food=nextFood(s)
+  if(food){eat(s,food);continue}
  }
  let step=hungry&&s.meal>0?Math.min(dt,s.meal):dt
  work.forEach((v,i)=>{if(!v.why)step=Math.min(step,(1-s.people[i].progress)*v.seconds)})
@@ -630,6 +637,7 @@ function restore(raw){
  }
  const num=n=>Number.isSafeInteger(n)&&n>=0&&n<1e12
  if(s.version!==2||!Number.isSafeInteger(s.at)||!num(s.stage)||!chapters[s.stage]||!Number.isFinite(s.meal)||s.meal<0||s.meal>2640||!jobs.every(([k])=>num(s.stock[k]))||!Array.isArray(s.people)||s.people.length!==2||!s.people.every((p,i)=>Number.isFinite(p.progress)&&p.progress>=0&&p.progress<=1&&Array.isArray(p.xp)&&p.xp.length===jobs.length&&p.xp.every(num)&&Number.isInteger(p.task)&&(p.task===-1||assign(s,i,p.task))))throw Error('Invalid save')
+ if(s.mealKind==='Stew')s.tastedStew=true
  if(!['','Turnips','Stew'].includes(s.mealKind)||typeof s.stewFirst!=='boolean')throw Error('Invalid food')
  s.people.forEach((p,i)=>{
   if(!p.queue.every(o=>validOrder(s,i,o)))throw Error('Invalid queue')

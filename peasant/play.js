@@ -116,7 +116,12 @@ const defeatLines=[
 ]
 let nextDefeat=0
 let lastDefeat=0
+function stewReply(first){
+ if(first)note('Bert · “I’m never going back.” · Award unlocked · A Taste of Luxury')
+ else note('Bert · “FINALLY. Something that’s been introduced to fire.”')
+}
 function tick(){
+ const tasted=s.tastedStew,previousMeal=s.mealKind
  const wasAlone=!bertReady(s)
  const wasResting=s.resting
  const hadGear=s.owners.some(o=>o!==-2)
@@ -157,6 +162,11 @@ function tick(){
   const found=oldItems.findIndex((owner,id)=>owner===-2&&s.owners[id]===-1&&trophies[id].who===1)
   if(found>=0)note(gearName(found)+' · Bert · “'+(hadGear?'Oh good. More work in a nicer box.':'Please tell me it’s a pension.')+'”')
   else if(!hadGear&&s.firstLoot!==undefined)note('First gear · '+gearName(s.firstLoot)+' · Bag › Your gear')
+ }
+ if(!tasted&&s.tastedStew)stewReply(true)
+ else if(dt<=60&&previousMeal!==s.mealKind&&!document.hidden){
+  if(s.mealKind==='Stew')stewReply(false)
+  if(previousMeal==='Stew'&&s.mealKind==='Turnips')battleLine(['We were doing so well.', 'Is this because I refused the axe?'])
  }
  s.at=now
  if (completedBatch || dt>60 || s.event!==previousEvent) save()
@@ -201,7 +211,8 @@ const baseAwards=[
 ]
 let storyPage=0
 function story(){
- const awards=s.axeOffers===5?[...baseAwards,['Against His Better Judgment','Convince Bert to accept the Axe of Eternal Labour',()=>1,1]]:baseAwards
+ const awards=s.axeOffers===5?[...baseAwards,['Against His Better Judgment','Convince Bert to accept the Axe of Eternal Labour',()=>1,1]]:[...baseAwards]
+ if(s.tastedStew)awards.push(['A Taste of Luxury','Give Bert his first stew',()=>1,1])
  const unlocked=awards.filter(([,,progress,goal])=>progress()>=goal).length
  const menu=subnav(['Chapters','Awards · '+unlocked+'/'+awards.length],'journal',storyPage)
  if(storyPage===1){
@@ -471,11 +482,11 @@ function foodPanel(){
  const current=s.mealKind==='Stew'?'Stew':s.mealKind==='Turnips'?'Turnip':'Meal'
  const left=Math.ceil(s.meal)
  const time=Math.floor(left/60)+'m '+String(left%60).padStart(2,'0')+'s'
- const fed=left?(s.mealKind?icon(s.mealKind):'')+current+' · <time id="fed-clock">'+time+'</time>'+(status(s,1).why?' paused':' left'):next?'Food ready':'Hungry · half speed'
+ const fed=left?(s.mealKind?icon(s.mealKind):'')+current+(s.mealKind==='Stew'?' +20%':'')+' · <time id="fed-clock">'+time+'</time>'+(status(s,1).why?' paused':' left'):next?'Food ready':'Hungry · half speed'
  let html='<div class="line"><b class="meal">'+fed+'</b>'+btn('talk','Talk to Bert','link')+'</div>'
  html+='<span>Next · '+(next?icon(next)+((next==='Stew'?'Stew':'Turnip')+' · '+mealLabel(next)):s.stock.Turnips?'Turnips reserved for cooking':'No food stored')+'</span>'
  if(tab==='Work'){
-  html+='<p class="hint">Bert eats automatically while working. Turnips needed for cooking are set aside. Without spare food he works at half speed.</p>'+
+  html+='<p class="hint">Hungry · 50% speed. Turnips · 100%. Stew · 120%. Stew replaces a turnip immediately. Cooking ingredients are reserved.</p>'+
    '<div class="choices">'+['Turnips','Stew'].map((k,i)=>btn('food:'+i,icon(k)+(i?'Stew':'Turnip')+(i===Number(s.stewFirst)?' ✓':'')+'<span>'+s.stock[k]+' stored · '+mealLabel(k)+'</span>',i===Number(s.stewFirst)?'selected':'')).join('')+'</div>'
  }
  return html
@@ -788,8 +799,11 @@ root.onclick=e=>{
  if(a==='talk')talkToBert()
  if(a==='amount'){editOrder(i);return}
  if(a==='food'){
-  s.stewFirst=!!i
-  note('Bert · “'+(i?'Stew first? I withdraw one complaint.':'Turnips again. What a time to be alive.')+'”')
+  const first=!s.tastedStew
+  if(preferStew(s,!!i))stewReply(first)
+  else if(i)note(s.mealKind==='Stew'&&s.meal>0?'Bert · “I’m still eating.”':'Bert · “Stew first? You’ll have to cook it first.”')
+  else if(s.stock.Stew)battleLine(['I can SEE the stew.', 'You know I can open the cupboard myself, right?'])
+  else note('Bert · “Turnips again. What a time to be alive.”')
  }
  if(a==='resign'&&combatActor===1&&s.stage>=2)bertProtest(jobs[fight][0])
  if(a==='find'){tab='Work';focus=jobs.findIndex(j=>j[0]===k);if(focus===fight){focus=-1;tab='Combat';combatActor=0}}
