@@ -26,11 +26,11 @@ const chapters=[
 ['The union of Bert','Bert has formed a union. The vote was unanimous. “Whenever you cook, I work a quarter faster,” he says. “I timed myself trying to get out of the kitchen.” Sign the agreement to give Bert +25% work speed while you cook stew.',{Bricks:110,Stew:60,Seals:36},'Sign the agreement'],
 ['The great escape','Lord Pomp now owns both banks. Fortunately his father taught him that the sea ends at the horizon.',{Nails:216,Planks:300,Cloth:72,Seals:60},'Launch the Turnip'],
 ['An island of our own','We found an uninhabited island. The tax office is open Tuesdays.',{Tools:36,Bricks:216,Seals:100},'Evict the bailiff'],
-['A modest little house','Two bedrooms, a pantry and four defensive towers. Bert has started calling me Your Modesty.',{Bricks:600,Cloth:200,Nails:360,Seals:180},'Raise the keep'],
-['The last lord','Pomp has come to collect back rent. Bert opens the gate, hands him an axe and points at the forest.',{Tools:140,Planks:960,Seals:360},'Abolish lordship'],
+['A modest little house','Two bedrooms, a pantry and four defensive towers. Bert has started calling me Your Modesty.',{Bricks:480,Cloth:200,Nails:360,Seals:180},'Raise the keep'],
+['The last lord','Pomp has come to collect back rent. Bert opens the gate, hands him an axe and points at the forest.',{Tools:115,Planks:960,Seals:360},'Abolish lordship'],
 ['The morning after','“Nobody works for a lord ever again!” I declare. Bert applauds. “Excellent. Your turn to do the washing up.” Under the dishes I find a crown. It fits. This is how it starts.',{Stew:80,Planks:120,Seals:80},'Hold a public breakfast'],
-['The accidental king','I stood on a chair to ask who wanted toast. Everyone raised a hand. The town clerk has recorded a unanimous election. Bert wants to see the breakfast manifesto.',{Bricks:240,Tools:26,Seals:128},'Open the palace doors'],
-['The ministry of small things','The new minister insists every spoon must have a permit. Bert lays a fork on the table. The minister goes pale. “That’s four knives in a coat.”',{Nails:360,Planks:240,Seals:144},'Free the cutlery'],
+['The accidental king','I stood on a chair to ask who wanted toast. Everyone raised a hand. The town clerk has recorded a unanimous election. Bert wants to see the breakfast manifesto.',{Bricks:240,Tools:51,Seals:128},'Open the palace doors'],
+['The ministry of small things','The new minister insists every spoon must have a permit. Bert lays a fork on the table. The minister goes pale. “That’s four knives in a coat.”',{Nails:360,Planks:240,Bricks:120,Seals:144},'Free the cutlery'],
 ['Bert’s revolution','A stone comes through my window. Wrapped around it is my old resignation, signed by Bert. He has crossed out “Lord Pomp” and written my name in very neat letters.',{Stone:400,Cloth:160,Seals:160},'Meet the picket line'],
 ['The shortest strike','Bert refuses to do a minute of unpaid overtime. He has, however, spent six hours making a banner. We agree to build a meeting hall with two equally squeaky chairs.',{Tools:60,Planks:420,Seals:200},'Give Bert a vote'],
 ['The return of the rent','Lord Pomp has bought the ground under our meeting hall. Bert suggests a little light relocation. At dawn the whole village picks up the hall and walks down the road.',{Rope:200,Stew:410,Seals:280},'Move the village'],
@@ -75,7 +75,7 @@ const trophies=[
  hero('Questionable sword','Weapon','attack',6,10,10,12),
  helper('Pocket of missing taxes','Lunchbox','meal',60,8,12),
  // Second item for each enemy, in the same order.
- helper('Feather gloves','Gloves','craft',40,10,3),
+ helper('Feather gloves','Gloves','craft',40,10,2),
  helper('Axe of reluctance','Tool','gather',55,16,3),
  hero('Bridge breaker','Weapon','attack',5,18,5,8),
  hero('Broth-splattered boots','Boots','haste',36,16,6),
@@ -94,7 +94,7 @@ const trophies=[
  hero('Spurs of retreat','Boots','haste',18,12,9),
  helper('Liquid lunch','Lunchbox','meal',40,10,10),
  hero('Ring of deductions','Ring','loot',12,8,12),
- helper('The Axe of Eternal Labour','Tool','gather',150,2,50),
+ helper('The Axe of Eternal Labour','Tool','gather',150,2,20),
  helper('Gloves of Endless Productivity','Gloves','craft',120,3,40),
  helper('Boots of Mandatory Overtime','Boots','work',55,3,40)
 ]
@@ -255,7 +255,7 @@ function extraState(){
   eventIn:120, event:-1, previousEvent:-1,
   owners:trophies.map(()=>-2), wins:foes.map(()=>0),
   ranks:trophies.map(()=>0), rare:-1, rareWins:0,
-  target:-1, wounds:0, damage:0, resting:false
+  losses:foes.map(()=>0), target:-1, wounds:0, damage:0, resting:false
  }
 }
 function randomRoll(s){
@@ -357,11 +357,14 @@ function bonus(s,person,effect){
  }
  return value
 }
+function winsUntilDrop(s,id){
+ return s.owners[id]===-2?Math.max(1,trophies[id].guarantee-s.wins[itemSource(id)]):0
+}
 function lootChance(s,id){
  if(s.ranks[id]>=5)return 0
- const {chance,guarantee}=dropRate(id)
+ const {chance}=dropRate(id)
  const enemy=itemSource(id)
- if(s.owners[id]===-2&&s.wins[enemy]+1>=guarantee)return 100
+ if(winsUntilDrop(s,id)===1)return 100
  return s.rare>=0&&enemy===opponent(s)?Math.min(100,chance*2):chance
 }
 const roll=(s,percent)=>percent>=100||percent>0&&randomRoll(s)*100<percent
@@ -388,6 +391,7 @@ function grantVictory(s,id,stats,onLoot){
    onLoot?.(trophies[item].name+' · +'+s.ranks[item],1)
   }
  }
+ s.losses[id]=0
  s.wins[id]++
  if(rare)s.rareWins++
  // A visitor replaces one encounter, then the selected opponent returns.
@@ -419,13 +423,17 @@ function hitSeconds(s){
 }
 function combatStats(s){
  const rank=level(s.people[0].xp[fight])
- const foe=enemyStage(opponent(s))-2
+ const id=opponent(s)
+ const foe=enemyStage(id)-2
+ // The opening challenge eases after two defeats. Repeat fights use normal stats.
+ const challenge=!!bosses[id]&&!s.wins[id]&&s.losses[id]<2
+ const baseHP=(s.rare>=0?40:30)+Math.min(foe,9)*12+Math.max(0,foe-9)*6
  return {
   defence:bonus(s,0,'defence')+Number(s.wins[9]>0),
   crit:bonus(s,0,'crit'),loot:bonus(s,0,'loot'),seconds:hitSeconds(s),
-  health:50+Math.min(50,rank*2)+bonus(s,0,'hp'), enemyHealth:(s.rare>=0?40:30)+Math.min(foe,9)*12+Math.max(0,foe-9)*6,
+  health:50+Math.min(50,rank*2)+bonus(s,0,'hp'), challenge,enemyHealth:challenge?Math.ceil(baseHP*1.3):baseHP,
   attack:7+Number(s.wins[2]>0)+Math.min(20,rank)+bonus(s,0,'attack'),
-  incoming:Math.max(1,5+Math.min(foe,11)-Number(s.wins[9]>0)-bonus(s,0,'defence')),
+  incoming:Math.max(1,5+(challenge?2:0)+Math.min(foe,11)-Number(s.wins[9]>0)-bonus(s,0,'defence')),
   seals:1+Math.floor(foe/3)+Number(s.wins[15]>0)
  }
 }
@@ -442,6 +450,7 @@ function strike(s,onLoot){
   s.wounds+=stats.incoming
   if(s.wounds>=stats.health){
    s.rare=-1
+   s.losses[id]=Math.min(2,s.losses[id]+1)
    s.resting=true
    s.people[0].xp[fight]+=2
    s.damage=0
@@ -457,9 +466,10 @@ function validateExtra(s){
  const validList=list=>Array.isArray(list)&&list.length===trophies.length
  if(!range(s.seed,0,4294967295)||!Number.isFinite(s.eventIn)||s.eventIn<0||s.eventIn>1320||
     ![s.event,s.previousEvent].every(id=>range(id,-1,incidents.length-1))||
-    (s.target!==-1&&!availableEnemy(s,s.target))||!range(s.wounds,0,190)||!range(s.damage,0,184)||
+    (s.target!==-1&&!availableEnemy(s,s.target))||!range(s.wounds,0,190)||!range(s.damage,0,240)||
     typeof s.resting!=='boolean'||!Array.isArray(s.wins)||s.wins.length!==foes.length||!s.wins.every(n=>range(n,0,1e12))||
     !validList(s.owners)||!s.owners.every((id,i)=>range(id,-2,1)&&(id<0||id===trophies[i].who)))throw Error('Invalid adventure')
+ if(!Array.isArray(s.losses)||s.losses.length!==foes.length||!s.losses.every(n=>range(n,0,2)))throw Error('Invalid loss count')
  if(!validList(s.ranks)||!s.ranks.every((v,i)=>range(v,0,5)&&(!v||s.owners[i]!==-2))||
     !range(s.rare,-1,rareFoes.length-1)||!range(s.rareWins,0,1e12))throw Error('Invalid rewards')
  if(!Array.isArray(s.seen)||s.seen.length>incidents.length||new Set(s.seen).size!==s.seen.length||

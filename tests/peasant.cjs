@@ -325,7 +325,7 @@ for(const id of [2,6,9,15]){
  assert.equal(raider.wins[id],1)
  if(id===2)assert.equal(after.attack,before.attack+1)
  if(id===6)assert.equal(rewards.bonus(raider,1,'work'),5)
- if(id===9)assert.equal(after.incoming,before.incoming-1)
+ if(id===9)assert.equal(after.incoming,before.incoming-3) // Challenge ends and Royal pardon applies.
  if(id===15)assert.equal(after.seals,before.seals+1)
 }
 const previous=reload(raider)
@@ -482,7 +482,7 @@ assert.equal(reluctant.owners[axeId],-2)
 assert(gearDrops(9).includes(axeId))
 reluctant.owners[20]=-1
 adventure.wear(reluctant,20,1)
-reluctant.wins[9]=49
+reluctant.wins[9]=19
 kit.grantVictory(reluctant,9,adventure.combatStats(reluctant))
 for(let n=1;n<=5;n++){
  assert(offerAxe(reluctant))
@@ -493,3 +493,50 @@ assert.equal(kit.bonus(reluctant,1,'gather'),150)
 assert(adventure.wear(reluctant,axeId,-1))
 assert(adventure.wear(reluctant,axeId,1))
 console.log('Bert reluctantly accepted the axe')
+
+// 0.6.8 – first boss wins, a safety net after two losses and clearer hunts.
+const {winsUntilDrop}=Function(engine+';return {winsUntilDrop}')()
+const oldSlot=fresh()
+delete oldSlot.losses
+oldSlot.stage=11
+oldSlot.stock.Seals=9912
+oldSlot.wins[9]=27
+const returning=reload(oldSlot)
+assert.equal(returning.stock.Seals,9912)
+assert.equal(winsUntilDrop(returning,38),1)
+assert.equal(rewards.lootChance(returning,38),100)
+assert.equal(returning.losses[9],0)
+assert.throws(()=>reload({...returning,losses:[2]}))
+for(const [item,enemy,count] of [[19,0,2],[38,9,20]]){
+ const game=fresh()
+ game.stage=11
+ assert.equal(winsUntilDrop(game,item),count)
+ game.wins[enemy]=count-1
+ kit.grantVictory(game,enemy,adventure.combatStats(game))
+ assert.equal(winsUntilDrop(game,item),0)
+ assert.equal(game.owners[item],-1)
+}
+for(const enemy of [2,6,9,15]){
+ const game=fresh()
+ game.stage=17
+ adventure.targetEnemy(game,enemy)
+ const hard=adventure.combatStats(game)
+ assert(hard.challenge)
+ for(let i=1;i<=2;i++){
+  game.wounds=hard.health-1
+  assert(startJob(game,0,fight))
+  advance(game,adventure.combatStats(game).seconds)
+  assert.equal(reload(game).losses[enemy],i)
+  advance(game,12)
+ }
+ const normal=adventure.combatStats(game)
+ assert(!normal.challenge)
+ assert.equal(hard.enemyHealth,Math.ceil(normal.enemyHealth*1.3))
+ assert.equal(hard.incoming,normal.incoming+2)
+ kit.grantVictory(game,enemy,normal)
+ assert.equal(game.losses[enemy],0)
+ assert(!adventure.combatStats(game).challenge)
+}
+assert.equal(chapters[9][2].Bricks+chapters[13][2].Bricks,600)
+assert.equal(chapters[10][2].Tools+chapters[12][2].Tools,166)
+console.log('Boss rematches, legacy saves, drop guarantees and project totals OK')

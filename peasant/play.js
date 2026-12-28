@@ -47,7 +47,10 @@ function overhear(){
   if(document.hidden||now<idleDue||document.querySelector('#note').textContent)return
   const lines=idleLines.slice()
   const combatLines=['I’m keeping this tree safe. How’s your end?', 'Duck! Sorry, just saw a duck.']
-  if(watchingFight())lines.push(...combatLines)
+  if(watchingFight()){
+   if(s.stock.Seals>=1000)combatLines.push('We have enough seals to start a government. Please don’t.')
+   lines.push(...combatLines)
+  }
   if(s.stock.Stew)lines.push('That stew isn’t going to eat itself. I’ve checked.')
   const pool=lines.filter(line=>line!==lastIdle)
   lastIdle=pool[Math.floor(Math.random()*pool.length)]
@@ -134,6 +137,12 @@ function battleLine(lines,combat=true){
  const pool=lines.filter(line=>line!==lastBattleLine)
  lastBattleLine=pool[Math.floor(Math.random()*pool.length)]
  note('Bert · “'+lastBattleLine+'”',combat)
+}
+const bossBanter={
+ 2:'That one has a club. Have you considered diplomacy?',
+ 6:'I’ll guard the lifeboat. From the inside.',
+ 9:'That’s Lord Pomp! Stand up straight. Sorry. Old habits.',
+ 15:'I’ve read the constitution. It says you fight the goose.'
 }
 function battleStart(){
  battleLine(opponent(s)===16?chickenLines:starts)
@@ -273,9 +282,36 @@ function firstGear(){
  const bonus=gearEffect(id)
  return '<section class="row"><div><small>First gear</small><h3>'+gearName(id)+'</h3><span>'+bonus+' · Bag › '+bagPages[1+item.who]+'</span></div>'+btn('outfit:'+id,'View gear','primary')+'</section>'
 }
+function enoughSeals(){
+ const cost=chapters[s.stage][2].Seals
+ return cost!==undefined&&s.stock.Seals>=cost
+}
+function gearTip(home=false){
+ const enemy=opponent(s)
+ const hero=s.people[0]
+ if(!home&&s.losses[enemy]>=2){
+  const upgrade=trophies.findIndex((item,i)=>{
+   if(item.who!==0||s.owners[i]!==-1)return false
+   const old=s.owners.findIndex((owner,k)=>owner===0&&trophies[k].slot===item.slot)
+   return old<0||itemPower(s,i)>itemPower(s,old)
+  })
+  const tip=upgrade<0?'Check your gear or try an earlier foe.':gearName(upgrade)+' is in your bag.'
+  return '<div class="hunt-tip"><div><strong>Two defeats</strong><span>'+tip+'</span></div>'+
+   btn(upgrade<0?'heroGear':'outfit:'+upgrade,'View gear')+'</div>'
+ }
+ if(!enoughSeals()||hero.queue[0]?.task===fight)return ''
+ if(home&&(hero.task===fight||can(s,chapters[s.stage][2])||s.losses[enemy]>=2))return ''
+ const missing=gearDrops(enemy).filter(i=>winsUntilDrop(s,i))
+ const id=missing.find(i=>trophies[i].who===1)??missing[0]
+ if(id===undefined)return ''
+ const count=orderAmount(fight,winsUntilDrop(s,id))
+ return '<div class="hunt-tip"><div><strong>'+gearName(id)+' · '+nameOf(trophies[id].who)+'</strong>'+
+  '<span>Enough seals · Guaranteed within '+count+'</span></div>'+
+  (home?btn('find:Seals','Combat ›'):btn('pursue:'+id,'Hunt ›'))+'</div>'
+}
 function goal(){
  const [name,story,c,label]=chapterAt(s.stage)
- return '<article><div class="row"><small>'+(label?'Chapter '+(s.stage+1)+' / '+(chapters.length-1):'Epilogue')+'</small></div><h2>'+name+'</h2><p>'+story+'</p>'+Object.entries(c).map(([k,n])=>'<div class="'+(s.stock[k]>=n?'ok':'')+'"><div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+(s.stock[k]>=n?'✓ ':'')+s.stock[k]+' / '+n+'</b></div>'+bar(s.stock[k]/n)+'</div>').join('')+buildButton(label,can(s,c))+'</article>'
+ return '<article><div class="row"><small>'+(label?'Chapter '+(s.stage+1)+' / '+(chapters.length-1):'Epilogue')+'</small></div><h2>'+name+'</h2><p>'+story+'</p>'+Object.entries(c).map(([k,n])=>'<div class="'+(s.stock[k]>=n?'ok':'')+'"><div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+(s.stock[k]>=n?'✓ ':'')+s.stock[k]+' / '+n+'</b></div>'+bar(s.stock[k]/n)+'</div>').join('')+buildButton(label,can(s,c))+gearTip(true)+'</article>'
 }
 const bertJobs = {
  Logs: [
@@ -437,8 +473,20 @@ function orderAmount(task,count){
 }
 function previewOrder(){
  const field=orderBox.querySelector('input')
- const n=field.valueAsNumber
- const task=pendingOrder.task
+ let n=field.valueAsNumber
+ const {task,reward}=pendingOrder
+ if(reward!==undefined){
+  const hint=orderBox.querySelector('.hint')
+  const left=winsUntilDrop(s,reward)
+  if(!left){
+   hint.textContent='Already found! Your current activity will continue.'
+   orderBox.querySelector('output').textContent=gearName(reward)+' · In bag'
+   orderBox.querySelector('#ordinary').disabled=true
+   return
+  }
+  if(!pendingOrder.edited&&n!==left)field.value=n=left
+  hint.textContent=gearName(reward)+' guaranteed within '+orderAmount(fight,left)+'. Fight this foe for the full count, even if it drops early.'+(s.people[0].queue.length?' Replaces your order.':'')
+ }
  const ok=Number.isInteger(n)&&n>=1&&n<=999999
  const craft=orderBox.querySelector('#craft')
  craft.hidden=!Object.keys(jobs[task][4]).length
@@ -454,9 +502,9 @@ function previewOrder(){
  orderBox.querySelector('output').textContent=ok?orderAmount(task,n)+(needs.length?' · Needs '+needs.join(' + '):''):'Enter 1 to 999,999 whole batches.'
  orderBox.querySelector('#ordinary').disabled=!ok
 }
-function editOrder(task){
+function editOrder(task,reward){
  const who=task===fight?0:actor
- pendingOrder={task,who,foe:task===fight?opponent(s):undefined}
+ pendingOrder={task,who,reward,foe:task===fight?opponent(s):undefined}
  const p=s.people[who]
  orderBox.querySelector('h3').textContent=nameOf(who)+' · '+jobs[task][1]
  orderBox.querySelector('label').textContent=task===fight?'Wins against '+foes[opponent(s)]:'Batches · '+jobs[task][3]+' per batch'
@@ -464,14 +512,15 @@ function editOrder(task){
  orderBox.querySelector('#ordinary').textContent=action
  orderBox.querySelector('.hint').textContent=p.queue.length?'Replaces the current order.':p.task===task?'Includes the current batch.':'Stops at the selected amount.'
  if(task===fight)orderBox.querySelector('.hint').textContent='This target stays through chapter changes. Pick another foe to switch.'+(p.queue.length?' Replaces your order.':'')
- orderBox.querySelector('input').value=1
+ orderBox.querySelector('input').value=reward===undefined?1:winsUntilDrop(s,reward)
  previewOrder()
  orderBox.showModal()
 }
 if(orderBox){
- orderBox.oninput=previewOrder
+ orderBox.oninput=()=>{pendingOrder.edited=true;previewOrder()}
  orderBox.onclick=e=>{
   if(e.target.dataset.count){
+   pendingOrder.edited=true
    orderBox.querySelector('input').value=e.target.dataset.count
    previewOrder()
   }
@@ -480,8 +529,10 @@ if(orderBox){
  orderBox.onsubmit=e=>{
   e.preventDefault()
   const {who,task}=pendingOrder
-  const n=orderBox.querySelector('input').valueAsNumber
   tick()
+  previewOrder()
+  if(orderBox.querySelector('#ordinary').disabled)return
+  const n=orderBox.querySelector('input').valueAsNumber
   const p=s.people[who]
   const started=p.task!==task
   const auto=e.submitter?.id==='craft'
@@ -663,7 +714,7 @@ function gearEffect(id){
 }
 function gearDrop(id){
  const item=trophies[id]
- const state=s.owners[id]===-2?'By win '+item.guarantee:s.owners[id]===-1?'In bag':'Equipped'
+ const state=s.owners[id]===-2?'≤ '+orderAmount(fight,winsUntilDrop(s,id)):s.owners[id]===-1?'In bag':'Equipped'
  return '<button class="gear-drop" data-a="outfit:'+id+'">'+icon(item.slot)+
   '<div><small>'+nameOf(item.who)+' · '+item.slot+'</small><b class="'+item.rarity+'">'+gearName(id)+' ›</b><span>'+gearEffect(id)+'</span></div>'+
   '<div class="odds"><b>'+dropLabel(id)+'</b><span>'+state+'</span></div></button>'
@@ -676,6 +727,7 @@ function combatPanel(){
  const id=opponent(s),stats=combatStats(s),hero=s.people[0],running=hero.task===fight
  const hp=(name,amount,max)=>'<div class="line"><strong>'+name+'</strong><b>'+Math.max(0,amount)+' / '+max+' HP</b></div>'+bar(Math.max(0,amount)/max)
  const rare=s.rare>=0,boss=bosses[id]
+ const banter=running&&watchingFight()&&boss&&!s.wins[id]&&!s.losses[id]&&!rare?bossBanter[id]:''
  const reward=boss?'<span class="boss">'+(s.wins[id]?'✓ ':'First win · ')+boss.join(' · ')+'</span>':''
  const mode=hero.queue[0]?.task===fight?'Fixed target':s.target===-1?'Follow story':'Selected foe'
  const turn=running?(s.resting?'Resting · 12s':hero.queue.length?orderAmount(fight,hero.queue[0].left)+' left':'Fighting until stopped'):
@@ -689,18 +741,18 @@ function combatPanel(){
  return '<section class="duel" id="j'+fight+'">'+
   '<div class="row"><small>'+mode+'</small><span>'+s.wins[id]+' wins</span></div>'+
   '<button id="opponent" aria-haspopup="dialog" data-a="opponents">'+icon('Weapon')+foes[id]+'</button>'+
-  (rare?'<small>Rare visitor · 4× materials · 2× gear chance</small>':boss?'<small>Area boss</small>':'')+
-  '<p class="quip">'+(rare?rareFoes[s.rare][1]:battleLoot[id][2])+'</p>'+
+  (rare?'<small>Rare visitor · 4× materials · 2× gear chance</small>':boss?'<small>Area boss'+(stats.challenge?' · First win challenge':'')+'</small>':'')+
+  '<p class="quip">'+(banter?'Bert · “'+banter+'”':rare?rareFoes[s.rare][1]:battleLoot[id][2])+'</p>'+
   hp('You',stats.health-s.wounds,stats.health)+hp(enemyName(s),stats.enemyHealth-s.damage,stats.enemyHealth)+
   statsRow+'<div class="line turn"><span>'+turn+'</span><span>−'+stats.incoming+' HP / hit taken</span></div>'+
   bar(running?hero.progress:0,running?'p0':'')+
   '<div class="battle-actions">'+(running?btn('stop:0','Stop battle','stop'):btn('start:'+fight,'Start battle','primary'))+btn('amount:'+fight,'Set wins')+'</div>'+
-  skillInfo(hero,fight)+'</section>'+
+  skillInfo(hero,fight)+gearTip()+'</section>'+
   '<section class="spoils"><div class="row"><h3>Victory loot</h3><span>'+s.stock.Seals+' seals stored</span></div>'+reward+
   '<div class="line"><span>'+icon('Seals')+amountText('Seals',stats.seals)+'</span><b>100%</b></div>'+items+
   gearDrops(id).map(gearDrop).join('')+
-  '<p class="hint">'+perk+'Each item rolls separately. Duplicates upgrade it to +5. Tap a piece to view gear.</p></section>'+
-  '<section class="rules"><h3>How battles work</h3><p class="hint">You strike first. Critical hits deal double damage. A win heals you. A defeat gives 2 XP and a 12s rest before you retry.</p>'+
+  '<p class="hint">'+perk+'Wins shown are the most you’ll need for the first drop. Each item rolls separately. Duplicates upgrade it to +5. Tap a piece to view gear.</p></section>'+
+  '<section class="rules"><h3>How battles work</h3><p class="hint">You strike first. Critical hits deal double damage. A win heals you. A defeat gives 2 XP and a 12s rest before you retry. Area bosses have 30% more HP and hit 2 harder until your first win or two defeats.</p>'+
   '<p class="hint">Follow story changes opponents with each chapter. Set wins keeps the current foe. Choosing a different foe resets their HP. Rare visitors can replace the next foe after a normal win (5%).</p></section>'
 }
 let expandedJob=-1
@@ -779,7 +831,7 @@ function updatePanel(current, next){
 }
 function render(force=false){
  if(combatNote&&!watchingFight())note('')
- const sig=JSON.stringify([s.stage,s.stock,s.wins,s.firstLoot,s.ranks,s.rare,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.longBreak,s.mealKind,s.stewFirst,s.people.map(p=>[p.queue,p.task,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
+ const sig=JSON.stringify([s.stage,s.stock,s.wins,s.losses,document.hidden,s.firstLoot,s.ranks,s.rare,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.longBreak,s.mealKind,s.stewFirst,s.people.map(p=>[p.queue,p.task,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
  if(!force&&sig===dirty)return
  dirty=sig
  document.querySelector('header').hidden=tab!=='Home'
@@ -834,6 +886,12 @@ root.onclick=e=>{
   tab='Combat'
  }
  if(a==='talk')talkToBert()
+ if(a==='heroGear'){tab='Bag';bagPage=bagPages[1]}
+ if(a==='pursue'){
+  if(itemSource(i)===opponent(s)&&winsUntilDrop(s,i))editOrder(fight,i)
+  else render(true)
+  return
+ }
  if(a==='amount'){editOrder(i);return}
  if(a==='food'){
   const first=!s.tastedStew
@@ -885,7 +943,7 @@ setInterval(()=>{
 setInterval(save,5000)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&combatNote)note('')})
 function flush(){tick();save()}
-document.addEventListener('visibilitychange',flush);window.addEventListener('pagehide',flush)
+document.addEventListener('visibilitychange',()=>{flush();render(true)});window.addEventListener('pagehide',flush)
 function smooth(){
  s.people.forEach((p,i)=>{const u=document.getElementById('p'+i),v=status(s,i);if(u)u.style.transform='scaleX('+Math.min(1,p.progress+(v.why?0:Math.max(0,Date.now()-s.at)/1000/v.seconds))+')'})
  requestAnimationFrame(smooth)
