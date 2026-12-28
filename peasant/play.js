@@ -710,7 +710,8 @@ function armory(who){
   return '<div class="job line gear-row" id="gear-'+id+'"><div><small class="'+item.rarity+'">'+item.rarity+' · '+item.slot+'</small><b>'+gearName(id)+'</b>'+
    '<span>'+gearEffect(id)+'</span>'+compare+'<span>'+(missing?foes[itemSource(id)]+' · '+dropLabel(id):worn?'Equipped':'In bag')+'</span></div>'+button+'</div>'
  }
- const found=ids.filter(i=>s.owners[i]!==-2),missing=ids.filter(i=>s.owners[i]===-2)
+ const found=ids.filter(i=>s.owners[i]===-1).concat(ids.filter(i=>s.owners[i]===who))
+ const missing=ids.filter(i=>s.owners[i]===-2)
  const info=who?'Bert alone wears work gear. A lunchbox extends new meals. Double output gives a free extra batch.':'Combat gear only affects battles. Double loot applies to materials, not seals or gear.'
  return '<section><div class="row"><h3>'+bagPages[who+1]+'</h3><span>'+found.length+' / '+trophies.filter(t=>t.who===who).length+' found</span></div><div class="slots">'+equipment+
   '</div><p class="hint">'+info+' Duplicates upgrade gear to +5.</p></section>'+
@@ -720,7 +721,7 @@ function armory(who){
 function bag(){
  const menu=subnav(bagPages,'bag',bagPages.indexOf(bagPage))
  if(bagPage===bagPages[1]||bagPage===bagPages[2])return menu+armory(bagPages.indexOf(bagPage)-1)
- if(bagPage==='Resources')return menu+'<section><h2>Resources</h2>'+jobs.filter(j=>j[5]<=s.stage).map(([k])=>'<div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+s.stock[k]+'</b></div>').join('')+'</section>'
+ if(bagPage==='Resources')return menu+'<section class="resources"><h2>Resources</h2>'+jobs.filter(j=>j[5]<=s.stage).map(([k])=>'<div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+s.stock[k]+'</b></div>').join('')+'</section>'
  return menu+'<section><h3>Save game</h3><p>'+(storageOK?'Saved on this device.':'Automatic saving unavailable.')+' Up to 24 hours of work per absence.</p><div class="row">'+btn('export','Export save')+'<label class="file">Import save<input hidden type="file" accept=".json"></label></div></section>'
 }
 const bertOutfitReplies = {
