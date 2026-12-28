@@ -364,3 +364,37 @@ assert.equal(newer.stock.Nails,96)
 assert.equal(newer.buildings[3].paused,true)
 assert.deepEqual(reload(newer),newer)
 console.log('Boss perks, rare encounters, capped upgrades, refunds and save migration OK')
+
+// 0.5.4 – keep the recipe and the ordered foe through a chapter change.
+for(const auto of [true,false]){
+ const cook=fresh()
+ cook.stage=4
+ cook.stock.Fish=1
+ cook.stock.Turnips=2
+ assert(startJob(cook,1,9,1,auto))
+ advance(cook,60)
+ assert.equal(cook.stock.Stew,3)
+ assert.equal(cook.stock.Turnips,0)
+ assert.equal(cook.people[1].task,-1)
+}
+const fixed=fresh()
+fixed.seed=110
+fixed.stage=4
+assert(startJob(fixed,0,fight,3))
+delete fixed.people[0].queue[0].foe // pre-0.5.4 order
+const migratedFight=reload(fixed)
+Object.assign(migratedFight.stock,chapters[4][2])
+assert(build(migratedFight))
+const pinnedFight=reload(migratedFight)
+assert.equal(opponent(pinnedFight),2)
+advance(pinnedFight,3600)
+assert.equal(pinnedFight.wins[2],3)
+assert.equal(pinnedFight.firstLoot,2)
+assert.equal(opponent(pinnedFight),3)
+assert(adventure.wear(pinnedFight,2,1))
+assert.equal(pinnedFight.firstLoot,undefined)
+assert(startJob(pinnedFight,0,fight))
+Object.assign(pinnedFight.stock,chapters[5][2])
+assert(build(pinnedFight))
+assert.equal(opponent(pinnedFight),4)
+console.log('Cooking reserves, old orders, fixed wins, first gear and continuous combat OK')

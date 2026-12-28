@@ -24,10 +24,10 @@ const chapters=[
 ['The soup kitchen','Our first customer asked for the soup of the day. Bert pointed to the calendar. It said turnip every day.',{Stew:30,Planks:45,Seals:10},'Feed the village'],
 ['The crooked mill','Bert says the mill leans to the left. So does the hill. I consider the matter settled.',{Bricks:90,Rope:40,Seals:20},'Build the mill'],
 ['The union of Bert','Bert has formed a union. The vote was unanimous. “Whenever you cook, I work a quarter faster,” he says. “I timed myself trying to get out of the kitchen.” Sign the agreement to give Bert +25% work speed while you cook stew.',{Bricks:110,Stew:60,Seals:36},'Sign the agreement'],
-['The great escape','Lord Pomp now owns both banks. Fortunately his father taught him that the sea ends at the horizon.',{Nails:270,Planks:375,Cloth:90,Seals:60},'Launch the Turnip'],
-['An island of our own','We found an uninhabited island. The tax office is open Tuesdays.',{Tools:45,Bricks:270,Seals:100},'Evict the bailiff'],
-['A modest little house','Two bedrooms, a pantry and four defensive towers. Bert has started calling me Your Modesty.',{Bricks:750,Cloth:250,Nails:450,Seals:180},'Raise the keep'],
-['The last lord','Pomp has come to collect back rent. Bert opens the gate, hands him an axe and points at the forest.',{Tools:175,Planks:1200,Seals:360},'Abolish lordship'],
+['The great escape','Lord Pomp now owns both banks. Fortunately his father taught him that the sea ends at the horizon.',{Nails:216,Planks:300,Cloth:72,Seals:60},'Launch the Turnip'],
+['An island of our own','We found an uninhabited island. The tax office is open Tuesdays.',{Tools:36,Bricks:216,Seals:100},'Evict the bailiff'],
+['A modest little house','Two bedrooms, a pantry and four defensive towers. Bert has started calling me Your Modesty.',{Bricks:600,Cloth:200,Nails:360,Seals:180},'Raise the keep'],
+['The last lord','Pomp has come to collect back rent. Bert opens the gate, hands him an axe and points at the forest.',{Tools:140,Planks:960,Seals:360},'Abolish lordship'],
 ['The morning after','“Nobody works for a lord ever again!” I declare. Bert applauds. “Excellent. Your turn to do the washing up.” Under the dishes I find a crown. It fits. This is how it starts.',{Stew:80,Planks:120,Seals:80},'Hold a public breakfast'],
 ['The accidental king','I stood on a chair to ask who wanted toast. Everyone raised a hand. The town clerk has recorded a unanimous election. Bert wants to see the breakfast manifesto.',{Bricks:240,Tools:26,Seals:128},'Open the palace doors'],
 ['The ministry of small things','The new minister insists every spoon must have a permit. Bert lays a fork on the table. The minister goes pale. “That’s four knives in a coat.”',{Nails:360,Planks:240,Seals:144},'Free the cutlery'],
@@ -305,6 +305,7 @@ function wear(s,id,person){
   if(owner===person&&trophies[index].slot===item.slot)s.owners[index]=-1
  })
  s.owners[id]=person
+ if(id===s.firstLoot&&person>=0)delete s.firstLoot
  return true
 }
 // One entry per stable enemy ID. Common rewards are available at that stage.
@@ -374,6 +375,7 @@ function grantVictory(s,id,stats,onLoot){
  if(chance>0&&randomRoll(s)*100<chance){
   const item=trophies[id]
   if(s.owners[id]===-2){
+   if(s.owners.every(o=>o===-2))s.firstLoot=id
    s.owners[id]=-1
    onLoot?.(item.name,1)
   }else{
@@ -388,16 +390,22 @@ function grantVictory(s,id,stats,onLoot){
 }
 // The epilogue keeps the last story fight. Optional enemies are manual picks.
 const latestEnemy=s=>Math.max(0,Math.min(s.stage,chapters.length-2)-2)
-const opponent=s=>s.target<0?latestEnemy(s):s.target
+// A fixed win count keeps its opponent until the order ends or the player retargets.
+const selectedEnemy=s=>s.target<0?latestEnemy(s):s.target
+const opponent=s=>s.people[0].queue[0]?.foe??selectedEnemy(s)
+function resetEncounter(s,old){
+ if(old===opponent(s))return
+ s.damage=0
+ s.rare=-1
+ if(s.people[0].task===fight)s.people[0].progress=0
+}
 function targetEnemy(s,id){
  if(!Number.isInteger(id)||id< -1||(id!==-1&&!availableEnemy(s,id))||s.stage<2)return
  const old=opponent(s)
  s.target=id
- if(old!==opponent(s)){
-  s.damage=0
-  s.rare=-1
-  if(s.people[0].task===fight)s.people[0].progress=0
- }
+ const order=s.people[0].queue[0]
+ if(order?.task===fight)order.foe=selectedEnemy(s)
+ resetEncounter(s,old)
 }
 function combatStats(s){
  const rank=level(s.people[0].xp[fight])
@@ -447,6 +455,7 @@ function validateExtra(s){
     !['none','summons','court','returned','dismissed','hired'].includes(s.horse)||
     !range(s.talks,0,1e12)||!range(s.decisions,0,1e12)||typeof s.longBreak!=='boolean'||
     !range(s.ending,0,2))throw Error('Invalid journal')
+ if(s.firstLoot!==undefined&&(!availableEnemy(s,s.firstLoot)||s.owners[s.firstLoot]!==-1))throw Error('Invalid first item')
  const slots=new Set()
  s.owners.forEach((owner,i)=>{
   if(owner<0)return
@@ -464,33 +473,43 @@ function pay(s,c){if(!can(s,c))return false;for(const k in c)s.stock[k]-=c[k];re
 function assign(s,i,t){
  if(!s.people[i]||i&&s.stage<2||t!==-1&&(!jobs[t]||jobs[t][5]>s.stage||i&&t===fight))return false
  const p=s.people[i]
- if(t===-1)p.queue=[]
+ if(t===-1){
+  const old=opponent(s)
+  p.queue=[]
+  if(!i)resetEncounter(s,old)
+ }
  else if(p.queue.length&&p.task!==t)return false
  if(p.task!==t){p.task=t;p.progress=0}return true
 }
 function validOrder(s,i,order){
  return order&&(order.auto===undefined||order.auto===true&&order.task!==fight)&&
+  (order.foe===undefined||order.task===fight&&availableEnemy(s,order.foe))&&
   Number.isInteger(order.task)&&order.task>=0&&order.task<=fight&&
   jobs[order.task][5]<=s.stage&&(!i||s.stage>=2&&order.task!==fight)&&
   Number.isSafeInteger(order.left)&&order.left>0&&order.left<=999999
 }
 // Old saves may still have multiple orders. New orders replace the current job.
-function startJob(s,i,task,left=null,auto=false){
+function startJob(s,i,task,left=null,auto=false,foe=undefined){
  const person=s.people[i]
  const order={task,left}
  if(auto)order.auto=true
+ if(task===fight&&left!==null)order.foe=foe??opponent(s)
  if(!person||!validOrder(s,i,{...order,left:left===null?1:left}))return false
+ const old=opponent(s)
  if(task!==person.task)person.progress=0
  person.task=task
  person.queue=left===null?[]:[order]
+ if(!i)resetEncounter(s,old)
  resolveCraft(s,person)
  return true
 }
 function completeOrder(s,i){
  const p=s.people[i]
+ const old=opponent(s)
  p.queue.shift()
  p.progress=0
  p.task=p.queue[0]?.task??-1
+ if(!i)resetEncounter(s,old)
  resolveCraft(s,p)
 }
 function finishBatch(s,i){
@@ -500,9 +519,17 @@ function finishBatch(s,i){
  else resolveCraft(s,s.people[i])
 }
 const mealSeconds={Turnips:300,Stew:1200}
+function cookingReserve(s){
+ // Keep ingredients for both cooks, including orders gathering missing supplies.
+ return s.people.reduce((total,p)=>{
+  const order=p.queue[0]
+  if((order?.task??p.task)!==stewJob)return total
+  return total+(order?.left??1)*jobs[stewJob][4].Turnips
+ },0)
+}
 function nextFood(s){
  const order=s.stewFirst?['Stew','Turnips']:['Turnips','Stew']
- return order.find(key=>s.stock[key]>0)
+ return order.find(key=>s.stock[key]>(key==='Turnips'?cookingReserve(s):0))
 }
 function build(s,choice=1){
  const lastVote=s.stage===chapters.length-2
@@ -511,10 +538,7 @@ function build(s,choice=1){
  const old=opponent(s)
  if(lastVote)s.ending=choice
  s.stage++
- if(opponent(s)!==old){
-  s.damage=0
-  s.rare=-1
- }
+ resetEncounter(s,old)
  return true
 }
 function upgrade(s,i){
@@ -623,5 +647,7 @@ function restore(raw){
   s.owners.push(...challengers.map(()=>-2))
  }
  validateExtra(s)
+ const order=s.people[0].queue[0]
+ if(order?.task===fight&&order.foe===undefined)order.foe=selectedEnemy(s)
  return s
 }

@@ -33,15 +33,23 @@ function overhear(){
 }
 const backupKey = key + '-backup'
 let lastSaved = null
+let verifiedSave = null
 try {
  lastSaved = localStorage.getItem(key)
  const backup = localStorage.getItem(backupKey)
  try {
-  if (lastSaved) s = restore(lastSaved)
-  else if (backup) s = restore(backup)
+  if (lastSaved) {
+   s = restore(lastSaved)
+   verifiedSave = lastSaved
+  } else if (backup) {
+   s = restore(backup)
+   verifiedSave = backup
+   note('Progress restored from a backup.')
+  }
  } catch (error) {
   if (!backup) throw error
   s = restore(backup)
+  verifiedSave = backup
   note('Progress restored from a backup.')
  }
 } catch {
@@ -57,9 +65,19 @@ function save(){
    return
   }
   const snapshot = JSON.stringify(s)
-  localStorage.setItem(backupKey, snapshot)
+  if(snapshot===lastSaved&&verifiedSave===lastSaved)return
+  // Check that this save can be loaded before touching either stored copy.
+  try { restore(snapshot) } catch {
+   note('Save check failed. Previous saves kept.')
+   return
+  }
+  // An idle autosave must not rotate away the previous gameplay state.
+  const comparable=raw=>raw.replace(/"at":-?\d+/, '"at":0')
+  if(!verifiedSave||comparable(verifiedSave)!==comparable(snapshot)||!localStorage.getItem(backupKey)){
+   localStorage.setItem(backupKey,verifiedSave||snapshot)
+  }
   localStorage.setItem(key, snapshot)
-  lastSaved = snapshot
+  verifiedSave = lastSaved = snapshot
  } catch {
   storageOK = false
   note('Storage unavailable. Use Bag to export.')
@@ -85,6 +103,7 @@ let nextDefeat=0
 let lastDefeat=0
 function tick(){
  const wasResting=s.resting
+ const hadGear=s.owners.some(o=>o!==-2)
  const previousRanks=s.ranks.slice()
  const boss=opponent(s)
  const firstBoss=bosses[boss]&&!s.wins[boss]
@@ -112,6 +131,7 @@ function tick(){
   lastDefeat=now
   note('Bert · “'+defeatLines[nextDefeat++%defeatLines.length]+'”')
  }
+ if(!hadGear&&s.firstLoot!==undefined&&dt<=60)note('First gear · '+gearName(s.firstLoot)+' · Equip it on Home.')
  s.at=now
  if (completedBatch || dt>60 || s.event!==previousEvent) save()
 }
@@ -174,6 +194,13 @@ function story(){
  }).join('')
 }
 
+function firstGear(){
+ const id=s.firstLoot
+ if(id===undefined)return ''
+ const item=trophies[id]
+ const bonus='+'+itemPower(s,id)+(item.effect==='work'?'% work speed':' '+item.effect)
+ return '<section class="row"><div><small>First gear</small><h3>'+gearName(id)+'</h3><span>'+bonus+' · Bag › Outfit</span></div>'+btn('outfit:'+id,'View gear','primary')+'</section>'
+}
 function goal(){
  const [name,story,c,label]=chapterAt(s.stage)
  return '<article><div class="row"><small>'+(label?'Chapter '+(s.stage+1)+' / '+(chapters.length-1):'Epilogue')+'</small></div><h2>'+name+'</h2><p>'+story+'</p>'+Object.entries(c).map(([k,n])=>'<div class="'+(s.stock[k]>=n?'ok':'')+'"><div class="line">'+btn('find:'+k,icon(k)+k+' ›','link')+'<b>'+(s.stock[k]>=n?'✓ ':'')+s.stock[k]+' / '+n+'</b></div>'+bar(s.stock[k]/n)+'</div>').join('')+buildButton(label,can(s,c))+'</article>'
@@ -354,13 +381,14 @@ function previewOrder(){
  orderBox.querySelector('#ordinary').disabled=!ok
 }
 function editOrder(task){
- pendingOrder={task,who:actor}
+ pendingOrder={task,who:actor,foe:task===fight?opponent(s):undefined}
  const p=s.people[actor]
  orderBox.querySelector('h3').textContent=nameOf(actor)+' · '+jobs[task][1]
- orderBox.querySelector('label').textContent=task===fight?'Wins against the selected opponent':'Batches · '+jobs[task][3]+' per batch'
+ orderBox.querySelector('label').textContent=task===fight?'Wins against '+foes[opponent(s)]:'Batches · '+jobs[task][3]+' per batch'
  const action=task===fight?'Fight':Object.keys(jobs[task][4]).length?'Craft':'Gather'
  orderBox.querySelector('#ordinary').textContent=action
  orderBox.querySelector('.hint').textContent=p.queue.length?'Replaces the current order.':p.task===task?'Includes the current batch.':'Stops at the selected amount.'
+ if(task===fight)orderBox.querySelector('.hint').textContent='This target stays through chapter changes. Pick another foe to switch.'+(p.queue.length?' Replaces your order.':'')
  orderBox.querySelector('input').value=1
  previewOrder()
  orderBox.showModal()
@@ -382,7 +410,8 @@ if(orderBox){
   const p=s.people[who]
   const started=p.task!==task
   const auto=e.submitter?.id==='craft'
-  if(!startJob(s,who,task,n,auto))return
+  // A previous order may have finished while the amount dialog was open.
+  if(!startJob(s,who,task,n,auto,pendingOrder.foe))return
   orderBox.close()
   if(who&&started)bertProtest(jobs[p.task][0])
   else note(nameOf(who)+' · Started '+orderAmount(task,n))
@@ -400,7 +429,7 @@ function orderStatus(person){
  const order=person.queue[0]
  if(!order)return ''
  const legacy=person.queue.length>1?' · '+(person.queue.length-1)+' more from previous save':''
- return '<span class="order-status">'+(order.auto?'Craft All · ':'')+orderAmount(order.task,order.left)+' left'+legacy+'</span>'
+ return '<span class="order-status">'+(order.auto?'Craft All · ':'')+orderAmount(order.task,order.left)+' left'+(order.task===fight?' · '+foes[opponent(s)]:'')+legacy+'</span>'
 }
 function foodPanel(){
  const next=nextFood(s)
@@ -409,9 +438,9 @@ function foodPanel(){
  const time=Math.floor(left/60)+'m '+String(left%60).padStart(2,'0')+'s'
  const fed=left?(s.mealKind?icon(s.mealKind):'')+current+' · <time id="fed-clock">'+time+'</time>'+(status(s,1).why?' paused':' left'):next?'Food ready':'Hungry · half speed'
  let html='<div class="line"><b class="meal">'+fed+'</b>'+btn('talk','Talk to Bert','link')+'</div>'
- html+='<span>Next · '+(next?icon(next)+(next==='Stew'?'Stew · 20 min':'Turnip · 5 min'):'No food stored')+'</span>'
+ html+='<span>Next · '+(next?icon(next)+(next==='Stew'?'Stew · 20 min':'Turnip · 5 min'):s.stock.Turnips?'Turnips reserved for cooking':'No food stored')+'</span>'
  if(tab==='Work'){
-  html+='<p class="hint">Bert eats automatically while working. Pick his first choice. If it runs out, he eats the other meal.</p>'+
+  html+='<p class="hint">Bert eats automatically while working. Turnips needed for cooking are set aside. Without spare food he works at half speed.</p>'+
    '<div class="choices">'+['Turnips','Stew'].map((k,i)=>btn('food:'+i,icon(k)+(i?'Stew':'Turnip')+(i===Number(s.stewFirst)?' ✓':'')+'<span>'+s.stock[k]+' stored · '+mealSeconds[k]/60+' min</span>',i===Number(s.stewFirst)?'selected':'')).join('')+'</div>'
  }
  return html
@@ -488,7 +517,7 @@ function opponentRow(id){
  const reward=dropLabel(enemy)
  const name=follow?'Follow story':(bosses[enemy]?'Boss · ':'')+foes[enemy]
  const detail=follow?foes[enemy]:gearName(enemy)
- return '<button data-enemy="'+id+'" aria-pressed="'+(s.target===id)+'">'+
+ return '<button data-enemy="'+id+'" aria-pressed="'+((s.people[0].queue[0]?.task===fight?opponent(s):s.target)===id)+'">'+
   icon(follow?'Weapon':item.slot)+'<strong>'+name+'<span>'+detail+'</span></strong>'+
   (follow?'':'<span class="drop">'+reward+'</span>')+'</button>'
 }
@@ -557,7 +586,7 @@ function combatPanel(){
  const prize=s.ranks[id]===5?'Max +5':s.owners[id]===-2?lootChance(s,id)+'% · guaranteed by win '+dropRate(id).guarantee:lootChance(s,id)+'% to upgrade to +'+(s.ranks[id]+1)
  return '<div class="job duel" id="j'+fight+'"><div class="line"><h3>'+icon('Weapon')+'Auto battle</h3>'+
  jobButtons(fight,running)+'</div>'+
- '<button id="opponent" aria-haspopup="dialog" data-a="opponents">'+(s.target===-1?'Follow story · ':'')+foes[id]+'</button>'+
+ '<button id="opponent" aria-haspopup="dialog" data-a="opponents">'+(s.people[0].queue[0]?.task===fight?'Fixed target · ':s.target===-1?'Follow story · ':'')+foes[id]+'</button>'+
  (rare?'<small>Rare visitor · 4× loot · 2× drop chance</small>':boss?'<small>Area boss</small>':'')+
  '<p class="quip">'+(rare?rareFoes[s.rare][1]:joke)+'</p>'+reward+
  hp('You · '+stats.attack+' attack',stats.health-s.wounds,stats.health)+
@@ -684,13 +713,13 @@ function updatePanel(current, next){
  }
 }
 function render(force=false){
- const sig=JSON.stringify([s.stage,s.buildings.map(b=>[b.level,b.paused]),s.stock,s.weapon,s.ranks,s.rare,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.longBreak,s.mealKind,s.stewFirst,s.people.map(p=>[p.queue,p.task,p.gear,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
+ const sig=JSON.stringify([s.stage,s.buildings.map(b=>[b.level,b.paused]),s.stock,s.weapon,s.firstLoot,s.ranks,s.rare,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.longBreak,s.mealKind,s.stewFirst,s.people.map(p=>[p.queue,p.task,p.gear,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
  if(!force&&sig===dirty)return
  dirty=sig
  document.querySelector('header').hidden=tab!=='Home'
  if(tab==='Home')paintHome()
  const workTabs=tab==='Work'&&s.stage>=2?subnav(['You','Bert','Buildings'],'actor',showBuildings?2:actor):''
- const html='<div class="pinned"><nav>'+['Home','Work','Bag','Story'].map(t=>btn('tab:'+t,t+(t==='Home'&&s.event>=0?' ◆':''),t===tab?'selected':'')).join('')+'</nav>'+workTabs+'</div>'+(tab==='Home'?goal()+eventCard()+staff()+(s.stage===0?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?work():tab==='Bag'?bag():story())
+ const html='<div class="pinned"><nav>'+['Home','Work','Bag','Story'].map(t=>btn('tab:'+t,t+(t==='Home'&&s.event>=0?' ◆':''),t===tab?'selected':'')).join('')+'</nav>'+workTabs+'</div>'+(tab==='Home'?firstGear()+goal()+eventCard()+staff()+(s.stage===0?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?(showBuildings?'':firstGear())+work():tab==='Bag'?bag():story())
  const temp=document.createElement('main');temp.innerHTML=html
  for(let i=0;i<temp.children.length;i++){
  const a=root.children[i],b=temp.children[i]
@@ -716,6 +745,7 @@ root.onclick=e=>{
   tab='Bag'
   bagPage='Outfit'
   wearer=0
+  if(k!==undefined&&s.firstLoot===i)delete s.firstLoot
  }
  if(a==='build'&&build(s,i||1)){
   const reply=s.ending===2?'As chairman, I declare a small sit-down.':s.ending===1?'I’ve got a key. Now I need trousers with pockets.':bertChapters[s.stage]
@@ -762,7 +792,11 @@ root.onclick=e=>{
  const link=document.createElement('a');link.download='Peasant-No-More.json';link.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
  }
  save();render(true)
- if(focus>=0){const j=document.getElementById('j'+focus);j.scrollIntoView({block:'center'});j.classList.add('focus');focus=-1}
+ if(a==='outfit'&&k!==undefined){
+  const gear=root.querySelector('[data-a="wear:'+i+'"]')
+  if(gear){gear.scrollIntoView({block:'center'});gear.closest('.job').classList.add('focus')}
+ }
+ else if(focus>=0){const j=document.getElementById('j'+focus);j.scrollIntoView({block:'center'});j.classList.add('focus');focus=-1}
  else if(!['construct','pause','gear','export','actor','stop','start','talk','food','remove','resign','wear','wearer','event','details'].includes(a))window.scrollTo(0,0)
 }
 root.onchange=async e=>{
