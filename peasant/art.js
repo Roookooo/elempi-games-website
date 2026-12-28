@@ -22,7 +22,11 @@ shapes.rope=()=>'<g fill="none" stroke="#eab575" stroke-width="3"><circle cx="14
 shapes.seal=()=>'<path fill="#d53e4f" d="M9 16h14l3 15-10-6-10 6z"/><circle cx="16" cy="13" r="11" fill="#ff9779"/><circle cx="16" cy="13" r="8" fill="#bb3845"/><path fill="#ffce78" d="M10 10l4 2 2-5 2 5 4-2-2 7h-8z"/>'
 shapes.sword=()=>'<path stroke="#b46b42" stroke-width="4" d="M3 29l8-8"/><path fill="#d0e0ec" d="M8 19L23 4l7-2-2 8-14 15z"/><path stroke="#ffbf55" stroke-width="4" d="M4 16l13 13"/>'
 shapes.boot=()=>'<path fill="#bb734b" d="M5 3h16l-3 15 11 4v6H6z"/><path stroke="#fed380" stroke-width="4" d="M4 6h18M5 26h24"/>'
+shapes.helmet=()=>'<path fill="#9ebad0" d="M4 20V14a12 12 0 0124 0v12l-8 3V16H12v13l-8-4Z"/><path stroke="#f6c465" stroke-width="3" d="M3 14h26M16 2v20"/><path d="M8 11Q9 6 13 6" stroke="#e1f4ff" stroke-width="2" fill="none"/>'
+shapes.gloves=()=>'<path fill="#cf8653" d="M8 24 2 14q0-5 5-2l3 4V5q2-4 4 0v7h1V3q2-4 4 0v9h1V5q2-4 4 0v9h1V9q2-4 4 0l-2 12-4 5H9Z"/><path fill="#ffca77" d="M8 23h16v7H8z"/><path stroke="#a9573c" stroke-width="2" d="M8 26h16"/>'
+shapes.lunchbox=()=>'<path stroke="#ffc37b" fill="none" stroke-width="3" d="M10 10V5h12v5"/><rect x="2" y="9" width="28" height="19" rx="4" fill="#aa5b42"/><rect x="2" y="9" width="28" height="8" rx="3" fill="#e99a5c"/><path fill="#ffdf95" d="M13 14h6v7h-6Z"/>'
 const art={
+ Helmet:['helmet'],Armor:['coat','#76aca3','#e5b168'],Boots:['boot'],Gloves:['gloves'],Lunchbox:['lunchbox'],Hat:['crown'],
  Logs:['log','#b97241','#ffd48f'],Stone:['rock','#acaab9','#ece3e1'],
  Turnips:['turnip','#ffe5db','#de639d'],Planks:['plank','#f1b067','#ac6536'],
  Ore:['ore','#926f74','#a9d8e6'],Iron:['bar','#90a7bc','#deefff'],

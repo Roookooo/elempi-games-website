@@ -48,8 +48,10 @@ assert(run.event>=0)
 const event=run.event
 assert(adventure.chooseEvent(run,event,0))
 assert(!adventure.chooseEvent(run,event,1))
-assert(adventure.wear(run,0,1))
-assert(adventure.status(run,1).seconds<12)
+assert(!adventure.wear(run,0,1))
+assert(adventure.wear(run,19,1))
+assert(!adventure.wear(run,19,0))
+assert.equal(adventure.status(run,1).seconds,6/1.04)
 assert(adventure.wear(run,0,0))
 assert.equal(run.owners[0],0)
 const online=restore(JSON.stringify(run))
@@ -77,9 +79,12 @@ const {incidents,cartEvent,horseCase,foes,trophies,dropRate,opponent}=Function(e
 const reload=state=>restore(JSON.stringify(state))
 const oldGame=fresh()
 oldGame.stage=11
+oldGame.version=1
+oldGame.weapon=0
+oldGame.people.forEach(p=>p.gear=0)
 oldGame.wins=Array(10).fill(5)
 oldGame.owners=Array(10).fill(-1)
-oldGame.owners[0]=1
+oldGame.owners[2]=1
 oldGame.target=9
 for(const key of ['seen','horse','decisions','talks','longBreak','ending'])delete oldGame[key]
 const resumed=reload(oldGame)
@@ -152,8 +157,8 @@ for(const choice of [1,2]){
  assert.equal(opponent(vote),finalBattle)
  assert(!build(vote))
 }
-assert.equal(foes.length,trophies.length)
-winner.weapon=2
+assert.equal(2*foes.length,trophies.length)
+
 winner.people[0].xp[fight]=6000
 assign(winner,0,fight)
 for(let id=0;id<foes.length;id++){
@@ -161,7 +166,7 @@ for(let id=0;id<foes.length;id++){
  assert.equal(opponent(winner),id)
  const {guarantee}=dropRate(id)
  let found=0
- advance(winner,2000,(name,n)=>{
+ advance(winner,5000,(name,n)=>{
   if(name===trophies[id].name){
    assert(winner.wins[id]<=guarantee)
    found+=n
@@ -169,7 +174,11 @@ for(let id=0;id<foes.length;id++){
  })
  assert.equal(found,1)
  assert.equal(winner.owners[id],-1)
- assert.equal(adventure.wear(winner,id,1),trophies[id].effect==='work')
+ for(const item of [id,id+foes.length]){
+  assert.equal(winner.owners[item],-1)
+  assert(!adventure.wear(winner,item,1-trophies[item].who))
+  assert(adventure.wear(winner,item,trophies[item].who))
+ }
  assert.deepEqual(reload(winner),winner)
 }
 console.log('Both endings and all',foes.length,'opponents and equipment drops OK')
@@ -289,17 +298,18 @@ const raider=fresh()
 raider.seed=110
 raider.stage=18
 raider.people[0].xp[fight]=6000
-raider.weapon=2
+
 adventure.targetEnemy(raider,0)
 assert(startJob(raider,0,fight,200))
 advance(raider,5000)
 assert.equal(raider.wins[0],200)
 assert(raider.rareWins>0)
-assert.equal(raider.stock.Turnips,400+6*raider.rareWins)
+assert(raider.stock.Turnips>=400+6*raider.rareWins&&raider.stock.Turnips<=1000+15*raider.rareWins)
 assert.equal(raider.ranks[0],5)
 assert.equal(rewards.lootChance(raider,0),0)
-assert(adventure.wear(raider,0,1))
-assert.equal(rewards.bonus(raider,1,'work'),13)
+assert(adventure.wear(raider,19,1))
+assert.equal(rewards.bonus(raider,1,'craft'),60)
+assert.equal(rewards.bonus(raider,1,'work'),0)
 assert.deepEqual(reload(raider),raider)
 assert.equal(rewards.battleLoot.length,foes.length)
 for(const id of [2,6,9,15]){
@@ -310,7 +320,7 @@ for(const id of [2,6,9,15]){
  const after=rewards.combatStats(raider)
  assert.equal(raider.wins[id],1)
  if(id===2)assert.equal(after.attack,before.attack+1)
- if(id===6)assert.equal(rewards.bonus(raider,1,'work'),18)
+ if(id===6)assert.equal(rewards.bonus(raider,1,'work'),5)
  if(id===9)assert.equal(after.incoming,before.incoming-1)
  if(id===15)assert.equal(after.seals,before.seals+1)
 }
@@ -323,8 +333,8 @@ const migrated=reload(previous)
 assert.equal(migrated.stock.Rope,previous.stock.Rope+90)
 assert.equal(migrated.stock.Stone,previous.stock.Stone+7*32)
 assert.deepEqual(reload(migrated),migrated)
-assert.equal(migrated.owners[0],1)
-assert.equal(rewards.bonus(migrated,1,'work'),13)
+assert.equal(migrated.owners[19],1)
+assert.equal(rewards.bonus(migrated,1,'work'),5)
 const older=fresh()
 older.stage=9
 older.buildings=Array.from({length:10},()=>({level:1,progress:0.25,paused:true}))
@@ -360,12 +370,90 @@ const pinnedFight=reload(migratedFight)
 assert.equal(opponent(pinnedFight),2)
 advance(pinnedFight,3600)
 assert.equal(pinnedFight.wins[2],3)
-assert.equal(pinnedFight.firstLoot,2)
+assert([2,21].includes(pinnedFight.firstLoot))
 assert.equal(opponent(pinnedFight),3)
-assert(adventure.wear(pinnedFight,2,1))
+assert(adventure.wear(pinnedFight,pinnedFight.firstLoot,trophies[pinnedFight.firstLoot].who))
 assert.equal(pinnedFight.firstLoot,undefined)
 assert(startJob(pinnedFight,0,fight))
 Object.assign(pinnedFight.stock,chapters[5][2])
 assert(build(pinnedFight))
 assert.equal(opponent(pinnedFight),4)
 console.log('Cooking reserves, old orders, fixed wins, first gear and continuous combat OK')
+
+// 0.6.0 – split bags, old forged upgrades, variable drops, and combined offline play.
+const kit=Function(engine+';return {gearPair,foodTime,materialDrops,grantVictory,enemyStage,bonus,hitSeconds}')()
+for(const [id,enemy] of foes.entries()){
+ const pair=kit.gearPair(id)
+ assert.deepEqual(pair.map(k=>trophies[k].who),[0,1])
+ for(const [key,min,max,pct] of kit.materialDrops(id)){
+  assert(jobs.some(j=>j[0]===key&&j[5]<=kit.enemyStage(id)),enemy)
+  assert(min>0&&max>=min&&pct>0&&pct<=100)
+ }
+ const pity=fresh()
+ pity.stage=18
+ adventure.targetEnemy(pity,id)
+ for(const i of pair){
+  pity.wins[id]=trophies[i].guarantee-1
+  assert.equal(rewards.lootChance(pity,i),100)
+ }
+}
+const prior=fresh()
+prior.version=1
+prior.stage=18
+prior.ending=2
+prior.weapon=prior.people[0].gear=prior.people[1].gear=2
+prior.owners=foes.map(()=>-1)
+prior.ranks=foes.map(()=>4)
+prior.wins=foes.map(()=>100)
+prior.owners[6]=0
+prior.owners[14]=1
+prior.owners[0]=1
+prior.owners[7]=0
+startJob(prior,0,fight,10)
+startJob(prior,1,13,5,true)
+const converted=reload(prior)
+assert.equal(converted.version,2)
+assert.equal(converted.ending,2)
+assert.deepEqual(converted.wins,prior.wins)
+assert.deepEqual(converted.ranks.slice(0,19),prior.ranks)
+assert(converted.owners.slice(19).every(v=>v===-2))
+assert.equal(converted.owners[0],0)
+assert.equal(converted.owners[14],1)
+assert.equal(converted.owners[6],-1)
+assert.equal(converted.stock.Iron,103)
+assert.equal(converted.stock.Planks,11)
+assert.equal(converted.stock.Rope,50)
+assert.deepEqual(reload(converted),converted)
+assert.throws(()=>reload({...converted,owners:converted.owners.map((v,i)=>i===0?1:v)}))
+
+const party=fresh()
+party.stage=18
+party.seed=9321
+party.owners.fill(-1)
+party.ranks.fill(5)
+const hit=kit.hitSeconds(party)
+for(const i of [0,5,8,25,7,26,9,24,14,27,13]){
+ assert(adventure.wear(party,i,trophies[i].who))
+}
+assert(kit.hitSeconds(party)<hit)
+assert.equal(kit.foodTime(party,'Stew'),2640)
+assert.equal(kit.bonus(party,0,'work'),0)
+assert.equal(kit.bonus(party,1,'attack'),0)
+assert.equal(kit.bonus(party,0,'crit'),15)
+assert.equal(kit.bonus(party,0,'loot'),28)
+party.stock.Stew=40
+party.stewFirst=true
+adventure.targetEnemy(party,0)
+startJob(party,0,fight)
+startJob(party,1,13,1200,true)
+const parallel=reload(party)
+advance(party,86400)
+for(let t=0;t<86400;t++)advance(parallel,1)
+assert.deepEqual(parallel.stock,party.stock)
+assert.deepEqual(parallel.wins,party.wins)
+assert.equal(parallel.seed,party.seed)
+assert.equal(party.people[1].xp[13],1200)
+assert(party.stock.Tools>1200&&party.stock.Tools<=2400)
+assert.equal(party.wins[0],party.stock.Seals)
+assert.deepEqual(reload(party),party)
+console.log('38 items, independent gear rolls, refunds, bonus effects and 24h parallel combat + work OK')

@@ -37,45 +37,69 @@ const chapters=[
 ['The last shift','The royal goose has eaten the new constitution. Bert salvages the only surviving sentence. “Everyone gets a turn.” We have one final decision to make.',{Cloth:230,Iron:170,Seals:380},'Call the final vote'],
 ['Two keys','We melt down the crown and make two keys to the front door. Bert holds his up to the light. “I’ve been here for years. You could have told me it opened.”',{},'']
 ]
-const foes=['The tax goose','Sir Loin','The toll troll','Baron von Broth','A mounted accountant','The royal tailor','Admiral Flotsam','The bailiff','Sir Charge','Lord Pomp']
-const kits=[
-['Hand axe','Iron tools','Master tools'],['Rolling pin','Iron sword','Greatsword']]
-const cost=(combat,n)=>combat?[{Iron:5,Planks:3},{Iron:40,Rope:20}][n]:[{Iron:4,Planks:4},{Iron:25,Rope:15}][n]
-// The index matches the chapter enemy. Each named item can be worn by one person.
-const trophies = [
- {name:'Goose helm', slot:'Head', rarity:'Uncommon', bonus:8, effect:'work'},
- {name:'Sir Loin’s apron', slot:'Body', rarity:'Uncommon', bonus:12, effect:'work'},
- {name:'Toll slippers', slot:'Feet', rarity:'Rare', bonus:15, effect:'work'},
- {name:'Gravy ring', slot:'Ring', rarity:'Rare', bonus:20, effect:'work'},
- {name:'Abacus of pain', slot:'Weapon', rarity:'Rare', bonus:8, effect:'attack'},
- {name:'Velvet mail', slot:'Body', rarity:'Epic', bonus:4, effect:'defence'},
- {name:'Boots of avoiding responsibility', slot:'Feet', rarity:'Epic', bonus:24, effect:'work'},
- {name:'Ring of arrears', slot:'Ring', rarity:'Epic', bonus:10, effect:'attack'},
- {name:'Overtime blade', slot:'Weapon', rarity:'Legendary', bonus:15, effect:'attack'},
- {name:'Pomp’s ridiculous crown', slot:'Head', rarity:'Legendary', bonus:30, effect:'work'}
-]
-// The first ten slots are the original opponents. Keep their IDs stable for saves.
-const challengers = [
- ['The toast counter',12,'Butterproof boots','Feet',34,'work',4,50],
- ['Minister of spoons',13,'Fork of state','Weapon',20,'attack',3,65],
- ['The picket knight',14,'Woolly barricade','Body',6,'defence',3,70],
- ['Sir Veyor',15,'Ring of flexitime','Ring',36,'work',2,90],
- ['The ground landlord',16,'Eviction slippers','Feet',45,'work',2,100],
- ['The constitutional goose',17,'Second-hand halo','Head',52,'work',1,140],
- ['An angry chicken',2,'Eggshell cap','Head',14,'work',5,45],
- ['Drunk knight',4,'Questionable sword','Weapon',6,'attack',5,45],
- ['The tax collector',7,'Pocket of missing taxes','Body',26,'work',3,75]
-]
-const originalCount=foes.length
-for(const [enemy,stage,name,slot,bonus,effect,chance,guarantee] of challengers){
- foes.push(enemy)
- trophies.push({name,slot,bonus,effect,stage,chance,guarantee,rarity:chance<3?'Legendary':chance<5?'Epic':'Rare'})
-}
-const enemyStage=id=>trophies[id].stage??id+2
+// Enemy ids, gear ids 0–18 and ranks are stable across save versions.
+// Each encounter has two independent rolls. The original item keeps its id.
+const foes=['The tax goose','Sir Loin','The toll troll','Baron von Broth','A mounted accountant','The royal tailor','Admiral Flotsam','The bailiff','Sir Charge','Lord Pomp','The toast counter','Minister of spoons','The picket knight','Sir Veyor','The ground landlord','The constitutional goose','An angry chicken','Drunk knight','The tax collector']
+const enemyStage=id=>id<16?id+2:[2,4,7][id-16]
 const availableEnemy=(s,id)=>Number.isInteger(id)&&id>=0&&id<foes.length&&enemyStage(id)<=s.stage
+const equipmentSlots=[['Weapon','Helmet','Armor','Boots','Ring'],['Tool','Hat','Gloves','Boots','Lunchbox','Ring']]
+const effectNames={
+ attack:'attack',hp:'HP',defence:'defense',haste:'% attack speed',loot:'% double loot',
+ gather:'% gathering speed',craft:'% crafting speed',work:'% work speed',
+ meal:'% food duration',yield:'% double output'
+}
+const gear=(who,name,slot,effect,bonus,chance,guarantee,crit=0)=>({
+ who,name,slot,effect,bonus,chance,guarantee,crit,
+ rarity:chance>=15?'Uncommon':chance>=10?'Rare':chance>=6?'Epic':'Legendary'
+})
+const hero=(...args)=>gear(0,...args)
+const helper=(...args)=>gear(1,...args)
+const trophies=[
+ hero('Goose helm','Helmet','hp',10,15,2),
+ hero('Sir Loin’s apron','Armor','defence',2,18,4),
+ helper('Toll slippers','Boots','work',15,15,5),
+ helper('Gravy ring','Ring','yield',10,12,7),
+ hero('Abacus of pain','Weapon','attack',8,14,7,10),
+ hero('Velvet mail','Armor','defence',4,12,8),
+ helper('Boots of avoiding responsibility','Boots','work',24,10,9),
+ hero('Ring of arrears','Ring','loot',18,10,10),
+ hero('Overtime blade','Weapon','attack',15,8,12,15),
+ helper('Pomp’s ridiculous crown','Hat','work',30,8,14),
+ helper('Butterproof boots','Boots','work',34,7,15),
+ hero('Fork of state','Weapon','attack',20,7,18,18),
+ hero('Woolly barricade','Armor','defence',6,6,20),
+ helper('Ring of flexitime','Ring','yield',25,5,22),
+ helper('Eviction slippers','Boots','work',45,4,25),
+ helper('Second-hand halo','Hat','work',52,2,40),
+ helper('Eggshell cap','Hat','work',14,12,9),
+ hero('Questionable sword','Weapon','attack',6,10,10,12),
+ helper('Pocket of missing taxes','Lunchbox','meal',60,8,12),
+ // Second item for each enemy, in the same order.
+ helper('Feather gloves','Gloves','craft',40,10,3),
+ helper('Axe of reluctance','Tool','gather',55,16,3),
+ hero('Bridge breaker','Weapon','attack',5,18,5,8),
+ hero('Broth-splattered boots','Boots','haste',36,16,6),
+ helper('Hat of middle management','Hat','work',25,14,7),
+ helper('Union gloves','Gloves','craft',65,14,7),
+ hero('Sea legs','Boots','haste',55,11,9),
+ helper('Writ of excavation','Tool','gather',80,12,8),
+ helper('Bottomless lunchbox','Lunchbox','meal',80,8,12),
+ hero('Crown of unpaid rent','Helmet','hp',32,8,14),
+ hero('Ring of second helpings','Ring','loot',28,7,15),
+ helper('Ministry mittens','Gloves','craft',95,7,18),
+ helper('Picket pickaxe','Tool','gather',100,6,20),
+ hero('Surveyor’s strides','Boots','haste',70,5,22),
+ hero('Ring of repossession','Ring','loot',40,4,25),
+ hero('Quill of final notice','Weapon','attack',28,2,40,25),
+ hero('Spurs of retreat','Boots','haste',18,12,9),
+ helper('Liquid lunch','Lunchbox','meal',40,10,10),
+ hero('Ring of deductions','Ring','loot',12,8,12)
+]
+const itemSource=id=>id%foes.length
+const gearPair=id=>trophies[id].who?[id+foes.length,id]:[id,id+foes.length]
 function dropRate(id){
- const item=trophies[id]
- return {chance:item.chance??35,guarantee:item.guarantee??3}
+ const {chance,guarantee}=trophies[id]
+ return {chance,guarantee}
 }
 
 const incidents = [
@@ -223,7 +247,7 @@ function extraState(){
   mealKind:'', stewFirst:false,
   seen:[], horse:"none", decisions:0, talks:0, longBreak:false, ending:0,
   eventIn:120, event:-1, previousEvent:-1,
-  owners:trophies.map(()=>-2), wins:trophies.map(()=>0),
+  owners:trophies.map(()=>-2), wins:foes.map(()=>0),
   ranks:trophies.map(()=>0), rare:-1, rareWins:0,
   target:-1, wounds:0, damage:0, resting:false
  }
@@ -250,11 +274,12 @@ function chooseEvent(s,id,option){
 function wear(s,id,person){
  const item=trophies[id]
  if(!item||s.owners[id]===-2||![-1,0,1].includes(person))return false
- if(person===1&&item.effect!=='work')return false
+ if(person!==-1&&person!==item.who)return false
  s.owners.forEach((owner,index)=>{
   if(owner===person&&trophies[index].slot===item.slot)s.owners[index]=-1
  })
  s.owners[id]=person
+ if(item.who===0&&s.wounds>=combatStats(s).health&&!s.resting)s.wounds=combatStats(s).health-1
  if(id===s.firstLoot&&person>=0)delete s.firstLoot
  return true
 }
@@ -282,7 +307,7 @@ const battleLoot=[
 ]
 const bosses={
  2:['Toll key','+1 attack'],
- 6:['Admiral’s compass','+5% work speed for both'],
+ 6:['Admiral’s compass','+5% work speed for Bert'],
  9:['Royal pardon','−1 damage taken per hit'],
  15:['Golden quill','+1 seal per victory']
 }
@@ -298,41 +323,59 @@ function itemPower(s,id){
  const base=trophies[id].bonus
  return base+s.ranks[id]*Math.max(1,Math.round(base/10))
 }
+// [resource, minimum, maximum, chance] — rare encounters multiply quantities, not rolls.
+const extraLoot=[
+ ['Logs',1,3,60],['Ore',1,3,50],['Flax',2,4,60],['Turnips',2,4,60],
+ ['Logs',2,5,50],['Flax',2,6,60],['Stone',5,9,65],['Stone',8,12,75],
+ ['Planks',5,9,70],['Logs',2,5,55],['Fish',1,3,60],['Logs',2,6,60],
+ ['Iron',1,3,55],['Planks',3,6,60],['Ore',3,6,60],['Iron',1,3,60],
+ ['Stone',1,3,60],['Flax',1,4,55],['Ore',1,4,60]
+]
+function materialDrops(id){
+ const [key,min]=battleLoot[id]
+ return [[key,min,id===0?5:min,100],extraLoot[id]]
+}
 function bonus(s,person,effect){
- const compass=effect==='work'&&s.wins[6]?5:0
- return trophies.reduce((sum,item,index)=>{
-  if(s.owners[index]===person&&item.effect===effect)return sum+itemPower(s,index)
-  return sum
- },compass)
+ let value=effect==='work'&&person===1&&s.wins[6]?5:0
+ for(let i=0;i<s.owners.length;i++){
+  if(s.owners[i]!==person)continue
+  if(effect==='crit')value+=trophies[i].crit
+  else if(trophies[i].effect===effect)value+=itemPower(s,i)
+ }
+ return value
 }
 function lootChance(s,id){
  if(s.ranks[id]>=5)return 0
  const {chance,guarantee}=dropRate(id)
- if(s.owners[id]===-2&&s.wins[id]+1>=guarantee)return 100
- return s.rare>=0&&id===opponent(s)?Math.min(100,chance*2):chance
+ const enemy=itemSource(id)
+ if(s.owners[id]===-2&&s.wins[enemy]+1>=guarantee)return 100
+ return s.rare>=0&&enemy===opponent(s)?Math.min(100,chance*2):chance
 }
+const roll=(s,percent)=>percent>=100||percent>0&&randomRoll(s)*100<percent
 function grantVictory(s,id,stats,onLoot){
- const [resource,qty]=battleLoot[id]
  const rare=s.rare>=0
- const amount=qty*(rare?4:1)
- const chance=lootChance(s,id)
- s.wins[id]++
+ const multiplier=(rare?4:1)*(roll(s,stats.loot)?2:1)
  s.stock.Seals+=stats.seals
- s.stock[resource]+=amount
  s.people[0].xp[fight]++
  onLoot?.('Seals',stats.seals)
- onLoot?.(resource,amount)
- if(chance>0&&randomRoll(s)*100<chance){
-  const item=trophies[id]
-  if(s.owners[id]===-2){
-   if(s.owners.every(o=>o===-2))s.firstLoot=id
-   s.owners[id]=-1
-   onLoot?.(item.name,1)
+ for(const [key,min,max,chance] of materialDrops(id)){
+  if(!roll(s,chance))continue
+  const qty=multiplier*(min===max?min:min+Math.floor(randomRoll(s)*(max-min+1)))
+  s.stock[key]+=qty
+  onLoot?.(key,qty)
+ }
+ for(const item of gearPair(id)){
+  if(!roll(s,lootChance(s,item)))continue
+  if(s.owners[item]===-2){
+   if(s.owners.every(o=>o===-2))s.firstLoot=item
+   s.owners[item]=-1
+   onLoot?.(trophies[item].name,1)
   }else{
-   s.ranks[id]++
-   onLoot?.(item.name+' · +'+s.ranks[id],1)
+   s.ranks[item]++
+   onLoot?.(trophies[item].name+' · +'+s.ranks[item],1)
   }
  }
+ s.wins[id]++
  if(rare)s.rareWins++
  // A visitor replaces one encounter, then the selected opponent returns.
  s.rare=-1
@@ -357,12 +400,18 @@ function targetEnemy(s,id){
  if(order?.task===fight)order.foe=selectedEnemy(s)
  resetEncounter(s,old)
 }
+function hitSeconds(s){
+ const skill=1+Math.min(1,(level(s.people[0].xp[fight])-1)*.04)
+ return 3.75/(skill*(1+bonus(s,0,'haste')/100))
+}
 function combatStats(s){
  const rank=level(s.people[0].xp[fight])
  const foe=enemyStage(opponent(s))-2
  return {
-  health:50+Math.min(50,rank*2), enemyHealth:(s.rare>=0?40:30)+Math.min(foe,9)*12+Math.max(0,foe-9)*6,
-  attack:7+Number(s.wins[2]>0)+3*s.weapon+Math.min(20,rank)+bonus(s,0,'attack'),
+  defence:bonus(s,0,'defence')+Number(s.wins[9]>0),
+  crit:bonus(s,0,'crit'),loot:bonus(s,0,'loot'),seconds:hitSeconds(s),
+  health:50+Math.min(50,rank*2)+bonus(s,0,'hp'), enemyHealth:(s.rare>=0?40:30)+Math.min(foe,9)*12+Math.max(0,foe-9)*6,
+  attack:7+Number(s.wins[2]>0)+Math.min(20,rank)+bonus(s,0,'attack'),
   incoming:Math.max(1,5+Math.min(foe,11)-Number(s.wins[9]>0)-bonus(s,0,'defence')),
   seals:1+Math.floor(foe/3)+Number(s.wins[15]>0)
  }
@@ -375,7 +424,7 @@ function strike(s,onLoot){
  }
  const stats=combatStats(s)
  const id=opponent(s)
- s.damage+=stats.attack
+ s.damage+=stats.attack*(roll(s,stats.crit)?2:1)
  if(s.damage<stats.enemyHealth){
   s.wounds+=stats.incoming
   if(s.wounds>=stats.health){
@@ -395,9 +444,9 @@ function validateExtra(s){
  const validList=list=>Array.isArray(list)&&list.length===trophies.length
  if(!range(s.seed,0,4294967295)||!Number.isFinite(s.eventIn)||s.eventIn<0||s.eventIn>1320||
     ![s.event,s.previousEvent].every(id=>range(id,-1,incidents.length-1))||
-    (s.target!==-1&&!availableEnemy(s,s.target))||!range(s.wounds,0,120)||!range(s.damage,0,184)||
-    typeof s.resting!=='boolean'||!validList(s.wins)||!s.wins.every(n=>range(n,0,1e12))||
-    !validList(s.owners)||!s.owners.every((id,i)=>range(id,-2,1)&&(id!==1||trophies[i].effect==='work')))throw Error('Invalid adventure')
+    (s.target!==-1&&!availableEnemy(s,s.target))||!range(s.wounds,0,190)||!range(s.damage,0,184)||
+    typeof s.resting!=='boolean'||!Array.isArray(s.wins)||s.wins.length!==foes.length||!s.wins.every(n=>range(n,0,1e12))||
+    !validList(s.owners)||!s.owners.every((id,i)=>range(id,-2,1)&&(id<0||id===trophies[i].who)))throw Error('Invalid adventure')
  if(!validList(s.ranks)||!s.ranks.every((v,i)=>range(v,0,5)&&(!v||s.owners[i]!==-2))||
     !range(s.rare,-1,rareFoes.length-1)||!range(s.rareWins,0,1e12))throw Error('Invalid rewards')
  if(!Array.isArray(s.seen)||s.seen.length>incidents.length||new Set(s.seen).size!==s.seen.length||
@@ -405,7 +454,7 @@ function validateExtra(s){
     !['none','summons','court','returned','dismissed','hired'].includes(s.horse)||
     !range(s.talks,0,1e12)||!range(s.decisions,0,1e12)||typeof s.longBreak!=='boolean'||
     !range(s.ending,0,2))throw Error('Invalid journal')
- if(s.firstLoot!==undefined&&(!availableEnemy(s,s.firstLoot)||s.owners[s.firstLoot]!==-1))throw Error('Invalid first item')
+ if(s.firstLoot!==undefined&&(!Number.isInteger(s.firstLoot)||!availableEnemy(s,itemSource(s.firstLoot))||s.owners[s.firstLoot]!==-1))throw Error('Invalid first item')
  const slots=new Set()
  s.owners.forEach((owner,i)=>{
   if(owner<0)return
@@ -415,7 +464,7 @@ function validateExtra(s){
  })
 }
 
-const fresh=()=>({...extraState(),version:1,at:Date.now(),stage:0,stock:Object.fromEntries(jobs.map(([k])=>[k,0])),people:[0,1].map(()=>({queue:[],task:-1,progress:0,xp:jobs.map(()=>0),gear:0})),weapon:0,meal:0})
+const fresh=()=>({...extraState(),version:2,at:Date.now(),stage:0,stock:Object.fromEntries(jobs.map(([k])=>[k,0])),people:[0,1].map(()=>({queue:[],task:-1,progress:0,xp:jobs.map(()=>0)})),meal:0})
 const fight=jobs.length-1
 const level=x=>1+Math.floor(Math.sqrt(x/5))
 const can=(s,c)=>Object.entries(c).every(([k,n])=>s.stock[k]>=n)
@@ -477,6 +526,7 @@ function cookingReserve(s){
   return total+(order?.left??1)*jobs[stewJob][4].Turnips
  },0)
 }
+const foodTime=(s,key)=>Math.round(mealSeconds[key]*(1+bonus(s,1,'meal')/100))
 function nextFood(s){
  const order=s.stewFirst?['Stew','Turnips']:['Turnips','Stew']
  return order.find(key=>s.stock[key]>(key==='Turnips'?cookingReserve(s):0))
@@ -491,15 +541,6 @@ function build(s,choice=1){
  resetEncounter(s,old)
  return true
 }
-const masterToolsStage=8
-function upgrade(s,i){
- if(i!==2&&s.people[i].gear===1&&s.stage<masterToolsStage)return false
- if(s.stage<2)return false
- let n=i===2?s.weapon:s.people[i].gear,c=cost(i===2,n)
- if(!c||!pay(s,c))return false
- if(i===2)s.weapon++;else s.people[i].gear++
- return true
-}
 const stewJob = jobs.findIndex(([product]) => product === 'Stew')
 const unionSigned = s => s.stage > chapters.findIndex(([title]) => title === 'The union of Bert')
 function unionBoost(s){
@@ -510,8 +551,9 @@ function status(s,i){
  if(!j)return {why:'Idle'}
  const missing=Object.keys(j[4]).find(k=>s.stock[k]<j[4][k])
  const skill=1+Math.min(1,(level(p.xp[t])-1)*.04)
- if(t===fight)return {why:'',seconds:s.resting?12:3.75/(skill*(1+.35*s.weapon))}
- const speed=skill*(1+.35*p.gear)*(1+bonus(s,i,'work')/100)*(i&&s.meal<=0?.5:1)*(i&&unionBoost(s)?1.25:1)
+ if(t===fight)return {why:'',seconds:s.resting?12:hitSeconds(s)}
+ const specialty=Object.keys(j[4]).length?'craft':'gather'
+ const speed=skill*(i?(1+bonus(s,1,'work')/100)*(1+bonus(s,1,specialty)/100):1)*(i&&s.meal<=0?.5:1)*(i&&unionBoost(s)?1.25:1)
  return {why:missing?'Needs '+missing.toLowerCase():'',seconds:j[2]/speed}
 }
 // Resolve the next completion or meal boundary. Recheck shared ingredients before payment.
@@ -525,7 +567,7 @@ function advance(s,dt,onLoot){
  if(food){
   s.stock[food]--
   s.mealKind=food
-  s.meal=mealSeconds[food]
+  s.meal=foodTime(s,food)
   continue
  }
  }
@@ -553,11 +595,12 @@ function advance(s,dt,onLoot){
    if(s.stock.Seals>before)finishBatch(s,i)
    return
   }
-  s.stock[j[0]]+=j[3]
+  const qty=j[3]*(i&&roll(s,bonus(s,1,'yield'))?2:1)
+  s.stock[j[0]]+=qty
   p.xp[p.task]++
   p.progress=0
   finishBatch(s,i)
-  onLoot?.(j[0],j[3])
+  onLoot?.(j[0],qty)
  }
  })
  dt-=step
@@ -566,23 +609,19 @@ function advance(s,dt,onLoot){
 function restore(raw){
  const s={...extraState(),...JSON.parse(raw)}
  migrateBuildings(s)
+ migrateGear(s)
  if(Array.isArray(s.people))for(const p of s.people){
   if(p.queue===undefined)p.queue=[]
   if(!Array.isArray(p.queue))throw Error('Invalid queue')
  }
  const num=n=>Number.isSafeInteger(n)&&n>=0&&n<1e12
- if(s.version!==1||!Number.isSafeInteger(s.at)||!num(s.stage)||!chapters[s.stage]||!num(s.weapon)||s.weapon>2||!Number.isFinite(s.meal)||s.meal<0||s.meal>1200||!jobs.every(([k])=>num(s.stock[k]))||!Array.isArray(s.people)||s.people.length!==2||!s.people.every((p,i)=>num(p.gear)&&p.gear<=2&&Number.isFinite(p.progress)&&p.progress>=0&&p.progress<=1&&Array.isArray(p.xp)&&p.xp.length===jobs.length&&p.xp.every(num)&&Number.isInteger(p.task)&&(p.task===-1||assign(s,i,p.task))))throw Error('Invalid save')
+ if(s.version!==2||!Number.isSafeInteger(s.at)||!num(s.stage)||!chapters[s.stage]||!Number.isFinite(s.meal)||s.meal<0||s.meal>2640||!jobs.every(([k])=>num(s.stock[k]))||!Array.isArray(s.people)||s.people.length!==2||!s.people.every((p,i)=>Number.isFinite(p.progress)&&p.progress>=0&&p.progress<=1&&Array.isArray(p.xp)&&p.xp.length===jobs.length&&p.xp.every(num)&&Number.isInteger(p.task)&&(p.task===-1||assign(s,i,p.task))))throw Error('Invalid save')
  if(!['','Turnips','Stew'].includes(s.mealKind)||typeof s.stewFirst!=='boolean')throw Error('Invalid food')
  s.people.forEach((p,i)=>{
   if(!p.queue.every(o=>validOrder(s,i,o)))throw Error('Invalid queue')
   const first=p.queue[0]
   if(first&&first.task!==p.task&&(!first.auto||!isCraftStep(first.task,p.task)))throw Error('Invalid active job')
  })
- // Pre-0.3 saves have the original ten combat records.
- if(Array.isArray(s.wins)&&Array.isArray(s.owners)&&s.wins.length===originalCount&&s.owners.length===originalCount){
-  s.wins.push(...challengers.map(()=>0))
-  s.owners.push(...challengers.map(()=>-2))
- }
  validateExtra(s)
  const order=s.people[0].queue[0]
  if(order?.task===fight&&order.foe===undefined)order.foe=selectedEnemy(s)
@@ -600,4 +639,37 @@ function migrateBuildings(s){
   for(const [key,n] of Object.entries(retiredCosts[id]))s.stock[key]+=n*(2**level-1)
  })
  delete s.buildings
+}
+
+// 0.5 saves stored forged upgrades separately from combat drops.
+// Refund each paid tier once. Keep item ids and move worn items to the right bag.
+function migrateGear(s){
+ if(s.version!==1)return
+ if(!Array.isArray(s.people)||s.people.length!==2)throw Error('Invalid people')
+ const prices=[
+  [{Iron:4,Planks:4},{Iron:25,Rope:15}],
+  [{Iron:5,Planks:3},{Iron:40,Rope:20}]
+ ]
+ const levels=[s.people[0].gear,s.people[1].gear,s.weapon]
+ levels.forEach((level,i)=>{
+  if(!Number.isInteger(level)||level<0||level>2)throw Error('Invalid forge level')
+  for(const price of prices[Number(i===2)].slice(0,level)){
+   for(const [key,n] of Object.entries(price))s.stock[key]+=n
+  }
+ })
+ delete s.weapon
+ for(const p of s.people)delete p.gear
+ for(const [key,base,size] of [['wins',0,foes.length],['owners',-2,trophies.length],['ranks',0,trophies.length]]){
+  const list=s[key]
+  if(!Array.isArray(list)||![10,foes.length,size].includes(list.length))throw Error('Invalid old gear')
+  while(list.length<size)list.push(base)
+ }
+ const worn=s.owners.map((owner,i)=>({owner,i})).filter(x=>x.owner>=0)
+ for(const {i,owner} of worn){
+  if(![0,1].includes(owner))throw Error('Invalid owner')
+  s.owners[i]=-1
+ }
+ // Prefer the stronger piece on collisions. The other item stays in the bag.
+ for(const {i} of worn.sort((a,b)=>itemPower(s,a.i)-itemPower(s,b.i)))wear(s,i,trophies[i].who)
+ s.version=2
 }

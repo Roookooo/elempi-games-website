@@ -121,6 +121,44 @@ footer{opacity:.82;font-size:12px}
 #craft[hidden]{display:none}
 #order-box .line button{padding-inline:6px}
 .duel .line>b{white-space:nowrap}
+nav button{padding-inline:2px;min-width:0;font-size:clamp(12px,3.35vw,15px)}
+nav button[data-a="tab:Combat"]{flex:1.16}
+.subnav button{font-size:clamp(12px,3.25vw,14px)}
+.duel{border-color:#655268;background:linear-gradient(145deg,#322939,#242431 65%)}
+.duel .line strong{font-size:15px}
+.duel .line b{font-size:13px;font-variant-numeric:tabular-nums}
+.duel .quip{color:#d7c8bd;margin:5px 0 15px}
+.duel .turn span{font-size:13px}
+.duel .turn span:last-child{text-align:right}
+.duel .turn+i{height:4px}
+.duel .skill{margin-top:14px}
+.duel .skill+i{margin-bottom:0}
+#opponent{margin:8px 0;padding:10px;font:700 19px/1.1 Georgia,serif}
+.battle-stats{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0;background:#191924;padding:10px 0;border-radius:10px;text-align:center}
+.battle-stats div+div{border-left:1px solid #393746}
+.battle-stats span,.gear-drop span,.slots span{font-size:12px}
+.battle-stats b{display:block;color:#ffda90}
+.battle-actions{display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:12px}
+.battle-actions .stop{background:#5b3641;color:#ffcbbe}
+.refusal .line{padding:10px 0;border-top:1px solid #413c4e}
+.refusal button{margin-top:12px}
+.spoils h3{margin-bottom:6px}
+.spoils .line{padding:3px 0}
+.spoils .line span{color:#f5ebd8}
+.spoils .line b{font-size:13px;color:#ffda90}
+.spoils .icon{width:24px;height:24px}
+.gear-drop{display:grid;grid-template-columns:auto 1fr auto;align-items:center;text-align:left;width:100%;background:none;border-radius:0;border-top:1px solid #494252;padding:12px 0;gap:4px}
+.gear-drop b,.gear-drop span,.spoils .boss{display:block}
+.gear-drop .odds{text-align:right;color:#ffd184}
+.gear-drop small,.gear-row small{font-size:10px;letter-spacing:.08em}
+.gear-drop b,.gear-row b{margin:4px 0}
+.gear-row{scroll-margin:130px}
+.gear-row>div{min-width:0;overflow-wrap:anywhere}
+.gear-row span{font-size:13px}
+.slots div{overflow-wrap:anywhere}
+.slots .icon{width:23px;height:23px}
+.rules p,.spoils p{margin-bottom:0}
+@media(max-width:370px){nav{gap:3px}.battle-stats span{font-size:11px}.subnav button{padding-inline:1px}.gear-drop .icon{margin-right:1px}}
 </style>
 <header><h1>Peasant<br><em>No More</em></h1><strong></strong></header>
 <main id="game"></main>
@@ -145,5 +183,5 @@ footer{opacity:.82;font-size:12px}
   <div id="recipe-path"></div>
   <button type="submit" id="craft" class="wide" hidden>Craft All</button>
  </form>
-</dialog><footer>0.5.6 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
-<script src="engine.js"></script><script src="art.js"></script><script src="play.js"></script></html>
+</dialog><footer>0.6.0 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
+<script src="engine.js?v=060"></script><script src="art.js?v=060"></script><script src="play.js?v=060"></script></html>
