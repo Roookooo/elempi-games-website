@@ -169,64 +169,15 @@ function eventCost(reward){
  return Object.fromEntries(Object.entries(reward).filter(([,n])=>n<0).map(([k,n])=>[k,-n]))
 }
 
-const buildings = [
- {name:'Lumberyard', stage:2, seconds:144, output:{Logs:4}, cost:{Planks:12,Stone:16}},
- {name:'Garden', stage:2, seconds:270, output:{Turnips:3}, cost:{Logs:16,Stone:8}},
- {name:'Quarry', stage:3, seconds:180, output:{Stone:4,Ore:2}, cost:{Planks:24,Iron:4}},
- {name:'Fishing nets', stage:4, seconds:270, output:{Fish:2}, cost:{Rope:16,Planks:12}}
-]
-const autoLimit={Logs:400,Turnips:180,Stone:500,Ore:200,Fish:120}
 // Building IDs and first-level costs in 0.4 and 0.5 saves.
 const retiredCosts={
+ 0:{Planks:12,Stone:16},1:{Logs:16,Stone:8},2:{Planks:24,Iron:4},4:{Rope:16,Planks:12},
  3:{Stone:32,Iron:6,Rope:6}, 5:{Bricks:36,Iron:8},
  6:{Bricks:24,Planks:36,Iron:6}, 7:{Planks:60,Rope:16,Bricks:24},
  8:{Bricks:60,Iron:16,Cloth:10}, 9:{Planks:90,Nails:96,Bricks:80}
 }
-function migrateBuildings(s){
- const old=s.buildings
- if(!Array.isArray(old)||![6,10].includes(old.length))return
- for(const [id,prices] of Object.entries(retiredCosts)){
-  if(Number(id)>=old.length)continue
-  const level=old[id].level
-  if(!Number.isInteger(level)||level<0||level>5)throw Error('Invalid building level')
-  const paid=2**level-1
-  for(const [item,qty] of Object.entries(prices))s.stock[item]+=qty*paid
- }
- s.buildings=[old[0],old[1],old[2],old[4]]
-}
-const newBuildings=()=>buildings.map(()=>({level:0,progress:0,paused:false}))
-function buildingCost(s,id){
- const level=s.buildings[id].level
- const factor=[1,2,4,8,16][level]
- if(!factor)return null
- return Object.fromEntries(Object.entries(buildings[id].cost).map(([key,n])=>[key,n*factor]))
-}
-function construct(s,id){
- if(!buildings[id]||s.stage<buildings[id].stage)return false
- const price=buildingCost(s,id)
- if(!price||!pay(s,price))return false
- s.buildings[id].level++
- return true
-}
-function buildingStatus(s,id){
- const unit=s.buildings[id]
- if(!unit.level)return 'Unbuilt'
- if(unit.paused)return 'Paused'
- const full=Object.keys(buildings[id].output).every(key=>s.stock[key]>=autoLimit[key])
- return full?'Stock target met':''
-}
-function produce(s,id,onLoot){
- s.buildings[id].progress=0
- for(const [key,n] of Object.entries(buildings[id].output)){
-  const amount=Math.min(n,autoLimit[key]-s.stock[key])
-  if(amount<=0)continue
-  s.stock[key]+=amount
-  onLoot?.(key,amount)
- }
-}
-
 // Keep the final order in the queue. Resolve one real batch at a time so
-// other workers, meals and buildings can change the next required input.
+// Bert and meals can change the next required input.
 const jobIndex=Object.fromEntries(jobs.map(([key],i)=>[key,i]))
 function isCraftStep(target,task){
  if(target===task)return true
@@ -269,7 +220,6 @@ function resolveCraft(s,p){
 function extraState(){
  return {
   seed:Math.floor(Math.random()*4294967296),
-  buildings:newBuildings(),
   mealKind:'', stewFirst:false,
   seen:[], horse:"none", decisions:0, talks:0, longBreak:false, ending:0,
   eventIn:120, event:-1, previousEvent:-1,
@@ -566,7 +516,6 @@ function status(s,i){
 }
 // Resolve the next completion or meal boundary. Recheck shared ingredients before payment.
 function advance(s,dt,onLoot){
- const built=buildings.map((_,id)=>id).filter(id=>s.buildings[id].level&&!s.buildings[id].paused)
  while(dt>1e-7){
  for(const p of s.people)resolveCraft(s,p)
  const work=s.people.map((p,i)=>status(s,i))
@@ -582,11 +531,6 @@ function advance(s,dt,onLoot){
  }
  let step=hungry&&s.meal>0?Math.min(dt,s.meal):dt
  work.forEach((v,i)=>{if(!v.why)step=Math.min(step,(1-s.people[i].progress)*v.seconds)})
- const running=built.filter(id=>!buildingStatus(s,id))
- for(const id of running){
-  const unit=s.buildings[id]
-  step=Math.min(step,(1-unit.progress)*buildings[id].seconds/unit.level)
- }
  const eventRunning=s.stage>=2&&s.event===-1&&work.some(job=>!job.why)
  if(eventRunning){
   step=Math.min(step,s.eventIn)
@@ -616,21 +560,12 @@ function advance(s,dt,onLoot){
   onLoot?.(j[0],j[3])
  }
  })
- for(const id of running){
-  const unit=s.buildings[id]
-  unit.progress=Math.min(1,unit.progress+step*unit.level/buildings[id].seconds)
-  if(unit.progress>=1-1e-9)produce(s,id,onLoot)
- }
  dt-=step
  }
 }
 function restore(raw){
  const s={...extraState(),...JSON.parse(raw)}
  migrateBuildings(s)
- if(!Array.isArray(s.buildings)||s.buildings.length!==buildings.length||
-    !s.buildings.every((unit,id)=>unit&&Number.isInteger(unit.level)&&unit.level>=0&&unit.level<=5&&
-     (!unit.level||s.stage>=buildings[id].stage)&&typeof unit.paused==='boolean'&&
-     Number.isFinite(unit.progress)&&unit.progress>=0&&unit.progress<=1))throw Error('Invalid buildings')
  if(Array.isArray(s.people))for(const p of s.people){
   if(p.queue===undefined)p.queue=[]
   if(!Array.isArray(p.queue))throw Error('Invalid queue')
@@ -652,4 +587,17 @@ function restore(raw){
  const order=s.people[0].queue[0]
  if(order?.task===fight&&order.foe===undefined)order.foe=selectedEnemy(s)
  return s
+}
+
+function migrateBuildings(s){
+ if(s.buildings===undefined)return
+ const old=s.buildings
+ if(!Array.isArray(old)||![4,6,10].includes(old.length))throw Error('Invalid buildings')
+ old.forEach((unit,index)=>{
+  const id=old.length===4&&index===3?4:index
+  const level=unit?.level
+  if(!Number.isInteger(level)||level<0||level>5)throw Error('Invalid level')
+  for(const [key,n] of Object.entries(retiredCosts[id]))s.stock[key]+=n*(2**level-1)
+ })
+ delete s.buildings
 }

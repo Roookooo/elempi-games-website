@@ -247,45 +247,17 @@ oldQueue.people.forEach(p=>delete p.queue)
 assert.equal(reload(oldQueue).people[0].queue.length,0)
 console.log('Queues, meal priority, exact batches, wins, blocked work, offline and migration OK')
 
-const {construct,buildings,buildingCost,craftPreview}=Function(engine+';return {construct,buildings,buildingCost,craftPreview}')()
-const homestead=fresh()
-assert(!construct(homestead,0))
-delete homestead.buildings
-const town=reload(homestead)
-town.stage=8
-assert(!construct(town,0))
-for(let id=0;id<buildings.length;id++){
- for(let level=1;level<=5;level++){
-  const price=buildingCost(town,id)
-  Object.assign(town.stock,price)
-  assert(construct(town,id))
-  for(const key in price)assert.equal(town.stock[key],0)
-  assert.equal(town.buildings[id].level,level)
- }
- assert(!construct(town,id))
-}
-const passive=reload(town)
-advance(passive,86400)
-const sliced=reload(town)
-for(let t=0;t<86400;t+=10)advance(sliced,10)
-assert.deepEqual(passive.stock,sliced.stock)
-const stock=passive.stock
-assert.equal(buildings.length,4)
-assert.equal(stock.Logs,400)
-assert.equal(stock.Stone,500)
-assert.equal(stock.Ore,200)
-assert.equal(stock.Turnips,180)
-assert.equal(stock.Fish,120)
-stock.Ore=199
-stock.Logs=450
-advance(passive,40)
-assert.equal(stock.Stone,500)
-assert.equal(stock.Ore,200)
-assert.equal(stock.Logs,450)
-const stopped=reload(town)
-stopped.buildings.forEach(b=>b.paused=true)
-advance(stopped,86400)
-assert.deepEqual(stopped.stock,town.stock)
+const craftPreview=Function(engine+";return craftPreview")()
+const town=fresh();
+town.stage=9;
+const oldTown=reload(town);
+oldTown.buildings=Array.from({length:4},()=>({level:2,paused:false,progress:0}));
+const refunded=reload(oldTown);
+assert.equal(refunded.stock.Planks,144);
+assert.equal(refunded.stock.Rope,48);
+assert.deepEqual(reload(refunded),refunded);
+advance(refunded,86400);
+assert.equal(refunded.stock.Logs,48)
 const plan=fresh()
 plan.stage=8
 assert.deepEqual([...craftPreview(plan.stock,13,50)],[[4,100],[0,100],[5,100],[3,50],[13,50]])
@@ -310,7 +282,7 @@ assert.deepEqual(mixed.stock,stepped.stock)
 assert.equal(mixed.people[0].xp[13],50)
 assert.equal(mixed.people[1].xp[13],50)
 assert(mixed.people.every(p=>!p.queue.length))
-console.log('Buildings, reserves, 24h production, Craft All, concurrent jobs and migration OK')
+console.log('Refunds, 24h production, Craft All, concurrent jobs and migration OK')
 
 const rewards=Function(engine+';return {itemPower,bonus,lootChance,combatStats,bosses,rareFoes,battleLoot}')()
 const raider=fresh()
@@ -348,8 +320,7 @@ previous.buildings[4].level=2
 previous.buildings[3].level=3
 for(const key of ['rare','ranks','rareWins'])delete previous[key]
 const migrated=reload(previous)
-assert.equal(migrated.buildings.length,4)
-assert.equal(migrated.buildings[3].level,2)
+assert.equal(migrated.stock.Rope,previous.stock.Rope+90)
 assert.equal(migrated.stock.Stone,previous.stock.Stone+7*32)
 assert.deepEqual(reload(migrated),migrated)
 assert.equal(migrated.owners[0],1)
@@ -358,10 +329,10 @@ const older=fresh()
 older.stage=9
 older.buildings=Array.from({length:10},()=>({level:1,progress:0.25,paused:true}))
 const newer=reload(older)
-assert.equal(newer.stock.Iron,6+8+6+16)
+assert.equal(newer.stock.Iron,4+6+8+6+16)
 assert.equal(newer.stock.Bricks,224)
 assert.equal(newer.stock.Nails,96)
-assert.equal(newer.buildings[3].paused,true)
+assert(!newer.buildings)
 assert.deepEqual(reload(newer),newer)
 console.log('Boss perks, rare encounters, capped upgrades, refunds and save migration OK')
 
