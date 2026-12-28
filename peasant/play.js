@@ -22,7 +22,35 @@ const asides=[
 ]
 let nextAside=Date.now()+90000
 let lastAside=-1
+const idleLines=[
+ 'I’ve finished doing nothing. Shall I start another batch?',
+ 'I’ve been promoted to customer.',
+ 'If you’re looking for me, I’m on my lunch break. Both of them.',
+ 'I put my feet up and found a second pair of socks.',
+ 'I was going to ask for work, but the feeling passed.',
+ 'The axe is leaning against the wall. I’m taking notes.',
+ 'I’ve named the stump Gerald. We sit together now.',
+ 'Is this retirement? I thought there’d be cake.',
+ 'I’ve done absolutely nothing and we’re still in business.',
+ 'I see you’ve finally worked out what “idle” means.'
+]
+let idleDue=0,lastIdle=''
 function overhear(){
+ if(!bertReady(s)||s.people[1].task!==-1)idleDue=0
+ else{
+  const now=Date.now()
+  if(!idleDue)idleDue=now+60000
+  if(document.hidden||now<idleDue||document.querySelector('#note').textContent)return
+  const lines=idleLines.slice()
+  if(s.people[0].task===fight)lines.push('I’m keeping this tree safe. How’s your end?', 'Duck! Sorry, just saw a duck.')
+  if(s.stock.Stew)lines.push('That stew isn’t going to eat itself. I’ve checked.')
+  const pool=lines.filter(line=>line!==lastIdle)
+  lastIdle=pool[Math.floor(Math.random()*pool.length)]
+  note('Bert · “'+lastIdle+'”')
+  idleDue=now+240000+Math.random()*120000
+  nextAside=now+90000
+  return
+ }
  if(document.hidden||!bertReady(s)||tab!=='Home'||Date.now()<nextAside)return
  if(document.querySelector('#note').textContent)return
  nextAside=Date.now()+120000+Math.random()*120000
