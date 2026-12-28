@@ -157,7 +157,7 @@ for(const choice of [1,2]){
  assert.equal(opponent(vote),finalBattle)
  assert(!build(vote))
 }
-assert.equal(2*foes.length,trophies.length)
+assert.equal(2*foes.length+3,trophies.length)
 
 winner.people[0].xp[fight]=6000
 assign(winner,0,fight)
@@ -456,7 +456,7 @@ assert.equal(party.people[1].xp[13],1200)
 assert(party.stock.Tools>1200&&party.stock.Tools<=2400)
 assert.equal(party.wins[0],party.stock.Seals)
 assert.deepEqual(reload(party),party)
-console.log('38 items, independent gear rolls, refunds, bonus effects and 24h parallel combat + work OK')
+console.log('41 items, independent gear rolls, refunds, bonus effects and 24h parallel combat + work OK')
 for(const task of [0,1,2]){
  const opening=fresh()
  assert(!startJob(opening,1,0,1))
@@ -469,3 +469,23 @@ for(const task of [0,1,2]){
  assert.equal(saved.people[1].xp[0],1)
 }
 console.log('Chapter one Bert OK')
+const {offerAxe,axeId,gearDrops}=Function(engine+';return {offerAxe,axeId,gearDrops}')()
+let reluctant=fresh()
+reluctant.stage=18
+reluctant.owners.length=reluctant.ranks.length=38
+reluctant=reload(reluctant)
+assert.equal(reluctant.owners[axeId],-2)
+assert(gearDrops(9).includes(axeId))
+reluctant.owners[20]=-1
+adventure.wear(reluctant,20,1)
+reluctant.wins[9]=49
+kit.grantVictory(reluctant,9,adventure.combatStats(reluctant))
+for(let n=1;n<=5;n++){
+ assert(offerAxe(reluctant))
+ reluctant=reload(reluctant)
+ assert.equal(reluctant.owners[20],n===5?-1:1)
+}
+assert.equal(kit.bonus(reluctant,1,'gather'),150)
+assert(adventure.wear(reluctant,axeId,-1))
+assert(adventure.wear(reluctant,axeId,1))
+console.log('Bert reluctantly accepted the axe')

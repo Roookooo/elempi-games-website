@@ -93,9 +93,15 @@ const trophies=[
  hero('Quill of final notice','Weapon','attack',28,2,40,25),
  hero('Spurs of retreat','Boots','haste',18,12,9),
  helper('Liquid lunch','Lunchbox','meal',40,10,10),
- hero('Ring of deductions','Ring','loot',12,8,12)
+ hero('Ring of deductions','Ring','loot',12,8,12),
+ helper('The Axe of Eternal Labour','Tool','gather',150,2,50),
+ helper('Gloves of Endless Productivity','Gloves','craft',120,3,40),
+ helper('Boots of Mandatory Overtime','Boots','work',55,3,40)
 ]
-const itemSource=id=>id%foes.length
+const axeId=38
+const specialSources=[9,11,14]
+const itemSource=id=>specialSources[id-axeId]??id%foes.length
+const gearDrops=id=>gearPair(id).concat(specialSources.flatMap((source,index)=>source===id?[axeId+index]:[]))
 const gearPair=id=>trophies[id].who?[id+foes.length,id]:[id,id+foes.length]
 function dropRate(id){
  const {chance,guarantee}=trophies[id]
@@ -271,7 +277,14 @@ function chooseEvent(s,id,option){
  s.eventIn=['summons','court'].includes(s.horse)?120:720+Math.floor(randomRoll(s)*600)
  return true
 }
+function offerAxe(s){
+ if(s.owners[axeId]!==-1||s.axeOffers===5)return false
+ s.axeOffers=(s.axeOffers||0)+1
+ if(s.axeOffers===5)wear(s,axeId,1)
+ return true
+}
 function wear(s,id,person){
+ if(id===axeId&&person===1&&s.axeOffers!==5)return false
  const item=trophies[id]
  if(!item||s.owners[id]===-2||![-1,0,1].includes(person))return false
  if(person!==-1&&person!==item.who)return false
@@ -364,7 +377,7 @@ function grantVictory(s,id,stats,onLoot){
   s.stock[key]+=qty
   onLoot?.(key,qty)
  }
- for(const item of gearPair(id)){
+ for(const item of gearDrops(id)){
   if(!roll(s,lootChance(s,item)))continue
   if(s.owners[item]===-2){
    if(s.owners.every(o=>o===-2))s.firstLoot=item
@@ -623,6 +636,10 @@ function restore(raw){
   const first=p.queue[0]
   if(first&&first.task!==p.task&&(!first.auto||!isCraftStep(first.task,p.task)))throw Error('Invalid active job')
  })
+ if(s.owners?.length===axeId&&s.ranks?.length===axeId){
+  for(const _ of specialSources){s.owners.push(-2);s.ranks.push(0)}
+ }
+ if(s.axeOffers!==undefined&&(!Number.isInteger(s.axeOffers)||s.axeOffers<1||s.axeOffers>5))throw Error('Invalid offers')
  validateExtra(s)
  const order=s.people[0].queue[0]
  if(order?.task===fight&&order.foe===undefined)order.foe=selectedEnemy(s)

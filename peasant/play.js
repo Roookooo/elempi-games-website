@@ -183,7 +183,7 @@ function buildButton(label,ready){
  if(!label)return '<b class="ok">Free at last. Keep playing as long as you like.</b>'
  return btn('build',label,'primary wide',!ready)
 }
-const awards=[
+const baseAwards=[
  ['Self-employed','Build your first hut',()=>s.stage,1],
  ['Meet the New Boss','Meet Bert',()=>Number(bertReady(s)),1],
  ['Fowl Play','Beat the tax goose',()=>s.wins[0],1],
@@ -201,6 +201,7 @@ const awards=[
 ]
 let storyPage=0
 function story(){
+ const awards=s.axeOffers===5?[...baseAwards,['Against His Better Judgment','Convince Bert to accept the Axe of Eternal Labour',()=>1,1]]:baseAwards
  const unlocked=awards.filter(([,,progress,goal])=>progress()>=goal).length
  const menu=subnav(['Chapters','Awards · '+unlocked+'/'+awards.length],'journal',storyPage)
  if(storyPage===1){
@@ -550,7 +551,7 @@ function opponentRow(id){
  const item=trophies[enemy]
  const reward=s.wins[enemy]+' wins'
  const name=follow?'Follow story':(bosses[enemy]?'Boss · ':'')+foes[enemy]
- const detail=follow?foes[enemy]:gearPair(enemy).map(gearName).join(' · ')
+ const detail=follow?foes[enemy]:gearDrops(enemy).map(gearName).join(' · ')
  return '<button data-enemy="'+id+'" aria-pressed="'+((s.people[0].queue[0]?.task===fight?opponent(s):s.target)===id)+'">'+
   icon(follow?'Weapon':item.slot)+'<strong>'+name+'<span>'+detail+'</span></strong>'+
   (follow?'':'<span class="drop">'+reward+'</span>')+'</button>'
@@ -652,7 +653,7 @@ function combatPanel(){
   skillInfo(hero,fight)+'</section>'+
   '<section class="spoils"><div class="row"><h3>Victory loot</h3><span>'+s.stock.Seals+' seals stored</span></div>'+reward+
   '<div class="line"><span>'+icon('Seals')+amountText('Seals',stats.seals)+'</span><b>100%</b></div>'+items+
-  gearPair(id).map(gearDrop).join('')+
+  gearDrops(id).map(gearDrop).join('')+
   '<p class="hint">'+perk+'Each item rolls separately. Duplicates upgrade it to +5. Tap a piece to view gear.</p></section>'+
   '<section class="rules"><h3>How battles work</h3><p class="hint">You strike first. Critical hits deal double damage. A win heals you. A defeat gives 2 XP and a 12s rest before you retry.</p>'+
   '<p class="hint">Follow story changes opponents with each chapter. Set wins keeps the current foe. Choosing a different foe resets their HP. Rare visitors can replace the next foe after a normal win (5%).</p></section>'
@@ -700,7 +701,7 @@ function armory(who){
  }
  const found=ids.filter(i=>s.owners[i]!==-2),missing=ids.filter(i=>s.owners[i]===-2)
  const info=who?'Bert alone wears work gear. A lunchbox extends new meals. Double output gives a free extra batch.':'Combat gear only affects battles. Double loot applies to materials, not seals or gear.'
- return '<section><div class="row"><h3>'+bagPages[who+1]+'</h3><span>'+found.length+' / '+foes.length+' found</span></div><div class="slots">'+equipment+
+ return '<section><div class="row"><h3>'+bagPages[who+1]+'</h3><span>'+found.length+' / '+trophies.filter(t=>t.who===who).length+' found</span></div><div class="slots">'+equipment+
   '</div><p class="hint">'+info+' Duplicates upgrade gear to +5.</p></section>'+
   (found.length?'<section><h3>Owned</h3>'+found.map(itemRow).join('')+'</section>':'')+
   (missing.length?'<section><h3>Find in combat</h3>'+missing.map(itemRow).join('')+'</section>':'')
@@ -771,8 +772,12 @@ root.onclick=e=>{
  }
  if(a==='wear'){
   const recipient=s.owners[i]>=0?-1:trophies[i].who
-  if(wear(s,i,recipient)&&recipient===1){
-   note('Bert · “'+bertOutfitReplies[trophies[i].slot]+'”')
+  if(i===axeId&&recipient===1&&offerAxe(s)){
+   const replies=['No.', 'I know what that thing does.', 'You think I haven’t read the description?', itemPower(s,i)+'% MORE WORK?! ARE YOU INSANE?', 'Fine. But I’m taking tomorrow off.']
+   note('Bert · “'+replies[s.axeOffers-1]+'”'+(s.axeOffers===5?' · Award unlocked · Against His Better Judgment':''))
+  }else if(wear(s,i,recipient)&&recipient===1){
+   const special={27:'Finally. You understand me.',39:'Take them off. TAKE THEM OFF.',40:'I’d rather walk barefoot.'}
+   note('Bert · “'+(special[i]||bertOutfitReplies[trophies[i].slot])+'”')
   }
  }
  if(a==='hunt'){
