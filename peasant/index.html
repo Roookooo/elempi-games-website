@@ -80,13 +80,20 @@ footer{opacity:.82;font-size:12px}
 .detail-toggle[aria-expanded=true]::after{content:' ⌄'}
 .jobs .job .link{min-height:34px;font-size:13px}
 .jobs .job .link .icon{width:21px;height:21px}
-.jobs .job .link+.link{margin-left:4px}
+.jobs .job .detail-toggle{display:flex;align-items:center;gap:4px}
+.jobs .job .detail-toggle .icon{margin-right:3px}
+.jobs .job .detail-toggle::after{content:"›"}
+.jobs .job .detail-toggle[aria-expanded=true]::after{content:"⌄"}
+.jobs .job:not(.duel)>.link{display:inline-flex;align-items:center;vertical-align:top;width:49%;margin:0;overflow-wrap:anywhere}
+.jobs .job:not(.duel)>.link .icon{width:29px;height:22px;margin-right:7px}
+.jobs .job .line>div:first-child{min-width:0;overflow-wrap:anywhere}
+
 .jobs .job .job-info{background:#1c1b27;border-radius:9px;padding:6px 10px;margin-top:8px}
 .jobs .hint{margin:8px 0}
 #note{font-size:15px}
-.jobs .job .line>.job-actions,.job-actions{display:flex;flex:0 0 auto;align-items:center;gap:4px}
+.jobs .job .line>.job-actions,.job-actions{display:grid;grid-template-columns:84px 76px;flex:none;align-items:center;gap:4px}
 .jobs .job-actions button{padding:9px 10px}
-.jobs .job-actions .link{margin:0}
+.jobs .job-actions .link{margin:0;text-align:center}
  .pinned{position:sticky;top:0;z-index:2;background:#15151e;padding-bottom:4px}
 .pinned .subnav{margin:0}
 .order-status{color:#ffcb77}
@@ -104,7 +111,7 @@ footer{opacity:.82;font-size:12px}
 #order-box .line{margin-top:8px}
 #order-box .line button{flex:1}
 @media(max-width:440px){
- .jobs .job .line>.job-actions{flex-direction:column;align-items:stretch}
+ .jobs .job .line>.job-actions{grid-template-columns:82px}
  .jobs .job-actions button{min-height:36px;padding:7px 10px}
  .jobs .job-actions .link{min-height:32px}
  .actor{min-width:0;overflow-wrap:anywhere}
@@ -144,5 +151,5 @@ footer{opacity:.82;font-size:12px}
   <div id="recipe-path"></div>
   <button type="submit" id="craft" class="wide" hidden>Craft All</button>
  </form>
-</dialog><footer>0.5.1 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
+</dialog><footer>0.5.2 · <a href="/">ELEMPI Games</a></footer><div id="loot-feed" aria-hidden="true"></div><div id="note" role="status"></div>
 <script src="engine.js"></script><script src="art.js"></script><script src="play.js"></script></html>
