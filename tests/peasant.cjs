@@ -51,7 +51,8 @@ assert(!adventure.chooseEvent(run,event,1))
 assert(!adventure.wear(run,0,1))
 assert(adventure.wear(run,19,1))
 assert(!adventure.wear(run,19,0))
-assert.equal(adventure.status(run,1).seconds,6/1.04)
+assert.equal(adventure.status(run,1).seconds,12/1.04)
+assert.equal(run.meal,0) // The tax goose no longer feeds Bert.
 assert(adventure.wear(run,0,0))
 assert.equal(run.owners[0],0)
 const online=restore(JSON.stringify(run))
@@ -311,7 +312,8 @@ assert(startJob(raider,0,fight,200))
 advance(raider,5000)
 assert.equal(raider.wins[0],200)
 assert(raider.rareWins>0)
-assert(raider.stock.Turnips>=400+6*raider.rareWins&&raider.stock.Turnips<=1000+15*raider.rareWins)
+assert(raider.stock.Stone>=400+6*raider.rareWins&&raider.stock.Stone<=1000+15*raider.rareWins)
+assert.equal(raider.stock.Turnips,0)
 assert.equal(raider.ranks[0],5)
 assert.equal(rewards.lootChance(raider,0),0)
 assert(adventure.wear(raider,19,1))
@@ -389,6 +391,7 @@ console.log('Cooking reserves, old orders, fixed wins, first gear and continuous
 
 // 0.6.0 – split bags, old forged upgrades, variable drops, and combined offline play.
 const kit=Function(engine+';return {gearPair,foodTime,materialDrops,grantVictory,enemyStage,bonus,hitSeconds}')()
+for(let id=0;id<foes.length;id++)assert(kit.materialDrops(id).every(([k])=>k!=="Turnips"))
 for(const [id,enemy] of foes.entries()){
  const pair=kit.gearPair(id)
  assert.deepEqual(pair.map(k=>trophies[k].who),[0,1])

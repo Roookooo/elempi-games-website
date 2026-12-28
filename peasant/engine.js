@@ -326,7 +326,7 @@ function wear(s,id,person){
 }
 // One entry per stable enemy ID. Common rewards are available at that stage.
 const battleLoot=[
- ['Turnips',2,'Has a receipt for every bite.'],
+ ['Stone',2,'Has a receipt for every bite.'],
  ['Logs',2,'A knight of the round dinner table.'],
  ['Stone',3,'Charges extra if you come back for your teeth.'],
  ['Fish',2,'Has been simmering since Tuesday.'],
@@ -336,13 +336,13 @@ const battleLoot=[
  ['Nails',4,'He has come to repossess the doorbell.'],
  ['Iron',1,'Adds a convenience fee to every punch.'],
  ['Planks',4,'Still expects you to hold his coat.'],
- ['Turnips',4,'Counts both sides of each slice.'],
+ ['Fish',1,'Counts both sides of each slice.'],
  ['Stew',2,'His entire army fits in a kitchen drawer.'],
  ['Bricks',3,'His shield says he is on a break.'],
  ['Stone',5,'Measures the battlefield before agreeing to fall on it.'],
  ['Tools',1,'Charges ground rent for every footprint.'],
  ['Cloth',3,'Has eaten the constitution. Now it wants a second reading.'],
- ['Turnips',1,'You know what you did.'],
+ ['Ore',1,'You know what you did.'],
  ['Logs',3,'Challenges the one in the middle.'],
  ['Flax',3,'Has already deducted your funeral expenses.']
 ]
@@ -366,9 +366,9 @@ function itemPower(s,id){
 }
 // [resource, minimum, maximum, chance] — rare encounters multiply quantities, not rolls.
 const extraLoot=[
- ['Logs',1,3,60],['Ore',1,3,50],['Flax',2,4,60],['Turnips',2,4,60],
+ ['Logs',1,3,60],['Ore',1,3,50],['Flax',2,4,60],['Stone',2,4,60],
  ['Logs',2,5,50],['Flax',2,6,60],['Stone',5,9,65],['Stone',8,12,75],
- ['Planks',5,9,70],['Logs',2,5,55],['Fish',1,3,60],['Logs',2,6,60],
+ ['Planks',5,9,70],['Logs',2,5,55],['Logs',1,3,60],['Logs',2,6,60],
  ['Iron',1,3,55],['Planks',3,6,60],['Ore',3,6,60],['Iron',1,3,60],
  ['Stone',1,3,60],['Flax',1,4,55],['Ore',1,4,60]
 ]
@@ -695,6 +695,8 @@ function restore(raw){
  }
  if(s.axeOffers!==undefined&&(!Number.isInteger(s.axeOffers)||s.axeOffers<1||s.axeOffers>5))throw Error('Invalid offers')
  validateExtra(s)
+ if(s.journal!==undefined&&(!Array.isArray(s.journal)||s.journal.length>30||s.journal.some(line=>typeof line!=="string"||line.length>500)))throw Error("Invalid journal entries")
+ if(s.away!==undefined&&(typeof s.away!=="string"||s.away.length>4000))throw Error("Invalid report")
  const order=s.people[0].queue[0]
  if(order?.task===fight&&order.foe===undefined)order.foe=selectedEnemy(s)
  return s

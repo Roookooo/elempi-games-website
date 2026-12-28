@@ -1,9 +1,22 @@
 const root=document.querySelector('#game'),key='peasant-no-more-1'
 let s=fresh(),tab='Home',actor=0,focus=-1,timer,dirty='',storageOK=true
 let combatNote=false
+const escapeText=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const toughGuy='Oh, tough guy. Can’t get turnips from combat, can you?'
+function remember(line){
+ const entry='Ch. '+Math.min(18,s.stage+1)+' · “'+line+'”'
+ s.journal??=[]
+ if(s.journal[0]!==entry)s.journal=[entry,...s.journal].slice(0,30)
+}
+function awayReport(){
+ if(!s.away)return ''
+ return '<section class="away"><div class="row"><small>While away</small>'+btn('dismissAway','Dismiss','link')+'</div><div>'+escapeText(s.away)+'</div></section>'
+}
 const watchingFight=()=>!document.hidden&&tab==='Combat'&&s.people[0].task===fight
 function note(text,combat=false){
  if(combat&&!watchingFight())return
+ const quote=text.match(/Bert(?: joined)? · “([^”]+)”/)
+ if(quote)remember(quote[1])
  combatNote=combat
  const box=document.querySelector('#note')
  clearTimeout(timer)
@@ -177,6 +190,7 @@ function tick(){
  const now=Date.now(),dt=Math.max(0,(now-s.at)/1000)
  if(dt>=86400)s.longBreak=true
  if(dt>60){
+ const tasks=s.people.map(p=>p.queue[0]?.task??p.task)
  const before={...s.stock};advance(s,Math.min(dt,86400))
  const plus=Object.keys(before).filter(k=>s.stock[k]>before[k]).map(k=>'+'+(s.stock[k]-before[k])+' '+k)
  const loot=trophies.filter((_,id)=>oldItems[id]===-2&&s.owners[id]!==-2)
@@ -185,7 +199,28 @@ function tick(){
  s.ranks.forEach((rank,id)=>{
   if(rank>previousRanks[id])plus.push(trophies[id].name+' +'+rank)
  })
- if(plus.length)note('While away · '+plus.join(', ')+(dt>86400?' · 24h limit':''))
+ const lines=[]
+ if(plus.length)lines.push(plus.join(' · '))
+ tasks.forEach((task,i)=>{
+  if(task<0)return
+  const p=s.people[i],why=status(s,i).why
+  if(p.task===-1)lines.push(nameOf(i)+' · '+jobs[task][1]+' complete')
+  else if(why)lines.push(nameOf(i)+' · '+why)
+  else if(i&&!s.meal&&!nextFood(s))lines.push('Bert · Hungry, working at half speed')
+ })
+ if(lines.length){
+  const minutes=Math.floor(Math.min(dt,86400)/60)
+  const duration=(minutes>=60?Math.floor(minutes/60)+'h ':'')+minutes%60+'m'
+  if(bertReady(s)){
+   const reply=tasks[1]===-1?'I kept an eye on the chair. It hasn’t moved.':
+    s.people[1].task===-1?'I finished the job. Then I supervised myself resting.':
+    !s.meal&&!nextFood(s)?'I’ve been chewing the scenery. Needs salt.':
+    'You were gone for '+duration+'. I was here for all of it.'
+   lines.push('Bert · “'+reply+'”')
+   remember(reply)
+  }
+  s.away=[duration+(dt>86400?' · 24h limit':''),...lines].join('\n')
+ }
  }else advance(s,dt,(item, quantity)=>{
   completedBatch = true
   if (!document.hidden) showLoot(item, quantity)
@@ -258,7 +293,9 @@ function story(){
  const awards=s.axeOffers===5?[...baseAwards,['Against His Better Judgment','Convince Bert to accept the Axe of Eternal Labour',()=>1,1]]:[...baseAwards]
  if(s.tastedStew)awards.push(['A Taste of Luxury','Give Bert his first stew',()=>1,1])
  const unlocked=awards.filter(([,,progress,goal])=>progress()>=goal).length
- const menu=subnav(['Chapters','Awards · '+unlocked+'/'+awards.length],'journal',storyPage)
+ const menu=subnav(['Chapters','Awards · '+unlocked+'/'+awards.length,'Bert’s diary'],'journal',storyPage)
+ if(storyPage===2)return menu+'<section><h2>Bert’s diary</h2><p>My last 30 remarks. For the record.</p>'+
+  (s.journal?.length?s.journal.map(line=>'<div class="job">'+escapeText(line)+'</div>').join(''):'<p>Nothing to report. Best day so far.</p>')+'</section>'
  if(storyPage===1){
   const cards=awards.map(([name,task,progress,goal])=>{
    const count=Math.min(progress(),goal)
@@ -509,6 +546,19 @@ function previewOrder(){
   if(!pendingOrder.edited&&n!==left)field.value=n=left
   hint.textContent=gearName(reward)+' guaranteed within '+orderAmount(fight,left)+'. Fight this foe for the full count, even if it drops early.'+(s.people[0].queue.length?' Replaces your order.':'')
  }
+ if(pendingOrder.goal!==undefined){
+  const [key,,,qty]=jobs[task]
+  const left=Math.max(0,pendingOrder.goal-s.stock[key])
+  if(!pendingOrder.edited){
+   const snack=task===jobIndex.Turnips&&s.stage===1&&left&&!s.meal&&!nextFood(s)?1:0
+   const batches=Math.ceil((left+snack)/qty)
+   if(n!==batches)field.value=n=batches
+  }
+  const p=s.people[pendingOrder.who]
+  orderBox.querySelector('.hint').textContent=(left?'Missing '+left+' '+key.toLowerCase()+'. Whole batches may leave extra.':'Target reached.')+
+   (p.task<0?'':' Replaces '+jobs[p.queue[0]?.task??p.task][1].toLowerCase()+'.')+
+   (task===jobIndex.Turnips?' Bert eats from this stock.':'')
+ }
  const ok=Number.isInteger(n)&&n>=1&&n<=999999
  const craft=orderBox.querySelector('#craft')
  craft.hidden=!Object.keys(jobs[task][4]).length
@@ -517,16 +567,18 @@ function previewOrder(){
  path.textContent=''
  if(ok&&!craft.hidden){
   const steps=craftPreview(s.stock,task,n)
+  const cost=chapters[s.stage][2]
+  const reserved=Object.keys(cost).filter(k=>k!==jobs[task][0]&&s.stock[k]&&isCraftStep(task,jobIndex[k]))
   path.textContent='Craft All gathers missing materials and crafts the order. Estimate with current stock · '+
-   Array.from(steps,([id,count])=>orderAmount(id,count)).join(' · ')
+   Array.from(steps,([id,count])=>orderAmount(id,count)).join(' · ')+(reserved.length?' · May use chapter supplies — '+reserved.join(', '):'')
  }
  const needs=Object.entries(jobs[task][4]).map(([k,v])=>v*n+' '+k.toLowerCase()+' ('+s.stock[k]+' stored)')
- orderBox.querySelector('output').textContent=ok?orderAmount(task,n)+(needs.length?' · Needs '+needs.join(' + '):''):'Enter 1 to 999,999 whole batches.'
+ orderBox.querySelector('output').textContent=pendingOrder.goal!==undefined&&!pendingOrder.edited&&!n?'Already in storage':ok?orderAmount(task,n)+(needs.length?' · Needs '+needs.join(' + '):''):'Enter 1 to 999,999 whole batches.'
  orderBox.querySelector('#ordinary').disabled=!ok
 }
-function editOrder(task,reward){
+function editOrder(task,reward,goal){
  const who=task===fight?0:actor
- pendingOrder={task,who,reward,foe:task===fight?opponent(s):undefined}
+ pendingOrder={task,who,reward,goal,foe:task===fight?opponent(s):undefined}
  const p=s.people[who]
  orderBox.querySelector('h3').textContent=nameOf(who)+' · '+jobs[task][1]
  orderBox.querySelector('label').textContent=task===fight?'Wins against '+foes[opponent(s)]:'Batches · '+jobs[task][3]+' per batch'
@@ -566,6 +618,7 @@ if(orderBox){
   if(!startJob(s,who,task,n,auto,pendingOrder.foe))return
   orderBox.close()
   if(task===fight)battleStart()
+  else if(task===jobIndex.Turnips&&s.stage>=2)note('Bert · “'+toughGuy+'”')
   else if(who&&started)bertProtest(jobs[task][0])
   else note(nameOf(who)+' · Started '+orderAmount(task,n))
   save()
@@ -596,6 +649,9 @@ function foodPanel(){
  const fed=left?(s.mealKind?icon(s.mealKind):'')+current+(s.mealKind==='Stew'?' +20%':'')+' · <time id="fed-clock">'+time+'</time>'+(status(s,1).why?' paused':' left'):next?'Food ready':'Hungry · half speed'
  let html='<div class="line"><b class="meal">'+fed+'</b>'+btn('talk','Talk to Bert','link')+'</div>'
  html+='<span>Next · '+(next?icon(next)+((next==='Stew'?'Stew':'Turnip')+' · '+mealLabel(next)):s.stock.Turnips?'Turnips reserved for cooking':'No food stored')+'</span>'
+ if(!next&&!s.stock.Turnips&&s.stage>=2&&s.people[1].task!==jobIndex.Turnips){
+  html+='<div class="hunt-tip"><span>Grow turnips · 5 min each</span>'+btn('garden','Grow 12')+'</div>'
+ }
  if(tab==='Work'){
   html+='<p class="hint">Hungry · 50% speed. Turnips · 100%. Stew · 120%. Stew replaces a turnip immediately. Cooking ingredients are reserved.</p>'+
    '<div class="choices">'+['Turnips','Stew'].map((k,i)=>btn('food:'+i,icon(k)+(i?'Stew':'Turnip')+(i===Number(s.stewFirst)?' ✓':'')+'<span>'+s.stock[k]+' stored · '+mealLabel(k)+'</span>',i===Number(s.stewFirst)?'selected':'')).join('')+'</div>'
@@ -713,7 +769,8 @@ function requestStart(task){
 }
 function beginContinuous(who,task){
  if(!startJob(s,who,task))return
- if(who)bertProtest(jobs[task][0])
+ if(task===jobIndex.Turnips&&s.stage>=2)note('Bert · “'+toughGuy+'”')
+ else if(who)bertProtest(jobs[task][0])
  else if(task===fight)battleStart()
  else note('Started · '+title(task))
 }
@@ -857,14 +914,14 @@ function updatePanel(current, next){
 }
 function render(force=false){
  if(combatNote&&!watchingFight())note('')
- const sig=JSON.stringify([s.stage,s.stock,s.wins,s.losses,document.hidden,s.firstLoot,s.ranks,s.rare,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.longBreak,s.mealKind,s.stewFirst,s.people.map(p=>[p.queue,p.task,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
+ const sig=JSON.stringify([s.stage,s.away,storyPage===2?s.journal:null,s.stock,s.wins,s.losses,document.hidden,s.firstLoot,s.ranks,s.rare,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.longBreak,s.mealKind,s.stewFirst,s.people.map(p=>[p.queue,p.task,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
  if(!force&&sig===dirty)return
  dirty=sig
  document.querySelector('header').hidden=tab!=='Home'
  if(tab==='Home')paintHome()
  const workTabs=tab==='Work'&&bertReady(s)?subnav(['You','Bert'],'actor',actor):
   tab==='Combat'&&s.stage>=2?subnav(['You','Bert'],'fighter',combatActor):''
- const html='<div class="pinned"><nav>'+['Home','Work','Combat','Bag','Story'].map(t=>btn('tab:'+t,t+(t==='Home'&&s.event>=0?' ◆':t==='Bag'&&gearUpgrades(s).length?' ↑':''),t===tab?'selected':'')).join('')+'</nav>'+workTabs+'</div>'+(tab==='Home'?goal()+upgradeStrip()+eventCard()+staff()+(!bertReady(s)?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?work():tab==='Combat'?combatPanel():tab==='Bag'?bag():story())
+ const html='<div class="pinned"><nav>'+['Home','Work','Combat','Bag','Story'].map(t=>btn('tab:'+t,t+(t==='Home'&&(s.event>=0||s.away)?' ◆':t==='Bag'&&gearUpgrades(s).length?' ↑':''),t===tab?'selected':'')).join('')+'</nav>'+workTabs+'</div>'+(tab==='Home'?awayReport()+goal()+upgradeStrip()+eventCard()+staff()+(!bertReady(s)?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?work():tab==='Combat'?combatPanel():tab==='Bag'?bag():story())
  const temp=document.createElement('main');temp.innerHTML=html
  for(let i=0;i<temp.children.length;i++){
  const a=root.children[i],b=temp.children[i]
@@ -881,6 +938,12 @@ root.onclick=e=>{
  if(a==='tab')tab=k
  if(a==='fighter')combatActor=i
  if(a==='journal')storyPage=i
+ if(a==='dismissAway')delete s.away
+ if(a==='garden'){
+  actor=1
+  editOrder(jobIndex.Turnips,undefined,12)
+  return
+ }
  if(a==='details')expandedJob=expandedJob===i?-1:i
  if(a==='bag')bagPage=bagPages[i]
  if(a==='outfit'){
@@ -937,9 +1000,9 @@ root.onclick=e=>{
  if(a==='resign'&&combatActor===1&&s.stage>=2)bertProtest(jobs[fight][0])
  if(a==='find'){
   const task=jobIndex[k]
-  if(task>fight&&tab==='Home'&&s.stock[k]<chapters[s.stage][2][k]&&s.people[1].queue[0]?.task!==task){
+  if(task!==fight&&tab==='Home'&&bertReady(s)&&s.stock[k]<chapters[s.stage][2][k]&&s.people[1].queue[0]?.task!==task){
    actor=1
-   editOrder(task)
+   editOrder(task,undefined,chapters[s.stage][2][k])
    return
   }
   tab='Work'
@@ -971,6 +1034,7 @@ root.onchange=async e=>{
 }
 tick();render();save()
 setInterval(()=>{
+ if(document.hidden)return
  tick()
  render()
  const clock=document.getElementById('fed-clock')
@@ -986,7 +1050,7 @@ setInterval(()=>{
 },250)
 setInterval(save,5000)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&combatNote)note('')})
-function flush(){tick();save()}
+function flush(){if(!document.hidden)tick();save()}
 document.addEventListener('visibilitychange',()=>{flush();render(true)});window.addEventListener('pagehide',flush)
 function smooth(){
  s.people.forEach((p,i)=>{const u=document.getElementById('p'+i),v=status(s,i);if(u)u.style.transform='scaleX('+Math.min(1,p.progress+(v.why?0:Math.max(0,Date.now()-s.at)/1000/v.seconds))+')'})
