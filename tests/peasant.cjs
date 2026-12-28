@@ -611,3 +611,71 @@ assert(build(upgrades,2))
 assert.equal(upgrades.ending,2)
 assert.equal(upgrades.stock.Boxes,0)
 console.log('Active 0.6.8 saves, both gear sets, axe refusal, project supplies, offline orders and final vote OK')
+
+// 0.6.11 – feeding and interrupted work.
+const {growLunch,foodTime}=Function(engine+';return {growLunch,foodTime}')()
+for(const chapter of [4,6,11,16])for(const autoFeed of [false,true])for(const stock of [0,10,20]){
+ const g=fresh()
+ g.stage=chapter;g.autoFeed=autoFeed;g.seed=110;g.stock.Turnips=stock
+ const need=chapters[g.stage][2].Stew
+ assert(startJob(g,1,jobIndex.Stew,need/3,true))
+ advance(g,86400)
+ assert.equal(g.stock.Stew,need)
+ assert.equal(g.people[1].task,-1)
+ assert(!g.tastedStew)
+ assert.deepEqual(reload(g),g)
+}
+const gap=fresh()
+gap.stage=17;gap.seed=110;gap.event=horseCase;gap.horse='summons'
+Object.assign(gap.stock,{Planks:48,Nails:72,Cloth:6,Turnips:20})
+assert(startJob(gap,1,17,1,true))
+advance(gap,290)
+const fraction=gap.people[1].progress
+assert(Math.abs(fraction-290/300)<1e-8)
+assert(adventure.chooseEvent(gap,horseCase,0))
+advance(gap,1)
+assert.equal(gap.people[1].queue[0].paused[17],fraction)
+const continued=reload(gap)
+advance(continued,43)
+assert.equal(continued.people[1].progress,fraction)
+advance(continued,10)
+assert.equal(continued.stock.Boxes,1)
+assert.equal(continued.stock.Planks+continued.stock.Nails+continued.stock.Cloth,0)
+assert.equal(continued.people[1].task,-1)
+for(const automatic of [true,false]){
+ const g=fresh()
+ g.stage=17;g.seed=110;g.autoFeed=automatic
+ Object.assign(g.stock,{Planks:48,Nails:72,Cloth:6})
+ g.meal=290;g.mealKind='Turnips'
+ startJob(g,1,17,1,true)
+ advance(g,290)
+ if(!automatic)assert(growLunch(g))
+ advance(g,3)
+ assert(!growLunch(g))
+ assert.equal(g.people[1].progress,fraction)
+ assert.equal(g.people[1].queue[0].left,1)
+ const restored=reload(g)
+ advance(g,3600)
+ for(let t=0;t<3600;t++)advance(restored,1)
+ assert.deepEqual(g.stock,restored.stock)
+ assert.equal(g.stock.Boxes,1)
+ assert.equal(g.stock.Turnips,automatic?2:11)
+ assert.equal(g.people[1].task,-1)
+ assert(!g.people[1].garden)
+ assert.deepEqual(reload(g),g)
+}
+const manualCook=fresh()
+manualCook.stage=4;manualCook.stock.Fish=1;manualCook.stock.Turnips=2
+manualCook.owners[27]=1
+assert.equal(foodTime(manualCook,'Turnips'),540)
+startJob(manualCook,1,9,1)
+assert(!nextFood(manualCook))
+assert(growLunch(manualCook))
+advance(manualCook,300)
+assert.equal(manualCook.stock.Stew,3)
+assert.equal(manualCook.stock.Turnips,11)
+const oldLunch=fresh()
+delete oldLunch.autoFeed
+assert.equal(reload(oldLunch).autoFeed,false)
+assert.throws(()=>reload({...oldLunch,autoFeed:'yes'}))
+console.log('Chapter stew, resuming after the horse verdict, Grow 12, Auto-feed and meal bonuses OK')

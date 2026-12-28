@@ -246,15 +246,24 @@ function resolveCraft(s,p){
  if(p.progress>0&&can(s,jobs[p.task][4]))return
  const next=nextCraft(s.stock,order.task)
  if(p.task!==next){
+  // Inputs are shared until payment. Keep each interrupted step on this order.
+  if(p.progress>0){
+   order.paused??={}
+   order.paused[p.task]=p.progress
+  }
   p.task=next
-  p.progress=0
+  p.progress=order.paused?.[next]??0
+  if(order.paused){
+   delete order.paused[next]
+   if(!Object.keys(order.paused).length)delete order.paused
+  }
  }
 }
 
 function extraState(){
  return {
   seed:Math.floor(Math.random()*4294967296),
-  mealKind:'', stewFirst:false,
+  mealKind:'', stewFirst:false, autoFeed:false,
   seen:[], horse:"none", decisions:0, talks:0, longBreak:false, ending:0,
   eventIn:120, event:-1, previousEvent:-1,
   owners:trophies.map(()=>-2), wins:foes.map(()=>0),
@@ -527,6 +536,7 @@ function assign(s,i,t){
  if(t===-1){
   const old=opponent(s)
   p.queue=[]
+  delete p.garden
   if(!i)resetEncounter(s,old)
  }
  else if(p.queue.length&&p.task!==t)return false
@@ -547,6 +557,7 @@ function startJob(s,i,task,left=null,auto=false,foe=undefined){
  if(task===fight&&left!==null)order.foe=foe??opponent(s)
  if(!person||!validOrder(s,i,{...order,left:left===null?1:left}))return false
  const old=opponent(s)
+ delete person.garden
  if(task!==person.task)person.progress=0
  person.task=task
  person.queue=left===null?[]:[order]
@@ -571,10 +582,11 @@ function finishBatch(s,i){
 }
 const mealSeconds={Turnips:300,Stew:1200}
 function cookingReserve(s){
- // Keep ingredients for both cooks, including orders gathering missing supplies.
+ // Manual cooks cannot replace lost ingredients. Craft All can grow more.
  return s.people.reduce((total,p)=>{
   const order=p.queue[0]
   if((order?.task??p.task)!==stewJob)return total
+  if(order?.auto&&order.left>1)return total
   return total+(order?.left??1)*jobs[stewJob][4].Turnips
  },0)
 }
@@ -593,7 +605,12 @@ function preferStew(s,yes){
 }
 function nextFood(s){
  const order=s.stewFirst?['Stew','Turnips']:['Turnips','Stew']
- return order.find(key=>s.stock[key]>(key==='Turnips'?cookingReserve(s):0))
+ return order.find(key=>{
+  if(key==='Turnips')return s.stock.Turnips>cookingReserve(s)
+  if(s.stewFirst)return s.stock.Stew>0
+  const cooking=s.people.some(p=>p.queue[0]?.task===stewJob)
+  return !cooking&&s.stock.Stew>(chapters[s.stage][2].Stew||0)
+ })
 }
 const voteBlocked=s=>s.stage===chapters.length-2&&!s.wins[15]
 function build(s,choice=1){
@@ -611,8 +628,15 @@ const unionSigned = s => s.stage > chapters.findIndex(([title]) => title === 'Th
 function unionBoost(s){
  return unionSigned(s) && s.people[0].task === stewJob && can(s, jobs[stewJob][4])
 }
+// Gardening has its own clock. Neither starting nor finishing lunch edits the job.
+function growLunch(s,batches=4){
+ const p=s.people[1]
+ if(!bertReady(s)||p.garden||p.task===jobIndex.Turnips||![1,4].includes(batches))return false
+ p.garden={left:batches,progress:0}
+ return true
+}
 function status(s,i){
- const p=s.people[i],t=p.task,j=jobs[t]
+ const p=s.people[i],t=p.garden?jobIndex.Turnips:p.task,j=jobs[t]
  if(!j)return {why:'Idle'}
  const missing=Object.keys(j[4]).find(k=>s.stock[k]<j[4][k])
  const skill=1+Math.min(1,(level(p.xp[t])-1)*.04)
@@ -630,9 +654,13 @@ function advance(s,dt,onLoot){
  if(hungry&&(s.meal<=0||s.stewFirst&&s.mealKind!=='Stew'&&s.stock.Stew>0)){
   const food=nextFood(s)
   if(food){eat(s,food);continue}
+  if(s.autoFeed&&s.meal<=0&&growLunch(s,1)){
+   s.lunchBreaks=(s.lunchBreaks||0)+1
+   continue
+  }
  }
  let step=hungry&&s.meal>0?Math.min(dt,s.meal):dt
- work.forEach((v,i)=>{if(!v.why)step=Math.min(step,(1-s.people[i].progress)*v.seconds)})
+ work.forEach((v,i)=>{if(!v.why)step=Math.min(step,(1-(s.people[i].garden??s.people[i]).progress)*v.seconds)})
  const eventRunning=s.stage>=2&&s.event===-1&&work.some(job=>!job.why)
  if(eventRunning){
   step=Math.min(step,s.eventIn)
@@ -645,21 +673,24 @@ function advance(s,dt,onLoot){
  if(hungry)s.meal=Math.max(0,s.meal-step)
  work.forEach((v,i)=>{
  if(v.why)return
- const p=s.people[i],j=jobs[p.task]
- p.progress=Math.min(1,p.progress+step/v.seconds)
- if(p.progress>=1-1e-9&&pay(s,j[4])){
-  if(p.task===fight){
+ const p=s.people[i],clock=p.garden??p
+ const task=p.garden?jobIndex.Turnips:p.task,j=jobs[task]
+ clock.progress=Math.min(1,clock.progress+step/v.seconds)
+ if(clock.progress>=1-1e-9&&pay(s,j[4])){
+  if(task===fight){
    p.progress=0
    const before=s.stock.Seals
    strike(s,onLoot)
    if(s.stock.Seals>before)finishBatch(s,i)
    return
   }
-  const qty=j[3]*(i&&p.task<fight&&roll(s,bonus(s,1,'yield'))?2:1)
+  const qty=j[3]*(i&&task<fight&&roll(s,bonus(s,1,'yield'))?2:1)
   s.stock[j[0]]+=qty
-  p.xp[p.task]++
-  p.progress=0
-  finishBatch(s,i)
+  p.xp[task]++
+  clock.progress=0
+  if(p.garden){
+   if(--p.garden.left===0)delete p.garden
+  }else finishBatch(s,i)
   onLoot?.(j[0],qty)
  }
  })
@@ -683,10 +714,21 @@ function restore(raw){
  }
  const num=n=>Number.isSafeInteger(n)&&n>=0&&n<1e12
  if(s.version!==2||!Number.isSafeInteger(s.at)||!num(s.stage)||!chapters[s.stage]||!Number.isFinite(s.meal)||s.meal<0||s.meal>2640||!jobs.every(([k])=>num(s.stock[k]))||!Array.isArray(s.people)||s.people.length!==2||!s.people.every((p,i)=>Number.isFinite(p.progress)&&p.progress>=0&&p.progress<=1&&Array.isArray(p.xp)&&p.xp.length===jobs.length&&p.xp.every(num)&&Number.isInteger(p.task)&&(p.task===-1||assign(s,i,p.task))))throw Error('Invalid save')
+ if(typeof s.autoFeed!=='boolean'||(s.lunchBreaks!==undefined&&!num(s.lunchBreaks))||
+    (s.toughGuyShown!==undefined&&typeof s.toughGuyShown!=='boolean'))throw Error('Invalid food settings')
  if(s.mealKind==='Stew')s.tastedStew=true
  if(!['','Turnips','Stew'].includes(s.mealKind)||typeof s.stewFirst!=='boolean')throw Error('Invalid food')
  s.people.forEach((p,i)=>{
   if(!p.queue.every(o=>validOrder(s,i,o)))throw Error('Invalid queue')
+  const garden=p.garden
+  if(garden!==undefined&&(!i||!bertReady(s)||!garden||!num(garden.left)||garden.left<1||garden.left>4||
+     !Number.isFinite(garden.progress)||garden.progress<0||garden.progress>=1))throw Error('Invalid garden')
+  for(const order of p.queue){
+   const paused=order.paused
+   if(paused!==undefined&&(!order.auto||!paused||typeof paused!=='object'||Array.isArray(paused)||
+     Object.entries(paused).some(([k,v])=>!jobs[+k]||String(+k)!==k||!isCraftStep(order.task,+k)||
+     !Number.isFinite(v)||v<=0||v>1)))throw Error('Invalid paused progress')
+  }
   const first=p.queue[0]
   if(first&&first.task!==p.task&&(!first.auto||!isCraftStep(first.task,p.task)))throw Error('Invalid active job')
  })
