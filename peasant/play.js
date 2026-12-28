@@ -1,6 +1,10 @@
 const root=document.querySelector('#game'),key='peasant-no-more-1'
 let s=fresh(),tab='Home',actor=0,focus=-1,timer,dirty='',storageOK=true
-function note(text){
+let combatNote=false
+const watchingFight=()=>!document.hidden&&tab==='Combat'&&s.people[0].task===fight
+function note(text,combat=false){
+ if(combat&&!watchingFight())return
+ combatNote=combat
  const box=document.querySelector('#note')
  clearTimeout(timer)
  box.textContent=text
@@ -42,11 +46,12 @@ function overhear(){
   if(!idleDue)idleDue=now+60000
   if(document.hidden||now<idleDue||document.querySelector('#note').textContent)return
   const lines=idleLines.slice()
-  if(s.people[0].task===fight)lines.push('I’m keeping this tree safe. How’s your end?', 'Duck! Sorry, just saw a duck.')
+  const combatLines=['I’m keeping this tree safe. How’s your end?', 'Duck! Sorry, just saw a duck.']
+  if(watchingFight())lines.push(...combatLines)
   if(s.stock.Stew)lines.push('That stew isn’t going to eat itself. I’ve checked.')
   const pool=lines.filter(line=>line!==lastIdle)
   lastIdle=pool[Math.floor(Math.random()*pool.length)]
-  note('Bert · “'+lastIdle+'”')
+  note('Bert · “'+lastIdle+'”',combatLines.includes(lastIdle))
   idleDue=now+240000+Math.random()*120000
   nextAside=now+90000
   return
@@ -125,10 +130,10 @@ const starts=['I’ll wait behind this tree here.', 'You have my full emotional 
 const chickenLines=['Careful. She looks experienced.', 'That’s the one that chased me yesterday.', 'I still owe her an egg.']
 const victories=['We did it!', 'Excellent teamwork.', 'I think my shouting helped.', 'I held the tree steady. You’re welcome.']
 let lastBattleLine='',lastVictory=0
-function battleLine(lines){
+function battleLine(lines,combat=true){
  const pool=lines.filter(line=>line!==lastBattleLine)
  lastBattleLine=pool[Math.floor(Math.random()*pool.length)]
- note('Bert · “'+lastBattleLine+'”')
+ note('Bert · “'+lastBattleLine+'”',combat)
 }
 function battleStart(){
  battleLine(opponent(s)===16?chickenLines:starts)
@@ -177,11 +182,11 @@ function tick(){
   if (!document.hidden) showLoot(item, quantity)
  })
  if(firstBoss&&s.wins[boss]&&dt<=60)note('Boss defeated · '+bosses[boss].join(' · '))
- else if(!wasResting&&s.resting&&dt<=60&&now-lastDefeat>90000&&!document.hidden){
+ else if(!wasResting&&s.resting&&dt<=60&&now-lastDefeat>90000&&watchingFight()){
   lastDefeat=now
-  note('Bert · “'+defeatLines[nextDefeat++%defeatLines.length]+'”')
+  note('Bert · “'+defeatLines[nextDefeat++%defeatLines.length]+'”',true)
  }
- else if(s.wins[boss]>previousWins&&dt<=5&&!document.hidden&&now-lastVictory>90000&&!document.querySelector('#note').textContent&&Math.random()<.15){
+ else if(s.wins[boss]>previousWins&&dt<=5&&watchingFight()&&now-lastVictory>90000&&!document.querySelector('#note').textContent&&Math.random()<.15){
   lastVictory=now
   battleLine(victories)
  }
@@ -195,7 +200,7 @@ function tick(){
  if(!tasted&&s.tastedStew)stewReply(true)
  else if(dt<=60&&previousMeal!==s.mealKind&&!document.hidden){
   if(s.mealKind==='Stew')stewReply(false)
-  if(previousMeal==='Stew'&&s.mealKind==='Turnips')battleLine(['We were doing so well.', 'Is this because I refused the axe?'])
+  if(previousMeal==='Stew'&&s.mealKind==='Turnips')battleLine(['We were doing so well.', 'Is this because I refused the axe?'],false)
  }
  s.at=now
  if (completedBatch || dt>60 || s.event!==previousEvent) save()
@@ -382,7 +387,7 @@ const bertChapters = {
  0: 'You bring the logs. I’ll bring my opinions.',
  1: 'I helped with the roof. I expect a bed.',
  2: 'A bed! Finally, a job I’m qualified for.',
- 3: 'You fought the goose? I would have paid the tax.',
+ 3: 'A meadow! I’ve picked out a spot for a very long lunch.',
  4: 'A free bridge. Good. Now we can walk to work in two directions.',
  5: 'The soup is on the house. I checked the roof. It actually is.',
  6: 'The mill leans left. I lean towards going home.',
@@ -773,6 +778,7 @@ function updatePanel(current, next){
  }
 }
 function render(force=false){
+ if(combatNote&&!watchingFight())note('')
  const sig=JSON.stringify([s.stage,s.stock,s.wins,s.firstLoot,s.ranks,s.rare,s.owners,s.target,s.wounds,s.damage,s.resting,s.event,s.longBreak,s.mealKind,s.stewFirst,s.people.map(p=>[p.queue,p.task,p.xp[p.task]]),Math.ceil(s.meal/60),actor,tab,storageOK])
  if(!force&&sig===dirty)return
  dirty=sig
@@ -833,7 +839,7 @@ root.onclick=e=>{
   const first=!s.tastedStew
   if(preferStew(s,!!i))stewReply(first)
   else if(i)note(s.mealKind==='Stew'&&s.meal>0?'Bert · “I’m still eating.”':'Bert · “Stew first? You’ll have to cook it first.”')
-  else if(s.stock.Stew)battleLine(['I can SEE the stew.', 'You know I can open the cupboard myself, right?'])
+  else if(s.stock.Stew)battleLine(['I can SEE the stew.', 'You know I can open the cupboard myself, right?'],false)
   else note('Bert · “Turnips again. What a time to be alive.”')
  }
  if(a==='resign'&&combatActor===1&&s.stage>=2)bertProtest(jobs[fight][0])
@@ -877,6 +883,7 @@ setInterval(()=>{
  }else overhear()
 },250)
 setInterval(save,5000)
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&combatNote)note('')})
 function flush(){tick();save()}
 document.addEventListener('visibilitychange',flush);window.addEventListener('pagehide',flush)
 function smooth(){
