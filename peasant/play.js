@@ -157,6 +157,7 @@ function tick(){
   lastVictory=now
   battleLine(victories)
  }
+ if(wasAlone&&bertReady(s)&&tab==='Work')actor=1
  if(completedBatch&&!document.hidden){
  if(wasAlone&&bertReady(s))note('Bert joined · “I heard chopping. Thought I’d come and watch.” · Work › Bert')
   const found=oldItems.findIndex((owner,id)=>owner===-2&&s.owners[id]===-1&&trophies[id].who===1)
@@ -764,6 +765,7 @@ root.onclick=e=>{
  const el=e.target.closest('button');if(!el)return
  tick()
  const [a,k,eventId]=el.dataset.a.split(':'),i=Number(k)
+ if(tab!=='Work'&&(a==='tab'&&k==='Work'||a==='find'&&k!=='Seals'))actor=bertReady(s)?1:0
  if(a==='tab')tab=k
  if(a==='fighter')combatActor=i
  if(a==='journal')storyPage=i
