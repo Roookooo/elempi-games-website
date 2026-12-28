@@ -18,7 +18,7 @@ const jobs = [
 ]
 const chapters=[
 ['A roof of my own','Lord Pomp taxed my roof for keeping out his rain. I handed him my resignation. Through his window. Wrapped round a stone.',{Logs:11,Stone:6},'Build a hut'],
-['A bed for Bert','Bert ran away too. I offered him half my hut in exchange for chores. He asked which half has the roof.',{Planks:31,Stone:16,Turnips:21},'Hire Bert'],
+['A bed for Bert','Bert helped build the hut. Now he wants a bed. I pointed to the floor. He pointed to the door.',{Planks:31,Stone:16,Turnips:21},'Build Bert’s bed'],
 ['A very small uprising','“Anything but fighting,” says Bert. “I faint at the sight of paperwork.” The tax collector has sent his goose.',{Iron:4,Planks:16,Seals:2},'Open the meadow'],
 ['The toll bridge','His Lordship charges a penny to cross the brook. I shall build a free bridge. Bert has asked about the cost of the sign.',{Rope:14,Planks:50,Iron:6,Seals:5},'Cross the brook'],
 ['The soup kitchen','Our first customer asked for the soup of the day. Bert pointed to the calendar. It said turnip every day.',{Stew:30,Planks:45,Seals:10},'Feed the village'],
@@ -469,8 +469,9 @@ const fight=jobs.length-1
 const level=x=>1+Math.floor(Math.sqrt(x/5))
 const can=(s,c)=>Object.entries(c).every(([k,n])=>s.stock[k]>=n)
 function pay(s,c){if(!can(s,c))return false;for(const k in c)s.stock[k]-=c[k];return true}
+const bertReady=s=>s.stage>0||s.people[0].xp.some(n=>n>0)
 function assign(s,i,t){
- if(!s.people[i]||i&&s.stage<2||t!==-1&&(!jobs[t]||jobs[t][5]>s.stage||i&&t===fight))return false
+ if(!s.people[i]||i&&!bertReady(s)||t!==-1&&(!jobs[t]||jobs[t][5]>s.stage||i&&t===fight))return false
  const p=s.people[i]
  if(t===-1){
   const old=opponent(s)
@@ -484,7 +485,7 @@ function validOrder(s,i,order){
  return order&&(order.auto===undefined||order.auto===true&&order.task!==fight)&&
   (order.foe===undefined||order.task===fight&&availableEnemy(s,order.foe))&&
   Number.isInteger(order.task)&&order.task>=0&&order.task<=fight&&
-  jobs[order.task][5]<=s.stage&&(!i||s.stage>=2&&order.task!==fight)&&
+  jobs[order.task][5]<=s.stage&&(!i||bertReady(s)&&order.task!==fight)&&
   Number.isSafeInteger(order.left)&&order.left>0&&order.left<=999999
 }
 // Old saves may still have multiple orders. New orders replace the current job.

@@ -23,7 +23,7 @@ const asides=[
 let nextAside=Date.now()+90000
 let lastAside=-1
 function overhear(){
- if(document.hidden||s.stage<2||tab!=='Home'||Date.now()<nextAside)return
+ if(document.hidden||!bertReady(s)||tab!=='Home'||Date.now()<nextAside)return
  if(document.querySelector('#note').textContent)return
  nextAside=Date.now()+120000+Math.random()*120000
  const options=asides.filter((line,i)=>i!==lastAside&&(i!==5||s.people[1].task===0))
@@ -117,6 +117,7 @@ const defeatLines=[
 let nextDefeat=0
 let lastDefeat=0
 function tick(){
+ const wasAlone=!bertReady(s)
  const wasResting=s.resting
  const hadGear=s.owners.some(o=>o!==-2)
  const oldItems=s.owners.slice()
@@ -152,6 +153,7 @@ function tick(){
   battleLine(victories)
  }
  if(completedBatch&&!document.hidden){
+ if(wasAlone&&bertReady(s))note('Bert joined · “I heard chopping. Thought I’d come and watch.” · Work › Bert')
   const found=oldItems.findIndex((owner,id)=>owner===-2&&s.owners[id]===-1&&trophies[id].who===1)
   if(found>=0)note(gearName(found)+' · Bert · “'+(hadGear?'Oh good. More work in a nicer box.':'Please tell me it’s a pension.')+'”')
   else if(!hadGear&&s.firstLoot!==undefined)note('First gear · '+gearName(s.firstLoot)+' · Bag › Your gear')
@@ -183,7 +185,7 @@ function buildButton(label,ready){
 }
 const awards=[
  ['Self-employed','Build your first hut',()=>s.stage,1],
- ['Meet the New Boss','Hire Bert',()=>s.stage,2],
+ ['Meet the New Boss','Meet Bert',()=>Number(bertReady(s)),1],
  ['Fowl Play','Beat the tax goose',()=>s.wins[0],1],
  ['Absolutely Not Feudalism','Raise the keep',()=>s.stage,10],
  ['HR Department','Talk to Bert 100 times',()=>s.talks,100],
@@ -336,7 +338,9 @@ function bertProtest(key){
  note('Bert · “'+lines[index]+'”')
 }
 const bertChapters = {
- 2: 'Which half of the hut is mine? The half with the roof, if we are still negotiating.',
+ 0: 'You bring the logs. I’ll bring my opinions.',
+ 1: 'I helped with the roof. I expect a bed.',
+ 2: 'A bed! Finally, a job I’m qualified for.',
  3: 'You fought the goose? I would have paid the tax.',
  4: 'A free bridge. Good. Now we can walk to work in two directions.',
  5: 'The soup is on the house. I checked the roof. It actually is.',
@@ -477,7 +481,7 @@ function foodPanel(){
 }
 function staff(){
  const cards=s.people.map((person,index)=>{
-  if(index===1&&s.stage<2)return ''
+  if(index===1&&!bertReady(s))return ''
   if(tab==='Work'&&index!==actor)return ''
   const task=person.task
   const info=status(s,index)
@@ -490,8 +494,8 @@ function staff(){
    (task<0?'':'<span>'+speed+'</span>')+'</div>'+change+stop+'</div>'+bar(person.progress,'p'+index)
  }).join('')
  let food=''
- if(tab==='Home'&&s.stage<2)food='<span>Bert joins after chapter 2.</span>'
- if(s.stage>=2&&(tab==='Home'||actor===1)){
+ if(tab==='Home'&&!bertReady(s))food='<span>Bert joins when you gather your first resource.</span>'
+ if(bertReady(s)&&(tab==='Home'||actor===1)){
   food=foodPanel()
   if(unionBoost(s))food+='<p class="compact ok">+25% speed · “Smells like motivation.”</p>'
   else if(unionSigned(s)&&tab==='Work')food+='<p class="hint">Cook stew yourself for +25% Bert speed.</p>'
@@ -619,7 +623,7 @@ function gearDrop(id){
   '<div class="odds"><b>'+dropLabel(id)+'</b><span>'+state+'</span></div></button>'
 }
 function combatPanel(){
- if(s.stage<2)return '<section><small>Combat</small><h2>The tax goose awaits</h2><p>Finish chapter 2 to hire Bert and unlock auto battles. You fight. He has other plans.</p>'+btn('tab:Home','View chapter','primary')+'</section>'
+ if(s.stage<2)return '<section><small>Combat</small><h2>The tax goose awaits</h2><p>Finish chapter 2 to unlock auto battles. You fight. He has other plans.</p>'+btn('tab:Home','View chapter','primary')+'</section>'
  if(combatActor===1)return '<section class="refusal"><small>Bert · Combat record</small><h2>Absolutely not.</h2>'+
   '<p>“You said there’d be a tree.”</p><div class="line">Attack<b>0</b></div><div class="line">Defense<b>Behind a tree</b></div>'+
   '<div class="line">Special ability<b>I resign.</b></div>'+btn('resign','Send Bert into battle','primary wide')+'</section>'
@@ -732,9 +736,9 @@ function render(force=false){
  dirty=sig
  document.querySelector('header').hidden=tab!=='Home'
  if(tab==='Home')paintHome()
- const workTabs=s.stage<2?'':tab==='Work'?subnav(['You','Bert'],'actor',actor):
-  tab==='Combat'?subnav(['You','Bert'],'fighter',combatActor):''
- const html='<div class="pinned"><nav>'+['Home','Work','Combat','Bag','Story'].map(t=>btn('tab:'+t,t+(t==='Home'&&s.event>=0?' ◆':''),t===tab?'selected':'')).join('')+'</nav>'+workTabs+'</div>'+(tab==='Home'?firstGear()+goal()+eventCard()+staff()+(s.stage===0?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?firstGear()+work():tab==='Combat'?combatPanel():tab==='Bag'?bag():story())
+ const workTabs=tab==='Work'&&bertReady(s)?subnav(['You','Bert'],'actor',actor):
+  tab==='Combat'&&s.stage>=2?subnav(['You','Bert'],'fighter',combatActor):''
+ const html='<div class="pinned"><nav>'+['Home','Work','Combat','Bag','Story'].map(t=>btn('tab:'+t,t+(t==='Home'&&s.event>=0?' ◆':''),t===tab?'selected':'')).join('')+'</nav>'+workTabs+'</div>'+(tab==='Home'?firstGear()+goal()+eventCard()+staff()+(!bertReady(s)?'<p>Tap Logs to start chopping. Your lord can no longer take a cut.</p>':''):tab==='Work'?firstGear()+work():tab==='Combat'?combatPanel():tab==='Bag'?bag():story())
  const temp=document.createElement('main');temp.innerHTML=html
  for(let i=0;i<temp.children.length;i++){
  const a=root.children[i],b=temp.children[i]
